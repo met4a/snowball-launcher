@@ -34,10 +34,6 @@ impl Avatar {
         self
     }
 
-    pub fn radius(mut self, radius: f32) -> Self {
-        self.radius = Some(radius);
-        self
-    }
 }
 
 impl LayoutExt for Avatar {

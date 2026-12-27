@@ -91,7 +91,7 @@ fn push_choice(choices: &mut Vec<MinecraftChoice>, mc: &str, pick: &VersionSumma
     choices.push(MinecraftChoice {
         mc: mc.to_string(),
         version_id: pick.version_id.clone(),
-        detail: detail.join("  ·  "),
+        detail: detail.join(", "),
     });
 }
 

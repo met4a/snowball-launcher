@@ -19,15 +19,15 @@ impl PartialEq for EssentialPackage {
 
 impl Eq for EssentialPackage {}
 
-pub const POLYPLUS: EssentialPackage = EssentialPackage {
-    provider: ProviderId::Modrinth,
-    project_id: "Iw9mZi4a",
-    name: "Poly+",
-    disable_body: || t("oneclient.essential.polyplus.disable_body"),
-    remove_body: || t("oneclient.essential.polyplus.remove_body"),
+pub const SNOWBALL: EssentialPackage = EssentialPackage {
+    provider: ProviderId::Local,
+    project_id: "snowball-client",
+    name: "Snowball Client",
+    disable_body: || t("oneclient.essential.snowball.disable_body"),
+    remove_body: || t("oneclient.essential.snowball.remove_body"),
 };
 
-pub const ESSENTIAL_PACKAGES: &[EssentialPackage] = &[POLYPLUS];
+pub const ESSENTIAL_PACKAGES: &[EssentialPackage] = &[SNOWBALL];
 
 pub fn lookup(provider: ProviderId, package_id: &str) -> Option<&'static EssentialPackage> {
     ESSENTIAL_PACKAGES
@@ -40,17 +40,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn polyplus_is_essential_on_modrinth_only() {
+    fn only_the_built_in_snowball_mod_is_guarded() {
         assert_eq!(
-            lookup(ProviderId::Modrinth, "Iw9mZi4a").map(|p| p.name),
-            Some("Poly+")
+            lookup(ProviderId::Local, "snowball-client").map(|p| p.name),
+            Some("Snowball Client")
         );
-        assert!(lookup(ProviderId::CurseForge, "Iw9mZi4a").is_none());
-        assert!(lookup(ProviderId::Local, "Iw9mZi4a").is_none());
-    }
-
-    #[test]
-    fn ordinary_packages_are_not_guarded() {
+        assert!(lookup(ProviderId::Modrinth, "snowball-client").is_none());
         assert!(lookup(ProviderId::Modrinth, "AibBIVmj").is_none());
     }
 }

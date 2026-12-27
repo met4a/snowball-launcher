@@ -18,7 +18,7 @@ pub enum TermsCommand {
     Show,
     /// Accept the current terms
     Accept,
-    /// Decline the terms, which turns off Polyfrost's online services
+    /// Decline the terms, which turns off Snowball's online services
     Decline,
 }
 
@@ -77,7 +77,7 @@ pub(super) async fn accept_terms(
     out.line(format!("{} Accepted the terms", good("✓")));
     if was_declined {
         out.line(dim(
-            "Snowball Client reconnects to Polyfrost services the next time it starts",
+            "Snowball Client reconnects to Snowball's services the next time it starts",
         ));
     }
     Ok(())
@@ -106,7 +106,7 @@ pub(super) async fn decline_terms(state: &LauncherState, out: &Output) -> anyhow
     })
     .await?;
     ipc::send(IpcCommand::DeclineTerms);
-    out.line("Declined the terms, Polyfrost's online services are off");
+    out.line("Declined the terms, Snowball's online services are off");
     Ok(())
 }
 

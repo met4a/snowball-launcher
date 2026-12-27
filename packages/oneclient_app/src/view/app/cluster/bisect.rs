@@ -372,7 +372,7 @@ fn banner_text(status: &BisectStatus, game_active: bool) -> (String, String) {
     let together = culprits.join(" + ");
     let round = if status.round > 1 {
         format!(
-            "{} · ",
+            "{}, ",
             tf("oneclient.cluster.bisect.banner.round", &[&status.round])
         )
     } else {

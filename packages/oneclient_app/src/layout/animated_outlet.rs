@@ -456,7 +456,7 @@ mod tests {
 
     #[test]
     fn settings_tabs_keep_the_page_settings_was_opened_from() {
-        let mut trail = vec![Route::Wardrobe {}];
+        let mut trail = vec![Route::Skins {}];
 
         track_back_trail(
             &mut trail,
@@ -465,6 +465,6 @@ mod tests {
             false,
             false,
         );
-        assert_eq!(trail, [Route::Wardrobe {}]);
+        assert_eq!(trail, [Route::Skins {}]);
     }
 }

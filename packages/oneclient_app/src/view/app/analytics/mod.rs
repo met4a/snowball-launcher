@@ -56,7 +56,7 @@ pub fn analytics_placeholder(note: &str) -> Element {
                 .width(Size::fill())
                 .padding(Gaps::new_symmetric(16., 24.))
                 .corner_radius(rounded(12.))
-                .background(colors::page_elevated())
+                .background(colors::glass())
                 .border(border_all_color(1., colors::component_border()))
                 .center()
                 .child(
@@ -235,6 +235,6 @@ pub(super) fn card() -> Rect {
         .vertical()
         .padding(20.)
         .corner_radius(rounded(14.))
-        .background(colors::page_elevated())
+        .background(colors::glass())
         .border(border_all_color(1., colors::component_border()))
 }

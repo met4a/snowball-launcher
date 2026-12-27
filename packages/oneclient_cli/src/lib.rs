@@ -28,7 +28,6 @@ pub use run::modpack::ModpackCommand;
 pub use run::package::{PackageBrowse, PackageCommand, SearchArgs};
 pub use run::settings::{GameKey, GameSettingsCommand, SettingsCommand};
 pub use run::setup::{ImportCommand, SetupArgs, is_set_up, prepare_setup};
-pub use run::share::{CloudCommand, CollaboratorCommand, ShareCommand};
 pub use run::storage::{RecoveryCommand, StorageCommand, recover};
 pub use run::system::{JavaCommand, JavaVendorArg, VersionsArgs};
 pub use run::world::{DatapackCommand, ScreenshotCommand, WorldCommand};
@@ -46,11 +45,7 @@ pub struct Cli {
     #[arg(long, value_name = "FOLDER", allow_hyphen_values = true)]
     pub launch: Option<String>,
 
-    /// Import a shared cluster by its share code
-    #[arg(long, value_name = "CODE", allow_hyphen_values = true)]
-    pub share: Option<String>,
-
-    /// A snowballclient://launch/<folder> or snowballclient://share/<code> link
+    /// A snowballclient://launch/<folder> link
     #[arg(value_name = "URL", hide = true)]
     pub url: Option<String>,
 
@@ -68,8 +63,8 @@ impl Cli {
         let args = std::iter::once("oneclient".to_string()).chain(args.into_iter().filter(|arg| {
             let keep = after_flag
                 || !arg.starts_with('-')
-                || matches!(arg.split('=').next(), Some("--launch" | "--share"));
-            after_flag = !after_flag && matches!(arg.as_str(), "--launch" | "--share");
+                || arg.split('=').next() == Some("--launch");
+            after_flag = !after_flag && arg == "--launch";
             keep
         }));
         Self::command()
@@ -93,30 +88,10 @@ impl Cli {
     }
 
     #[must_use]
-    pub fn share_code(&self) -> Option<String> {
-        self.share
-            .as_deref()
-            .and_then(oneclient_core::sharing::ShareCode::parse)
-            .map(|code| code.as_str().to_string())
-            .or_else(|| self.url.as_deref().and_then(parse_share_url))
-    }
-
-    #[must_use]
     pub fn window_request(&self) -> ipc::IpcCommand {
-        match (self.launch_folder(), self.share_code()) {
-            (Some(folder), _) => ipc::IpcCommand::Launch(folder),
-            (None, Some(code)) => ipc::IpcCommand::ImportShare(code),
-            (None, None) => ipc::IpcCommand::Focus,
-        }
+        self.launch_folder()
+            .map_or(ipc::IpcCommand::Focus, ipc::IpcCommand::Launch)
     }
-}
-
-fn parse_share_url(raw: &str) -> Option<String> {
-    let (scheme, _) = raw.trim().split_once("://")?;
-    if !scheme.eq_ignore_ascii_case(oneclient_protocol::SCHEME) {
-        return None;
-    }
-    oneclient_core::sharing::ShareCode::parse(raw).map(|code| code.as_str().to_string())
 }
 
 impl Cli {
@@ -177,8 +152,6 @@ pub enum Command {
     Cluster(ClusterCommand),
     /// Install, update and repair modpacks
     Modpack(ModpackCommand),
-    /// Share clusters by code and sync them to the cloud
-    Share(ShareCommand),
     /// Manage the bundles Snowball Client clusters are built from
     Bundle(BundleCommand),
     /// Manage a cluster's worlds and their data packs
@@ -280,7 +253,6 @@ impl Command {
             Self::Modpack(
                 ModpackCommand::Update { scan, .. } | ModpackCommand::Repair { scan, .. },
             ) => absolute_all(cwd, scan),
-            Self::Share(ShareCommand::Import { scan, .. }) => absolute_all(cwd, scan),
             Self::Package(PackageCommand::Import { files, .. })
             | Self::World(WorldCommand::Datapack(DatapackCommand::Add { files, .. })) => {
                 absolute_all(cwd, files)
@@ -338,11 +310,6 @@ impl Command {
                         | ClusterCommand::Migrate { dry_run: true, .. }
                 )
                 | Self::Modpack(ModpackCommand::Added { .. } | ModpackCommand::Check { .. })
-                | Self::Share(
-                    ShareCommand::Status { .. }
-                        | ShareCommand::Collaborator(CollaboratorCommand::List { .. })
-                        | ShareCommand::Cloud(CloudCommand::List)
-                )
                 | Self::Bundle(
                     BundleCommand::Available { .. }
                         | BundleCommand::List { .. }
@@ -580,28 +547,8 @@ mod tests {
     }
 
     #[test]
-    fn a_share_link_or_flag_carries_the_code() {
-        let url = format!("{}://share/abcd-efgh", oneclient_protocol::SCHEME);
-        assert_eq!(parse(&[&url]).share_code().as_deref(), Some("ABCDEFGH"));
-        assert_eq!(
-            parse(&["--share", "ABCD-EFGH"]).share_code().as_deref(),
-            Some("ABCDEFGH")
-        );
-        assert_eq!(
-            parse(&["--share=abcdefgh"]).share_code().as_deref(),
-            Some("ABCDEFGH")
-        );
-        assert_eq!(parse(&["--share", "nope"]).share_code(), None);
-        assert_eq!(parse(&[&url]).launch_folder(), None);
-        assert_eq!(
-            parse(&[&url]).window_request(),
-            ipc::IpcCommand::ImportShare("ABCDEFGH".into())
-        );
-    }
-
-    #[test]
     fn a_url_that_is_not_ours_is_not_a_launch() {
-        assert_eq!(parse(&["https://polyfrost.org"]).launch_folder(), None);
+        assert_eq!(parse(&["https://example.com"]).launch_folder(), None);
     }
 
     #[test]

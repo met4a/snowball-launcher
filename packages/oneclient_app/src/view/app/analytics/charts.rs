@@ -210,7 +210,7 @@ impl Component for DailyChart {
         let subtitle = match (slice.first(), slice.last()) {
             (Some((a, _)), Some((b, _))) => {
                 format!(
-                    "{} · {} – {}",
+                    "{}, {} – {}",
                     format_duration(win_total),
                     format_day(*a),
                     format_day(*b)

@@ -32,13 +32,13 @@ mod schematics;
 mod screenshots;
 mod settings_profiles;
 mod skin;
+mod skins;
 mod snowball;
 mod state;
 mod storage;
 mod tos;
 mod version_metadata;
 mod versions;
-pub mod wardrobe;
 mod worlds;
 
 pub use analytics::{
@@ -56,6 +56,7 @@ pub use auth::{
     use_default_account, use_finish_microsoft_login, use_refresh_account, use_refresh_all_accounts,
     use_remove_account, use_set_default_account,
 };
+pub use skins::{SkinCard, refresh_skins, use_minecraft_look, use_skin_library};
 pub use snowball::use_player_stats;
 pub use bisect::{BisectAction, BisectMutation, bisect_report, use_bisect, use_bisect_mutation};
 pub use bundles::{

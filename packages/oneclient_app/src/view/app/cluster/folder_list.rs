@@ -73,7 +73,7 @@ pub(super) fn toolbar_panel(leading: Option<Element>, controls: Vec<Element>) ->
         .overflow(Overflow::Clip)
         .padding(Gaps::new_symmetric(8., 12.))
         .corner_radius(top_corners)
-        .background(colors::page_elevated())
+        .background(colors::glass())
         .child(
             rect()
                 .horizontal()
@@ -173,7 +173,7 @@ pub(super) fn content_box(
         .height(Size::flex(1.0))
         .padding(Gaps::new(0., 12., 12., 12.))
         .corner_radius(bottom_corners)
-        .background(colors::page_elevated())
+        .background(colors::glass())
         .overflow(Overflow::Clip)
         .content(Content::Flex)
         .children(notices.into_iter().map(notice_bar))

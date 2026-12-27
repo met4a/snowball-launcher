@@ -149,7 +149,7 @@ fn subtitle(crash: &GameCrash) -> impl IntoElement {
     }
 
     label()
-        .text(parts.join("  ·  "))
+        .text(parts.join(", "))
         .font_size(text_size(12.))
         .width(Size::fill())
         .max_lines(2)

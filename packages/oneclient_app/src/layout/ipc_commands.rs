@@ -82,10 +82,6 @@ pub fn use_ipc_commands() {
                             dispatch.request_launch_by_folder(folder);
                         }
                     }
-                    IpcCommand::ImportShare(code) => {
-                        platform::focus_window();
-                        dispatch.request_share_import(code);
-                    }
                     IpcCommand::Logs => {
                         platform::focus_window();
                         let running = dispatch.station().peek().game.running_clusters().min();
@@ -110,8 +106,6 @@ pub fn use_ipc_commands() {
                         dispatch.reload_settings();
                         dispatch.resume_imports();
                         spawn_global(crate::hooks::invalidate_after_cli());
-                        let cloud = dispatch.clone();
-                        spawn_global(async move { cloud.refresh_cloud_sync().await });
                     }
                     IpcCommand::CheckUpdate => {
                         if let Ok(state) = crate::launcher::state() {

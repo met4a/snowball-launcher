@@ -492,7 +492,7 @@ fn list_header(cluster: &Cluster) -> String {
         .as_deref()
         .map_or_else(String::new, |version| format!(" {version}"));
     format!(
-        "Minecraft {} · {loader}{loader_version}",
+        "Minecraft {}, {loader}{loader_version}",
         cluster.mc_version
     )
 }

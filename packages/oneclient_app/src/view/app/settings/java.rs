@@ -136,7 +136,7 @@ fn runtimes_table(
             .width(Size::fill())
             .padding(Gaps::new_symmetric(16., 16.))
             .corner_radius(rounded(12.))
-            .background(colors::page_elevated())
+            .background(colors::glass())
             .child(
                 label()
                     .text(t("oneclient.settings.java.empty"))
@@ -150,7 +150,7 @@ fn runtimes_table(
         .vertical()
         .width(Size::fill())
         .corner_radius(rounded(12.))
-        .background(colors::page_elevated())
+        .background(colors::glass())
         .border(border_all_color(1., colors::component_border()))
         .overflow(Overflow::Clip)
         .child(table_header());

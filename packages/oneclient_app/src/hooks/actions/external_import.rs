@@ -648,7 +648,7 @@ fn unpublished_view(
     };
     let view = UnpublishedInstance {
         name: instance.name.clone(),
-        game: format!("{} · {loader}", instance.mc_version),
+        game: format!("{}, {loader}", instance.mc_version),
         mods: check.mods,
         unconfirmed: check.unconfirmed,
     };

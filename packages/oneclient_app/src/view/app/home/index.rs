@@ -175,7 +175,9 @@ impl Component for Home {
                                 .into_element()
                             })),
                     )
-                    .children(announcement.map(|text| announcement_bar(text).into_element()))
+                    .append_children(
+                        announcement.map(|text| announcement_bar(text).into_element()),
+                    )
                     .child(body),
             )
             .maybe_child(creating().then(|| {

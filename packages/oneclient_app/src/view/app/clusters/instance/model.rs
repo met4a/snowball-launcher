@@ -52,7 +52,6 @@ pub enum TypeChoice {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ImportSource {
     File,
-    Code,
     Launcher,
 }
 
@@ -146,16 +145,6 @@ impl LoaderChoice {
             Self::NeoForge => t("oneclient.clusters.instance.model.loader.neoforge"),
             Self::Vanilla => t("oneclient.clusters.instance.model.loader.vanilla"),
         }
-    }
-
-    pub fn resolve_exact(
-        self,
-        available: &[GameLoader],
-        exact: Option<GameLoader>,
-    ) -> Option<GameLoader> {
-        exact
-            .filter(|loader| Self::of(*loader) == self && available.contains(loader))
-            .or_else(|| self.resolve(available))
     }
 
     pub fn resolve(self, available: &[GameLoader]) -> Option<GameLoader> {
@@ -257,7 +246,7 @@ pub fn step_order(
             (ModpackOrigin::File, ImportMode::AsIs) => &MODPACK_FILE_STEPS,
             (ModpackOrigin::File, ImportMode::Improve) => &MODPACK_IMPROVE_STEPS,
         },
-        (TypeChoice::Import, ImportSource::File | ImportSource::Code, _) => &IMPORT_FILE_STEPS,
+        (TypeChoice::Import, ImportSource::File, _) => &IMPORT_FILE_STEPS,
         (TypeChoice::Import, ImportSource::Launcher, ImportMode::AsIs) => &IMPORT_STEPS,
         (TypeChoice::Import, ImportSource::Launcher, ImportMode::Improve) => &IMPROVE_STEPS,
     }
@@ -319,7 +308,6 @@ pub enum VersionCheck {
 
 #[derive(Clone, Copy)]
 pub struct Wizard {
-    pub exact_loader: Option<GameLoader>,
     pub migrate_loader: Option<GameLoader>,
     pub migrate_source: Option<i64>,
     pub checks: State<HashMap<(String, GameLoader), VersionCheck>>,
@@ -334,7 +322,6 @@ pub struct Wizard {
     pub editing: State<Option<String>>,
     pub modpack_origin: State<ModpackOrigin>,
     pub import_source: State<ImportSource>,
-    pub share_code: State<String>,
     /// Instances ticked on the import step, in the order they were ticked
     pub import_chosen: State<Vec<ExternalInstance>>,
     /// Installs the user pointed at by hand (portable launchers)

@@ -8,7 +8,6 @@ use crate::run::bundle::BundleCommand;
 use crate::run::cluster::{ClusterCommand, CreateArgs, ListFilter};
 use crate::run::modpack::ModpackCommand;
 use crate::run::package::{PackageBrowse, PackageCommand};
-use crate::run::share::{CloudCommand, ShareCommand};
 use crate::{
     AccountCommand, BisectCommand, Command, GameSettingsCommand, ImportCommand, JavaCommand,
     LaunchArgs, Loader, LogsCommand, Provider, RecoveryCommand, ScreenshotCommand, SettingsCommand,
@@ -19,7 +18,7 @@ use crate::{
 pub enum CliCommand {
     /// Set Snowball Client up for the first time, or finish setting it up
     Setup(SetupArgs),
-    /// Bring in a modpack, a shared cluster or another launcher's game folders
+    /// Bring in a modpack or another launcher's game folders
     #[command(subcommand)]
     Import(ImportTarget),
     /// List running games
@@ -36,9 +35,6 @@ pub enum CliCommand {
     /// Launcher settings, and with `config game` the game settings every cluster starts from
     #[command(subcommand)]
     Config(ConfigCommand),
-    /// Clusters synced to the cloud
-    #[command(subcommand)]
-    Cloud(CloudTop),
     /// The bundles Snowball Client clusters are built from
     #[command(subcommand)]
     Bundle(BundleTop),
@@ -90,19 +86,6 @@ pub enum ImportTarget {
         /// Version id, the newest when left out
         #[arg(long = "version")]
         version_id: Option<String>,
-        /// Name for the new cluster
-        #[arg(short, long)]
-        name: Option<String>,
-        /// Folders to look in for files CurseForge makes you download by hand
-        #[arg(long)]
-        scan: Vec<PathBuf>,
-        /// Install even when the modpack is known to cause problems or has unchecked mods
-        #[arg(long)]
-        force: bool,
-    },
-    /// Import a shared cluster by its code or link
-    Share {
-        code: String,
         /// Name for the new cluster
         #[arg(short, long)]
         name: Option<String>,
@@ -200,9 +183,6 @@ pub enum Scoped {
     /// The cluster's logs and crash reports
     #[command(subcommand)]
     Log(LogsCommand),
-    /// Share the cluster by code and sync it to the cloud
-    #[command(subcommand)]
-    Share(ShareCommand),
     /// Find the mod causing a problem by turning half of them off each launch
     #[command(subcommand)]
     Bisect(BisectCommand),
@@ -215,15 +195,6 @@ pub enum ConfigCommand {
     /// The game settings every cluster starts from
     #[command(subcommand)]
     Game(GameSettingsCommand),
-}
-
-#[derive(Debug, Clone, Subcommand)]
-pub enum CloudTop {
-    /// List the clusters synced to the cloud
-    #[command(visible_alias = "ls")]
-    List,
-    /// Sync every cluster now and bring in new ones from your other computers
-    Sync,
 }
 
 #[derive(Debug, Clone, Subcommand)]
@@ -255,17 +226,6 @@ impl CliCommand {
                 source,
                 provider,
                 version_id,
-                name,
-                scan,
-                force,
-            }),
-            Self::Import(ImportTarget::Share {
-                code,
-                name,
-                scan,
-                force,
-            }) => Command::Share(ShareCommand::Import {
-                code,
                 name,
                 scan,
                 force,
@@ -314,7 +274,6 @@ impl CliCommand {
                     Scoped::World(c) => Command::World(c),
                     Scoped::Screenshot(c) => Command::Screenshot(c),
                     Scoped::Log(c) => Command::Logs(c),
-                    Scoped::Share(c) => Command::Share(c),
                     Scoped::Bisect(c) => Command::Bisect(c),
                 };
                 with_cluster(command, &cluster)
@@ -322,10 +281,6 @@ impl CliCommand {
             Self::Package(browse) => Command::Package(PackageCommand::Browse(browse)),
             Self::Config(ConfigCommand::Launcher(c)) => Command::Settings(c),
             Self::Config(ConfigCommand::Game(c)) => Command::GameSettings(c),
-            Self::Cloud(CloudTop::List) => Command::Share(ShareCommand::Cloud(CloudCommand::List)),
-            Self::Cloud(CloudTop::Sync) => {
-                Command::Share(ShareCommand::Cloud(CloudCommand::Sync { cluster: None }))
-            }
             Self::Bundle(BundleTop::Sync) => Command::Bundle(BundleCommand::Sync),
             Self::Bundle(BundleTop::Available { mc_version, loader }) => {
                 Command::Bundle(BundleCommand::Available { mc_version, loader })
@@ -405,8 +360,6 @@ mod tests {
             &["cluster", "PvP", "world", "datapack", "add", "w", "a.zip"],
             &["cluster", "PvP", "screenshot", "ls"],
             &["cluster", "PvP", "log", "show"],
-            &["cluster", "PvP", "share", "collaborator", "add", "Steve"],
-            &["cluster", "PvP", "share", "cloud", "sync"],
             &["cluster", "PvP", "bisect", "start"],
         ] {
             let json = lowered_json(args);
@@ -436,10 +389,6 @@ mod tests {
                 cluster: None,
                 ..
             })
-        ));
-        assert!(matches!(
-            lower(&["cloud", "sync"]),
-            Command::Share(ShareCommand::Cloud(CloudCommand::Sync { cluster: None }))
         ));
         assert!(matches!(
             lower(&["package", "search", "sodium"]),

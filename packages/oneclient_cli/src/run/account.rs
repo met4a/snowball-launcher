@@ -127,7 +127,6 @@ pub(super) async fn run(
         }
         AccountCommand::Remove { account } => {
             let account = find_account(state, &account).await?;
-            oneclient_core::accounts::leave_party_before_sign_out(&state.auth, account.id).await;
             state.auth.remove_account(account.id).await?;
             out.line(format!("Removed {}", bold(&account.username)));
             Ok(())

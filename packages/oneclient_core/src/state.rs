@@ -79,9 +79,9 @@ impl LauncherState {
         let settings = store::load_settings(Some(&services.events)).await;
 
         oneclient_common::consent::init(settings.declined_tos);
-        let net_config = crate::settings::net_config(&settings);
-        oneclient_polyplus::set_base_url(&net_config.plus_api_url);
-        services.requester.set_config(net_config);
+        services
+            .requester
+            .set_config(crate::settings::net_config(&settings));
         let auth =
             Arc::new(AuthService::load(services.requester.clone(), services.events.clone()).await?);
         for account in auth.list_accounts().await {

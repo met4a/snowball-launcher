@@ -180,7 +180,7 @@ pub fn spawn(mut events: EventReceiver) {
                     say(format!("{} {message}", console::style("error:").red()));
                 }
                 Event::Game(GameEvent::Crashed(crash)) => say(crash_report(&crash)),
-                Event::Game(_) | Event::Signal(_) | Event::Chat(_) => {}
+                Event::Game(_) | Event::Signal(_) => {}
             }
         }
     });

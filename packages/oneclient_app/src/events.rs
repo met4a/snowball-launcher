@@ -7,11 +7,10 @@ use std::time::Duration;
 use freya::prelude::spawn_global;
 use freya::radio::RadioStation;
 use oneclient_events::{
-    ChatEvent, Event, EventReceiver, GameEvent, LaunchStage, ProgressEvent, Signal,
+    Event, EventReceiver, GameEvent, LaunchStage, ProgressEvent, Signal,
 };
 use tokio::sync::mpsc;
 
-use crate::chat::{ChatMessage, ChatToast};
 use crate::hooks::{Actions, PumpSignal};
 use crate::i18n::t;
 use crate::notifications::{MESSAGE_TOAST_TTL, PendingPromptView};
@@ -117,14 +116,6 @@ impl EventPump {
                 signal = self.signals.recv() => {
                     let Some(signal) = signal else { break };
                     match signal {
-                        PumpSignal::Chat(job) => {
-                            let station = self.station;
-                            spawn_global(job.run(station));
-                        }
-                        PumpSignal::JoinInvite(invite_id) => {
-                            let actions = self.actions.clone();
-                            spawn_global(crate::hooks::start_invite_join(actions, invite_id));
-                        }
                         PumpSignal::Reconcile => reconcile(&self.station, &mut armed, paused),
                         PumpSignal::PauseToasts => {
                             paused = true;
@@ -164,18 +155,11 @@ impl EventPump {
         let mut login: Option<Option<LoginProgress>> = None;
         let mut storage_scan: Option<Option<StorageScanProgress>> = None;
         let mut sync_complete = false;
-        let mut chat_events: Vec<ChatEvent> = Vec::new();
-        let mut presence: Vec<(uuid::Uuid, bool)> = Vec::new();
 
         for event in batch {
             match event {
-                Event::Chat(ChatEvent::PresenceChanged { player, online }) => {
-                    presence.push((player, online));
-                }
-                Event::Chat(event) => chat_events.push(event),
                 Event::Signal(Signal::ClustersChanged) => {
                     folded.clusters = true;
-                    crate::hooks::cloud_sync_signal(crate::hooks::CloudSignal::Changed(None));
                 }
                 Event::Signal(Signal::JavaChanged) => folded.java = true,
                 Event::Signal(Signal::SyncComplete) => {
@@ -186,9 +170,6 @@ impl EventPump {
                     folded.saw_stage = true;
                     if stage == LaunchStage::Exited {
                         folded.accounts = true;
-                        crate::hooks::cloud_sync_signal(crate::hooks::CloudSignal::Exited(
-                            cluster_id,
-                        ));
                     }
                     if stage.is_busy() {
                         folded.launched.push(cluster_id);
@@ -250,97 +231,6 @@ impl EventPump {
             );
         }
 
-        let mut toasts: Vec<ChatToast> = Vec::new();
-        let mut presence_lost = false;
-        if !chat_events.is_empty() {
-            let mut guard = self.station.write_channel(AppChannel::Chat);
-            for event in chat_events {
-                match event {
-                    ChatEvent::MessageReceived {
-                        account,
-                        group_id,
-                        message_id,
-                        sender,
-                        content,
-                        invite_id,
-                        invite_status,
-                    } => {
-                        if guard.chat.owner != Some(account) {
-                            continue;
-                        }
-
-                        folded.chat_invites |= invite_id.is_some();
-
-                        let visible = crate::view::chat::chat_on_screen(guard.social_open);
-                        let tab = guard.social_tab;
-                        let received = guard.chat.receive(
-                            group_id,
-                            ChatMessage {
-                                id: message_id,
-                                sender,
-                                content,
-                                sent_at: Some(chrono::Utc::now().fixed_offset()),
-                                edited: false,
-                                invite: invite_id
-                                    .map(|id| crate::chat::MessageInvite::new(id, invite_status)),
-                            },
-                            visible,
-                            tab,
-                        );
-
-                        folded.chat_unknown_group |= received.unknown_group;
-                        if received.read && !folded.chat_read.contains(&group_id) {
-                            folded.chat_read.push(group_id);
-                        }
-                        if let Some(toast) = received.toast {
-                            toasts.retain(|known| known.group_id() != Some(group_id));
-                            toasts.push(toast);
-                        }
-                    }
-                    ChatEvent::MessageEdited {
-                        group_id,
-                        message_id,
-                        content,
-                        invite_status,
-                    } => guard
-                        .chat
-                        .edit(group_id, message_id, content, invite_status),
-                    ChatEvent::MessageDeleted {
-                        group_id,
-                        message_id,
-                    } => guard.chat.remove(group_id, message_id),
-                    ChatEvent::GroupRenamed { group_id, name } => guard.chat.rename(group_id, name),
-                    ChatEvent::PresenceChanged { .. } => {}
-                    ChatEvent::RosterChanged => folded.chat_roster = true,
-                    ChatEvent::FriendRequestReceived { account, sender } => {
-                        folded.chat_roster = true;
-                        if guard.chat.owner == Some(account) && !guard.chat.is_friend(sender) {
-                            toasts.push(ChatToast::FriendRequest { sender });
-                        }
-                    }
-                    ChatEvent::ConnectionChanged { connected } => {
-                        guard.chat.connected = connected;
-                        if !connected {
-                            presence.clear();
-                            presence_lost = true;
-                        }
-                        folded.chat_reconnected |= connected;
-                        folded.chat_roster |= connected;
-                    }
-                }
-            }
-        }
-
-        if presence_lost || !presence.is_empty() {
-            let mut guard = self.station.write_channel(AppChannel::ChatPresence);
-            if presence_lost {
-                guard.chat.clear_presence();
-            }
-            for (player, online) in presence {
-                guard.chat.set_presence(player, online);
-            }
-        }
-
         if sync_complete {
             spawn_global(crate::hooks::invalidate_version_queries());
             self.station
@@ -388,32 +278,6 @@ impl EventPump {
         }
         if folded.accounts {
             spawn_global(async move { crate::hooks::invalidate_auth_queries(None).await });
-        }
-        if folded.chat_roster {
-            let station = self.station;
-            spawn_global(async move { crate::hooks::load_roster(station).await });
-        }
-        if folded.chat_invites {
-            let station = self.station;
-            spawn_global(async move { crate::hooks::load_invite_games(station).await });
-        }
-        if folded.chat_unknown_group {
-            let station = self.station;
-            spawn_global(async move { crate::hooks::load_conversations(station).await });
-        }
-        if folded.chat_reconnected {
-            let station = self.station;
-            spawn_global(async move { crate::hooks::resync_chat(station).await });
-            spawn_global(async move { crate::hooks::load_self_status(station).await });
-            spawn_global(crate::hooks::wardrobe::invalidate_colors());
-        }
-        for toast in toasts {
-            let actions = self.actions.clone();
-            spawn_global(async move { crate::hooks::notify_chat(actions, toast).await });
-        }
-        for group_id in std::mem::take(&mut folded.chat_read) {
-            let station = self.station;
-            spawn_global(async move { crate::hooks::mark_chat_read(station, group_id).await });
         }
 
         folded
@@ -586,11 +450,6 @@ struct Folded {
     clusters: bool,
     java: bool,
     accounts: bool,
-    chat_roster: bool,
-    chat_unknown_group: bool,
-    chat_invites: bool,
-    chat_reconnected: bool,
-    chat_read: Vec<i32>,
 }
 
 fn reconcile(

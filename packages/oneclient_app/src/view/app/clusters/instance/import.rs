@@ -350,9 +350,9 @@ fn launcher_section(
 
 fn version_line(instance: &ExternalInstance) -> String {
     match (instance.loader, instance.loader_version.as_deref()) {
-        (GameLoader::Vanilla, _) => format!("{} · Vanilla", instance.mc_version),
-        (loader, Some(version)) => format!("{} · {loader} {version}", instance.mc_version),
-        (loader, None) => format!("{} · {loader}", instance.mc_version),
+        (GameLoader::Vanilla, _) => format!("{}, Vanilla", instance.mc_version),
+        (loader, Some(version)) => format!("{}, {loader} {version}", instance.mc_version),
+        (loader, None) => format!("{}, {loader}", instance.mc_version),
     }
 }
 

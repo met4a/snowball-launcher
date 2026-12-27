@@ -24,7 +24,6 @@ struct OneClientApp {
     needs_location: bool,
     start_maximized: bool,
     boot_launch: Cell<Option<String>>,
-    boot_share: Cell<Option<String>>,
 }
 
 impl App for OneClientApp {
@@ -41,7 +40,6 @@ impl App for OneClientApp {
         });
 
         let boot_launch = self.boot_launch.take();
-        let boot_share = self.boot_share.take();
 
         use_hook(|| {
             platform::register_main_window(Platform::window_id());
@@ -92,9 +90,6 @@ impl App for OneClientApp {
 
             if let Some(folder) = boot_launch {
                 actions.request_launch_by_folder(folder);
-            }
-            if let Some(code) = boot_share {
-                actions.request_share_import(code);
             }
 
             actions
@@ -295,7 +290,6 @@ fn main() -> ExitCode {
                 needs_location: false,
                 start_maximized,
                 boot_launch: Cell::new(None),
-                boot_share: Cell::new(None),
             },
             start_maximized,
         )
@@ -306,7 +300,6 @@ fn main() -> ExitCode {
             needs_location,
             start_maximized,
             boot_launch: Cell::new(cli.launch_folder()),
-            boot_share: Cell::new(cli.share_code()),
         },
         start_maximized,
     );
@@ -366,7 +359,6 @@ fn main_window_config(app: OneClientApp, start_maximized: bool) -> WindowConfig 
             if oneclient_core::relocate::in_progress() {
                 tracing::warn!("close request ignored, the data folder is still being moved");
             } else {
-                oneclient_app::close_chat_window();
                 ipc::send(ipc::IpcCommand::Close);
             }
             CloseDecision::KeepOpen

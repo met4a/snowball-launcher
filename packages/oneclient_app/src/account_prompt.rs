@@ -94,7 +94,6 @@ pub async fn choose_before_launch(
     };
     state.auth.set_default_account(Some(account.id)).await?;
     invalidate_auth_queries(Some(account.id)).await;
-    actions.refresh_cloud_sync().await;
     Ok(Some(account))
 }
 

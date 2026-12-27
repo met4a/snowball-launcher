@@ -52,6 +52,14 @@ fn resolve_default_dir() -> PathsResult<PathBuf> {
     standard_dir()
 }
 
+/// Where the Snowball launcher that came before this one keeps its data, when it was ever used here
+#[must_use]
+pub fn previous_launcher_dir() -> Option<PathBuf> {
+    BaseDirs::new()
+        .map(|dirs| dirs.data_dir().join("SnowballClientLauncher"))
+        .filter(|dir| dir.is_dir())
+}
+
 pub fn standard_dir() -> PathsResult<PathBuf> {
     Ok(organization_dir()?.join(APPLICATION))
 }

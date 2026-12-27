@@ -22,7 +22,6 @@ const BUSY: &str =
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum IpcCommand {
     Launch(String),
-    ImportShare(String),
     Focus,
     Close,
     Logs,

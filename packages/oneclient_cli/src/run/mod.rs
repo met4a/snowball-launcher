@@ -9,7 +9,6 @@ pub(crate) mod modpack;
 pub(crate) mod package;
 pub(crate) mod settings;
 pub(crate) mod setup;
-pub(crate) mod share;
 mod stats;
 pub(crate) mod storage;
 pub(crate) mod system;
@@ -62,7 +61,6 @@ async fn dispatch(
         Command::World(command) => world::run(state, command, out).await,
         Command::Screenshot(command) => world::screenshots(state, command, out).await,
         Command::Modpack(command) => modpack::run(state, command, out).await,
-        Command::Share(command) => share::run(state, command, out).await,
         Command::Package(command) => package::run(state, command, out).await,
         Command::Bisect(command) => bisect::run(state, command, out).await,
         Command::Account(command) => account::run(state, command, out).await,

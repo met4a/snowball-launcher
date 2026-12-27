@@ -549,7 +549,7 @@ pub(super) fn toolbar_bar(
         .overflow(Overflow::Clip)
         .padding(Gaps::new_symmetric(8., 12.))
         .corner_radius(top_corners)
-        .background(colors::page_elevated())
+        .background(colors::glass())
         .on_sized(move |event: Event<SizedEventData>| {
             let next = event.data().area.width();
             if (*toolbar_width.peek() - next).abs() > 0.5 {
@@ -1349,7 +1349,7 @@ impl Component for ContentBox {
             .height(Size::flex(1.0))
             .padding(Gaps::new(0., 12., 12., 12.))
             .corner_radius(bottom_corners)
-            .background(colors::page_elevated())
+            .background(colors::glass())
             .overflow(Overflow::Clip)
             .content(Content::Flex)
             .children(self.notices.iter().map(|text| notice_bar(text.clone())))

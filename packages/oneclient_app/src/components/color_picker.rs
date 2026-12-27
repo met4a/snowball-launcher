@@ -49,7 +49,6 @@ fn handle_shadow() -> Shadow {
 pub struct ColorPicker {
     value: Color,
     on_change: EventHandler<Color>,
-    on_close: Option<EventHandler<Color>>,
 }
 
 impl ColorPicker {
@@ -57,14 +56,9 @@ impl ColorPicker {
         Self {
             value,
             on_change: on_change.into(),
-            on_close: None,
         }
     }
 
-    pub fn on_close(mut self, on_close: impl Into<EventHandler<Color>>) -> Self {
-        self.on_close = Some(on_close.into());
-        self
-    }
 }
 
 impl Component for ColorPicker {
@@ -90,16 +84,7 @@ impl Component for ColorPicker {
         let current = Color::from_hsv(h, s, v);
         let on_current = colors::on_color(current);
 
-        let close = {
-            let on_close = self.on_close.clone();
-            move || {
-                open.set(false);
-                if let Some(on_close) = &on_close {
-                    let (h, s, v) = *hsv.peek();
-                    on_close.call(Color::from_hsv(h, s, v));
-                }
-            }
-        };
+        let close = move || open.set(false);
 
         let mut emit = {
             let on_change = self.on_change.clone();

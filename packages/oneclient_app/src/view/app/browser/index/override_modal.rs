@@ -26,7 +26,7 @@ pub(crate) fn summary(search_override: &SearchOverride, uses_loader: bool) -> St
         || t("oneclient.browser.index.loader.any").to_string(),
         |l| l.to_string(),
     );
-    format!("{version} · {loader}")
+    format!("{version}, {loader}")
 }
 
 #[derive(PartialEq)]

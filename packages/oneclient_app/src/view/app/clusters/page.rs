@@ -844,7 +844,7 @@ impl Component for Sidebar {
             .vertical()
             .content(Content::Flex)
             .corner_radius(rounded(20.))
-            .background(colors::page_elevated())
+            .background(colors::glass())
             .border(border_all_color(1., colors::component_border()))
             .overflow(Overflow::Clip)
             .on_sized(move |event: Event<SizedEventData>| {

@@ -114,7 +114,7 @@ fn hero(report: &StorageReport, refresh: Element) -> impl IntoElement {
         .spacing(16.)
         .padding(Gaps::new_symmetric(20., 16.))
         .corner_radius(rounded(12.))
-        .background(colors::page_elevated())
+        .background(colors::glass())
         .child(
             rect()
                 .vertical()
@@ -177,7 +177,7 @@ fn scan_card(scan: Option<&StorageScanProgress>) -> impl IntoElement {
         .spacing(10.)
         .padding(Gaps::new_symmetric(16., 16.))
         .corner_radius(rounded(12.))
-        .background(colors::page_elevated())
+        .background(colors::glass())
         .child(header)
         .child(proportion_bar(fraction, colors::brand()))
         .into_element()
@@ -219,7 +219,7 @@ impl Component for ReclaimRow {
             .spacing(16.)
             .padding(Gaps::new_symmetric(12., 16.))
             .corner_radius(rounded(12.))
-            .background(colors::page_elevated())
+            .background(colors::glass())
             .maybe(self.empty, |el| el.opacity(colors::disabled_opacity()))
             .child(Icon::new(self.icon))
             .child(
@@ -261,7 +261,7 @@ fn usage_row(entry: &StorageEntry, largest: u64, bar: Color) -> impl IntoElement
         .spacing(16.)
         .padding(Gaps::new_symmetric(12., 16.))
         .corner_radius(rounded(12.))
-        .background(colors::page_elevated())
+        .background(colors::glass())
         .child(
             rect()
                 .vertical()
@@ -395,7 +395,7 @@ fn empty_note(text: &'static str) -> impl IntoElement {
         .width(Size::fill())
         .padding(Gaps::new_symmetric(14., 16.))
         .corner_radius(rounded(12.))
-        .background(colors::page_elevated())
+        .background(colors::glass())
         .child(
             label()
                 .text(text)

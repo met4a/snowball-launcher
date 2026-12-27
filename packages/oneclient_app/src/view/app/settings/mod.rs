@@ -104,7 +104,7 @@ fn settings_row_inner(
         .background(if danger {
             colors::danger().with_a(26)
         } else {
-            colors::page_elevated()
+            colors::glass()
         })
         .maybe(danger, |el| {
             el.border(border_all_color(1., colors::danger().with_a(128)))

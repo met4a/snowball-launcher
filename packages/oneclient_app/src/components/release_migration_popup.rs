@@ -316,7 +316,7 @@ fn art_panel(
                         )
                         .maybe_child((!runtime.is_empty()).then(|| {
                             label()
-                                .text(runtime.join(" · "))
+                                .text(runtime.join(", "))
                                 .font_size(text_size(13.))
                                 .margin(Gaps::new(12., 0., 0., 0.))
                                 .color(colors::on_art())
@@ -602,7 +602,7 @@ fn tab_row(
         let count = plan.map_or(0, |plan| plan.offered(option.content_type()));
         let mut tab = tab;
         pills = pills.child(tab_pill(
-            format!("{} · {count}", option.label()),
+            format!("{}, {count}", option.label()),
             option == active,
             move || tab.set(option),
         ));
@@ -1094,7 +1094,7 @@ impl Component for DependencyRow {
                     .child(
                         label()
                             .text(format!(
-                                "{} · {}",
+                                "{}, {}",
                                 provider_label(self.provider),
                                 self.version_name
                             ))
@@ -1401,7 +1401,7 @@ impl Component for MigrationRow {
                     .child(
                         label()
                             .text(if self.package.enabled {
-                                format!("{provider} · {}", self.package.version_name)
+                                format!("{provider}, {}", self.package.version_name)
                             } else {
                                 tf(
                                     "oneclient.components.release_migration.disabled",

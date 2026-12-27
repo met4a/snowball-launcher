@@ -17,10 +17,10 @@ use crate::components::{
 use crate::hooks::{latest_changelog_version, use_changelog, use_settings_snapshot};
 use crate::i18n::{t, tf};
 use crate::routes::Route;
-use crate::theme::{colors, rounded, text_size};
+use crate::theme::{PAGE_PADDING_PX, colors, rounded, text_size};
 use crate::use_dispatch;
 
-const SIDEBAR_WIDTH_PX: f32 = 225.;
+const SIDEBAR_WIDTH_PX: f32 = 196.;
 const ITEM_HEIGHT_PX: f32 = 33.;
 const SEARCH_WIDTH_PX: f32 = 256.;
 const SEARCH_MIN_WIDTH_PX: f32 = 120.;
@@ -138,7 +138,6 @@ fn groups() -> [SettingsGroup; 3] {
             label: t("oneclient.layout.settings.group.launcher"),
             tabs: &[
                 SettingsTab::LauncherSettings,
-                SettingsTab::Java,
                 SettingsTab::Storage,
                 SettingsTab::Appearance,
                 SettingsTab::Apis,
@@ -218,16 +217,21 @@ impl Component for SettingsShell {
             .width(Size::fill())
             .height(Size::fill())
             .overflow(Overflow::Clip)
-            .padding(Gaps::new(0., 40., 40., 32.))
-            .spacing(40.)
-            .child(sidebar(active, changelog_unread))
+            .content(Content::Flex)
+            .padding(Gaps::new(6., PAGE_PADDING_PX, 0., PAGE_PADDING_PX))
+            .spacing(24.)
+            // Java has its own place in the main sidebar
+            .maybe_child(
+                (active != SettingsTab::Java).then(|| sidebar(active, changelog_unread)),
+            )
             .child(
                 rect()
                     .vertical()
                     .width(Size::flex(1.0))
                     .height(Size::fill())
                     .overflow(Overflow::Clip)
-                    .spacing(24.)
+                    .spacing(16.)
+                    .content(Content::Flex)
                     .child(content_header(
                         active.label().to_string(),
                         search,
@@ -268,11 +272,11 @@ fn content_header(title: String, search: State<String>, mut width: State<f32>) -
         .child(
             label()
                 .text(title)
-                .font_size(text_size(30.))
-                .font_weight(FontWeight::SEMI_BOLD)
+                .font_size(text_size(26.))
+                .font_weight(FontWeight::BOLD)
                 .max_lines(1)
                 .width(Size::flex(1.0))
-                .color(colors::fg_primary()),
+                .color(colors::fg_strong()),
         )
         .child(search_box(search, search_width))
 }
@@ -332,7 +336,7 @@ fn search_results(query: &SearchQuery, mut search: State<String>) -> Vec<Element
                 .width(Size::fill())
                 .padding(Gaps::new_symmetric(10., 14.))
                 .corner_radius(rounded(12.))
-                .background(colors::page_elevated())
+                .background(colors::glass())
                 .child(
                     label()
                         .text(t("oneclient.layout.settings.search.empty"))
@@ -371,7 +375,7 @@ fn search_results(query: &SearchQuery, mut search: State<String>) -> Vec<Element
                 .spacing(12.)
                 .padding(Gaps::new_symmetric(12., 16.))
                 .corner_radius(rounded(12.))
-                .background(colors::page_elevated())
+                .background(colors::glass())
                 .cursor(CursorIcon::Pointer)
                 .on_press(move |_| {
                     set_pending_setting_focus(id);
@@ -428,7 +432,7 @@ fn sidebar(active: SettingsTab, changelog_unread: bool) -> impl IntoElement {
         .min_width(Size::px(SIDEBAR_WIDTH_PX))
         .height(Size::fill())
         .overflow(Overflow::Clip)
-        .padding(Gaps::new(16., 0., 0., 0.))
+        .padding(Gaps::new(4., 0., PAGE_PADDING_PX, 0.))
         .content(Content::Flex)
         .child(
             ScrollArea::new()
@@ -441,10 +445,10 @@ fn sidebar(active: SettingsTab, changelog_unread: bool) -> impl IntoElement {
                         .width(Size::fill())
                         .spacing(6.)
                         .child(
-                            rect().padding(Gaps::new(0., 0., 2., 6.)).child(
+                            rect().padding(Gaps::new(0., 0., 2., 10.)).child(
                                 label()
                                     .text(group.label)
-                                    .font_size(text_size(11.))
+                                    .font_size(text_size(12.))
                                     .font_weight(FontWeight::MEDIUM)
                                     .color(colors::fg_secondary()),
                             ),
@@ -573,7 +577,7 @@ impl Component for SidebarItem {
         let route = tab.route();
 
         let background = if active {
-            colors::page_elevated()
+            colors::ghost_overlay_hover()
         } else if *hovering.read() {
             colors::ghost_overlay()
         } else {
@@ -589,8 +593,8 @@ impl Component for SidebarItem {
             .height(Size::px(ITEM_HEIGHT_PX))
             .cross_align(Alignment::Center)
             .spacing(10.)
-            .padding(Gaps::new_symmetric(0., 12.))
-            .corner_radius(rounded(7.))
+            .padding(Gaps::new_symmetric(0., 10.))
+            .corner_radius(rounded(9.))
             .background(background)
             .a11y_id(a11y_id)
             .a11y_focusable(true)
@@ -613,7 +617,11 @@ impl Component for SidebarItem {
             );
         }
 
-        el.child(Icon::new(tab.icon()).size(18.).color(colors::fg_primary()))
+        el.child(Icon::new(tab.icon()).size(17.).color(if active {
+            colors::brand()
+        } else {
+            colors::fg_secondary()
+        }))
             .child(
                 rect()
                     .horizontal()
@@ -623,8 +631,13 @@ impl Component for SidebarItem {
                     .child(
                         label()
                             .text(tab.label())
-                            .font_size(text_size(14.))
-                            .color(colors::fg_primary()),
+                            .font_size(text_size(13.5))
+                            .font_weight(FontWeight::MEDIUM)
+                            .color(if active {
+                                colors::fg_strong()
+                            } else {
+                                colors::fg_primary()
+                            }),
                     )
                     .maybe_child(has_dot.then(notification_dot)),
             )

@@ -83,7 +83,7 @@ impl Component for MarkdownPanel {
             .width(Size::fill())
             .padding(Gaps::new_all(20.))
             .corner_radius(rounded(12.))
-            .background(colors::page_elevated())
+            .background(colors::glass())
             .border(border_all_color(1., colors::component_border()))
             .child(
                 Markdown::new(self.body.clone())
@@ -253,7 +253,7 @@ fn version_row(
             parts.push(format_size(v.file_size));
         }
         parts.push(v.published.format("%Y-%m-%d").to_string());
-        parts.join("  ·  ")
+        parts.join(", ")
     };
     let has_chips = !chips.is_empty();
     let requires: Vec<&str> = v
@@ -272,7 +272,7 @@ fn version_row(
         .content(Content::Flex)
         .padding(Gaps::new_all(12.))
         .corner_radius(rounded(10.))
-        .background(colors::page_elevated())
+        .background(colors::glass())
         .border(border_all_color(1., colors::component_border()))
         .child(release_badge(v.release_type))
         .child(

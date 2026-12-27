@@ -244,7 +244,7 @@ impl Component for LogViewer {
             .width(Size::fill())
             .height(Size::fill())
             .overflow(Overflow::Clip)
-            .background(colors::page_elevated())
+            .background(colors::glass())
             .corner_radius(rounded(12.))
             .maybe_child(
                 (!self.title.is_empty() || self.actions.is_some())

@@ -271,11 +271,6 @@ impl MutationCapability for RemoveAccountMutation {
 
     async fn run(&self, keys: &Self::Keys) -> Result<Self::Ok, Self::Err> {
         let state = crate::launcher::state()?;
-        let (auth, id) = (state.auth.clone(), keys.id);
-        crate::launcher::off_ui(async move {
-            oneclient_core::accounts::leave_party_before_sign_out(&auth, id).await;
-        })
-        .await;
         Ok(state.auth.remove_account(keys.id).await?)
     }
 

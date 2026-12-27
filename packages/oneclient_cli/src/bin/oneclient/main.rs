@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use oneclient_cli::ipc::{self, Claim, Request};
 use oneclient_cli::{
     Cli, ClusterCommand, Command, LaunchArgs, LogsCommand, ModpackCommand, RecoveryCommand,
-    ShareCommand, StorageCommand, WorldCommand,
+    StorageCommand, WorldCommand,
 };
 use tracing_subscriber::EnvFilter;
 
@@ -22,12 +22,6 @@ fn main() -> ExitCode {
         cli.launch_folder(),
     ) {
         (Some(command), _) => command,
-        (None, None) if let Some(code) = cli.share_code() => Command::Share(ShareCommand::Import {
-            code,
-            name: None,
-            scan: Vec::new(),
-            force: false,
-        }),
         (None, Some(folder)) => Command::Launch(LaunchArgs {
             cluster: Some(folder),
             last: false,
@@ -37,7 +31,6 @@ fn main() -> ExitCode {
         }),
         (None, None)
             if cli.launch.is_none()
-                && cli.share.is_none()
                 && let Some(word) = cli.url.as_deref().filter(|url| !url.contains("://")) =>
         {
             Cli::full_command()
@@ -47,9 +40,9 @@ fn main() -> ExitCode {
                 )
                 .exit()
         }
-        (None, None) if cli.launch.is_some() || cli.share.is_some() || cli.url.is_some() => {
+        (None, None) if cli.launch.is_some() || cli.url.is_some() => {
             eprintln!(
-                "{} not a valid cluster folder, share code or Snowball Client link",
+                "{} not a valid cluster folder or Snowball Client link",
                 console::style("error:").red()
             );
             return ExitCode::FAILURE;

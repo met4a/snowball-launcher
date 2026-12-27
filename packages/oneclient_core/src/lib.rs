@@ -3,7 +3,6 @@
 #[cfg(debug_assertions)]
 pub mod dev;
 
-pub mod accounts;
 pub mod bisect;
 pub mod busy;
 pub mod changelog;
@@ -20,12 +19,10 @@ pub mod recovery;
 pub mod relocate;
 pub mod reporting;
 pub mod settings;
-pub mod sharing;
 pub mod simulate;
 pub mod snowball;
 mod state;
 pub mod storage;
-pub mod sync;
 pub mod tos;
 pub mod verify;
 pub mod versions;

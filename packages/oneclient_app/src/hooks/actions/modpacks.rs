@@ -198,7 +198,6 @@ fn confirm_view(prepared: &PreparedModpack) -> ModpackConfirm {
         summary: prepared.summary(),
         import: None,
         flagged: prepared.flagged.clone(),
-        shared: super::share::share_preview(&prepared.source),
         unlisted: prepared.unlisted.clone(),
         mods_unchecked: prepared.mods_unchecked,
         mods_unconfirmed: prepared.mods_unconfirmed,
@@ -813,7 +812,6 @@ impl Actions {
             match outcome {
                 Ok(ModpackCluster { cluster, report }) => {
                     if let ModpackJob::Install(prepared) = &job {
-                        actions.link_installed(&prepared.source, cluster.id).await;
                         if let Some(bundles) = &prepared.choices.bundles {
                             crate::hooks::take_bundles(
                                 &actions,

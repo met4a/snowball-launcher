@@ -85,7 +85,7 @@ impl Page {
             | Route::ClusterLitematica { .. }
             | Route::ClusterSettings { .. } => Page::Instances,
             Route::Browser { .. } | Route::BrowserPackage { .. } => Page::Browse,
-            Route::Wardrobe {} => Page::Skins,
+            Route::Skins {} => Page::Skins,
             Route::Chat {} => Page::Chat,
             Route::SettingsJava {} => Page::Java,
             Route::SettingsAppearance {}
@@ -180,7 +180,7 @@ impl Component for Sidebar {
                 Page::Instances => Route::Clusters {},
                 Page::Mods => targets.mods.clone(),
                 Page::Browse => targets.browse.clone(),
-                Page::Skins => Route::Wardrobe {},
+                Page::Skins => Route::Skins {},
                 Page::Chat => Route::Chat {},
                 Page::Java => Route::SettingsJava {},
                 Page::Settings => Route::SettingsLauncher {},

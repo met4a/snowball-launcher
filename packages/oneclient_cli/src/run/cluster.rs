@@ -233,10 +233,6 @@ pub struct ExportArgs {
 }
 
 impl ExportArgs {
-    pub(super) fn is_empty(&self) -> bool {
-        !self.compatible && !self.settings && self.setting_files.is_empty()
-    }
-
     pub(super) async fn options(
         &self,
         state: &Arc<LauncherState>,
@@ -405,7 +401,6 @@ pub(super) async fn run(
             let cluster = ensure_idle(state, find_cluster_exact(state, &cluster).await?)?;
             oneclient_core::clusters::release_imported_modpacks(state, cluster.id).await;
             state.clusters.delete(cluster.id, !keep_files).await?;
-            oneclient_core::sync::forget_deleted_cluster(state, cluster.id).await;
             clusters_changed(state);
             out.line(format!("Deleted {}", bold(&cluster.name)));
             Ok(())

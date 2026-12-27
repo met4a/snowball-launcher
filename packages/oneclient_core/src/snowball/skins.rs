@@ -524,7 +524,8 @@ async fn copy_library(from: &Path, library: &SkinLibrary) -> SkinResult<()> {
     // Last, as the list is what says the copy is complete
     polyio::copy(&list, library.dir.join(LIST_FILE))
         .await
-        .map_err(folder)
+        .map_err(folder)?;
+    Ok(())
 }
 
 /// The last part of the picture's address, which is the name Mojang gives it

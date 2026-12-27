@@ -26,7 +26,6 @@ oneclient_content.workspace = true
 oneclient_events.workspace = true
 oneclient_java.workspace = true
 oneclient_mc.workspace = true
-oneclient_polyplus.workspace = true
 oneclient_protocol.workspace = true
 oneclient_net.workspace = true
 oneclient_core.workspace = true
@@ -69,7 +68,6 @@ arboard.workspace = true
 image.workspace = true
 
 freya-skia-safe.workspace = true
-plusrenderer.workspace = true
 freya.workspace = true
 freya-core.workspace = true
 freya-winit.workspace = true

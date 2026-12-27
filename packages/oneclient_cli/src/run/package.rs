@@ -1930,9 +1930,6 @@ async fn disable(
     Ok(())
 }
 
-const POLYPLUS: &str = "Iw9mZi4a";
-const POLYPLUS_DISABLE_BODY: &str = "Poly+ powers your cosmetics and playtime tracking. Turning it off disables them in game, and it stays off through future bundle updates until you turn it back on.";
-
 async fn disable_warnings(
     state: &Arc<LauncherState>,
     cluster: &Cluster,
@@ -1963,8 +1960,7 @@ async fn disable_warnings(
             let body = warnings
                 .as_ref()
                 .filter(|_| bundled.ids.contains(id))
-                .and_then(|warnings| warnings.body_for(id))
-                .or((id == POLYPLUS).then_some(POLYPLUS_DISABLE_BODY))?
+                .and_then(|warnings| warnings.body_for(id))?
                 .to_string();
             Some((id.to_string(), name.clone(), body))
         })

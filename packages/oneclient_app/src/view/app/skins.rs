@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::components::{
     Button, Icon, IconType, OverlayPopup, PlayerModel, ScrollArea, Segment, SegmentedControl,
-    Spinner, TextInput,
+    Spinner, TextInput, dropped_skin,
 };
 use crate::hooks::{
     SkinCard, loaded_image, refresh_skins, settled_or_loading, try_default_account,
@@ -83,6 +83,20 @@ impl Component for Skins {
         let mut chosen = use_state(|| None::<String>);
         let mut adding = use_state(|| false);
 
+        // A picture dropped on the window lands here
+        let mut dropped = dropped_skin();
+        use_side_effect(move || {
+            let Some(path) = dropped.read().clone() else {
+                return;
+            };
+            dropped.set(None);
+            work.run(
+                false,
+                async move { skins::add_from_file(&path).await },
+                move |skin| chosen.set(Some(skin.id)),
+            );
+        });
+
         let worn = look
             .as_ref()
             .and_then(skins::worn_skin)
@@ -134,12 +148,13 @@ impl Component for Skins {
                                 on_choose: EventHandler::new(move |()| {
                                     chosen.set(Some(id.clone()));
                                 }),
+                                key: DiffKey::None,
                             }
                             .key(&card.skin.id)
                             .into_element()
                         })),
                 )
-                .maybe_child(
+                .append_children(
                     account
                         .filter(|_| !capes.is_empty())
                         .map(|account| cape_row(account, capes, worn_cape.as_ref(), work)),
@@ -308,9 +323,20 @@ struct ShelfCard {
     worn: bool,
     chosen: bool,
     on_choose: EventHandler<()>,
+    key: DiffKey,
+}
+
+impl KeyExt for ShelfCard {
+    fn key_mut(&mut self) -> &mut DiffKey {
+        &mut self.key
+    }
 }
 
 impl Component for ShelfCard {
+    fn render_key(&self) -> DiffKey {
+        self.key.clone().or(self.default_key())
+    }
+
     fn render(&self) -> impl IntoElement {
         let mut hovering = use_state(|| false);
         let a11y_id = use_a11y();
@@ -599,7 +625,7 @@ impl Component for Rename {
         let draft = use_state(|| naming.peek().clone().unwrap_or_default());
         let work = self.work;
         let id = self.id.clone();
-        let mut save = move || {
+        let save = move || {
             let id = id.clone();
             let change = SkinChange {
                 name: Some(draft.peek().clone()),
@@ -611,7 +637,7 @@ impl Component for Rename {
                 move |_| naming.set(None),
             );
         };
-        let mut press = save.clone();
+        let press = save.clone();
 
         rect()
             .horizontal()

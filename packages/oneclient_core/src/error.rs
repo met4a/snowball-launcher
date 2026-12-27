@@ -71,12 +71,6 @@ pub enum LauncherError {
     #[error(transparent)]
     BisectError(#[from] crate::bisect::BisectError),
 
-    #[error(transparent)]
-    SharingError(#[from] crate::sharing::SharingError),
-
-    #[error(transparent)]
-    SyncError(#[from] crate::sync::SyncError),
-
     #[error("minecraft: {0}")]
     Minecraft(String),
 
@@ -148,26 +142,6 @@ impl SentryExclusion for LauncherError {
             LauncherError::RequestError(e) => e.is_transient(),
             LauncherError::JavaError(e) => e.is_transient(),
             _ => false,
-        }
-    }
-}
-
-impl SentryExclusion for oneclient_polyplus::PlusError {
-    fn is_sentry_excluded(&self) -> bool {
-        use oneclient_auth::AuthError;
-        use oneclient_polyplus::PlusError;
-
-        match self {
-            PlusError::Reqwest(e) => e.is_sentry_excluded(),
-            PlusError::Request(e) => e.is_transient(),
-            _ => matches!(
-                self,
-                PlusError::NoAccount
-                    | PlusError::OfflineAccount
-                    | PlusError::ConsentRequired
-                    | PlusError::NotConnected
-                    | PlusError::Auth(AuthError::OfflineRequiresMicrosoft)
-            ),
         }
     }
 }
@@ -302,15 +276,4 @@ mod tests {
         assert!(!LauncherError::Minecraft("bad manifest".into()).indicates_missing_files());
     }
 
-    #[test]
-    fn signed_out_and_offline_chat_states_stay_out_of_sentry() {
-        use oneclient_auth::AuthError;
-        use oneclient_polyplus::PlusError;
-
-        assert!(PlusError::NoAccount.is_sentry_excluded());
-        assert!(PlusError::OfflineAccount.is_sentry_excluded());
-        assert!(PlusError::NotConnected.is_sentry_excluded());
-        assert!(PlusError::Auth(AuthError::OfflineRequiresMicrosoft).is_sentry_excluded());
-        assert!(!PlusError::Client("boom".into()).is_sentry_excluded());
-    }
 }

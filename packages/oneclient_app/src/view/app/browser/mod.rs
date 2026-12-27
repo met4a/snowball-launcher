@@ -580,7 +580,7 @@ impl Component for PackageBanner {
             .height(Size::px(h))
             .center()
             .overflow(Overflow::Clip)
-            .background(colors::page_elevated());
+            .background(colors::glass());
 
         let icon_placeholder = thumbnail_placeholder(icon, 10., 0.45);
         let backdrop_only = self.backdrop_only;

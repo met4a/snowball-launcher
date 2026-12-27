@@ -120,7 +120,7 @@ pub fn accept_drop(
             Some("mrpack") => modpacks.write().push(path.clone()),
             Some("png") if is_skin(path) => {
                 dropped_skin().set(Some(path.clone()));
-                let _ = RouterContext::get().push(Route::Wardrobe {});
+                let _ = RouterContext::get().push(Route::Skins {});
             }
             Some("zip") => {
                 let path = path.clone();
@@ -583,7 +583,7 @@ fn cluster_field(
     field(
         t("oneclient.components.file_drop.destination_cluster"),
         ClusterPickerButton {
-            label: format!("{} · {}", current.name, current.mc_version),
+            label: format!("{}, {}", current.name, current.mc_version),
             selected: Some(current.id),
             only: Some(clusters.iter().map(|c| c.id).collect()),
             width: Size::fill(),

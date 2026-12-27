@@ -82,7 +82,6 @@ pub struct Picks {
     pub choice: TypeChoice,
     pub modpack_origin: ModpackOrigin,
     pub import_source: ImportSource,
-    pub share_code: String,
     pub import_count: usize,
     pub import_mode: ImportMode,
     pub import_screening: Option<Vec<ScreenedInstance>>,
@@ -450,7 +449,7 @@ pub fn resolve(w: Wizard) -> Picks {
         TypeChoice::Scratch | TypeChoice::Modpack | TypeChoice::Import => {
             w.loader
                 .read()
-                .resolve_exact(available.as_deref().unwrap_or(&[]), w.exact_loader)
+                .resolve(available.as_deref().unwrap_or(&[]))
         }
     };
 
@@ -557,7 +556,6 @@ pub fn resolve(w: Wizard) -> Picks {
         choice,
         modpack_origin,
         import_source,
-        share_code: w.share_code.read().clone(),
         import_count: w.import_chosen.read().len(),
         import_mode,
         import_screening,

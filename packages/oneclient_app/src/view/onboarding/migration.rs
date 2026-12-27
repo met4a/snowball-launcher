@@ -232,7 +232,7 @@ fn version_card(
     } else {
         instance.categories.join(", ")
     };
-    let subtitle = format!("{} · {}", instance.mc_version, instance.mc_loader);
+    let subtitle = format!("{}, {}", instance.mc_version, instance.mc_loader);
 
     let (bg, border_color) = if selected {
         (colors::brand(), colors::brand())

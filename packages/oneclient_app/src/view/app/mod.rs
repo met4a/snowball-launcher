@@ -3,8 +3,8 @@ mod chat_room;
 mod clusters;
 mod debug;
 mod home;
+mod skins;
 mod stats;
-mod wardrobe;
 
 pub mod browser;
 pub mod cluster;
@@ -123,11 +123,11 @@ pub(crate) use analytics::{analytics_body, analytics_placeholder};
 pub use chat_room::Chat;
 pub use clusters::{Clusters, ExportInstanceModal};
 pub(crate) use clusters::{
-    BUNDLE_CARD_H, BUNDLE_COLUMNS, CellCard, ClusterPickerButton, ClusterPickerModal,
+    BUNDLE_CARD_H, BUNDLE_COLUMNS, CellCard, ClusterPickerButton,
     CreateInstanceModal, DeleteInstanceModal, bundle_blurb, cell_card, file_keys,
     package_names,
 };
 pub use debug::Debug;
 pub use home::Home;
+pub use skins::Skins;
 pub use stats::Stats;
-pub use wardrobe::Wardrobe;

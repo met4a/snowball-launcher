@@ -911,7 +911,7 @@ impl Component for ClusterPicker {
         let selected = clusters
             .iter()
             .find(|c| c.id == self.cluster_id)
-            .map(|c| format!("{} · {}", c.name, version_name(&metadata, c)))
+            .map(|c| format!("{}, {}", c.name, version_name(&metadata, c)))
             .unwrap_or_else(|| t("oneclient.browser.index.select_version").to_string());
 
         let package_type = self.package_type.clone();

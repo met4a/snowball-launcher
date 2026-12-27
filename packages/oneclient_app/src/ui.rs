@@ -7,17 +7,6 @@ use crate::i18n::{t, tf};
 use crate::theme;
 use crate::theme::{rounded, text_size};
 
-pub fn border_all(width: f32) -> Border {
-    Border::new()
-        .fill(theme::colors::component_border())
-        .width(BorderWidth {
-            top: width,
-            right: width,
-            bottom: width,
-            left: width,
-        })
-}
-
 pub fn border_all_color(width: f32, color: Color) -> Border {
     Border::new().fill(color).width(BorderWidth {
         top: width,
@@ -105,11 +94,6 @@ pub fn relative_time(created_at: Instant) -> String {
         3600..=86_399 => tf("oneclient.ui.relative_time.hours", &[&(secs / 3600)]),
         _ => tf("oneclient.ui.relative_time.days", &[&(secs / 86_400)]),
     }
-}
-
-pub fn relative_since(at: chrono::DateTime<chrono::Utc>) -> String {
-    let elapsed = (chrono::Utc::now() - at).to_std().unwrap_or_default();
-    relative_time(Instant::now().checked_sub(elapsed).unwrap_or_else(Instant::now))
 }
 
 pub fn last_played_label(ts: Option<chrono::DateTime<chrono::Utc>>) -> String {

@@ -194,7 +194,6 @@ pub(super) async fn launch(
         ));
     }
 
-    super::share::before_launch(state, &cluster, out).await;
     prepare(state, &cluster, out).await?;
 
     out.line(format!(
@@ -248,7 +247,6 @@ pub(super) async fn launch(
 
     tokio::time::sleep(Duration::from_secs(2)).await;
     out.line(format!("{} closed", cluster.name));
-    super::share::cloud_sync_synced(state, &cluster, out).await;
     if crashed(&mut launches, cluster.id) {
         bail!("{} crashed", cluster.name);
     }

@@ -664,17 +664,17 @@ mod tests {
                 archive(
                     "QoL",
                     true,
-                    vec![file("polyplus", true, false), file("qol-a", true, false)],
+                    vec![file("snowball", true, false), file("qol-a", true, false)],
                 ),
                 archive(
                     "HUD",
                     true,
-                    vec![file("polyplus", true, false), file("hud-a", true, false)],
+                    vec![file("snowball", true, false), file("hud-a", true, false)],
                 ),
                 archive(
                     "SkyBlock",
                     false,
-                    vec![file("polyplus", true, false), file("sb-a", true, false)],
+                    vec![file("snowball", true, false), file("sb-a", true, false)],
                 ),
             ],
         }];
@@ -685,18 +685,18 @@ mod tests {
             &clusters,
             &edit_scope(&groups[0], &selected, &[]),
             &selected,
-            "polyplus",
+            "snowball",
         );
         toggle_keys(&mut selected, &keys);
 
         let (overrides, _) = crate::hooks::bundle_plan(1, &clusters[0].archives, &selected);
-        let polyplus: Vec<(&str, OverrideType)> = overrides
+        let snowball: Vec<(&str, OverrideType)> = overrides
             .iter()
-            .filter(|(_, id, _)| id.contains("polyplus"))
+            .filter(|(_, id, _)| id.contains("snowball"))
             .map(|(bundle, _, kind)| (bundle.as_str(), *kind))
             .collect();
         assert_eq!(
-            polyplus,
+            snowball,
             vec![
                 ("OneClient 1.21.11 Fabric [QoL]", OverrideType::Disabled),
                 ("OneClient 1.21.11 Fabric [HUD]", OverrideType::Disabled),

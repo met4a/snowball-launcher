@@ -109,7 +109,7 @@ impl Component for ServersSection {
             .child(card_header(
                 t("oneclient.analytics.servers.title"),
                 format!(
-                    "{} · {}",
+                    "{}, {}",
                     if self.servers.len() == 1 {
                         tf(
                             "oneclient.analytics.servers.count.one",

@@ -220,9 +220,7 @@ async fn write_settings_and_apply(
     settings: &LauncherSettings,
 ) -> LauncherResult<()> {
     write_settings(settings).await?;
-    let config = super::net_config(settings);
-    oneclient_polyplus::set_base_url(&config.plus_api_url);
-    services.requester.set_config(config);
+    services.requester.set_config(super::net_config(settings));
     Ok(())
 }
 

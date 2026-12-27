@@ -21,6 +21,7 @@ const ART_EDGE: u32 = 1600;
 /// Below this the six facts wrap onto two rows
 const ONE_ROW_FROM_PX: f32 = 640.;
 const FACTS_ROW_PX: f32 = 38.;
+const LARGE_BUTTON_RADIUS_PX: f32 = 10.;
 
 /// The picked instance: its scene, and everything needed to play it
 #[derive(PartialEq)]
@@ -123,15 +124,15 @@ impl Component for HeroCard {
                     })
                     .text(play)
             })
-            .child(
+            .child(on_glass(
                 glass_button(t("oneclient.app.home.edit"), IconType::Pencil01)
                     .on_press(move |_| go(Route::ClusterSettings { cluster_id: id })),
-            )
-            .child(
+            ))
+            .child(on_glass(
                 glass_button(t("oneclient.app.home.verify"), IconType::ShieldTick)
                     .enabled(!game.is_active(id) && !game.is_launch_pending(id))
                     .on_press(move |_| dispatch.repair_cluster(id)),
-            );
+            ));
 
         rect()
             .width(Size::fill())
@@ -204,13 +205,20 @@ fn glass_button(text: &'static str, icon: IconType) -> Button {
     Button::new()
         .ghost()
         .large()
+        .padding(Gaps::new_symmetric(11., 16.))
+        .font_size(text_size(14.))
         .foreground(colors::on_media())
-        .child(
-            Icon::new(icon)
-                .size(16.)
-                .color(colors::on_media()),
-        )
+        .child(Icon::new(icon).size(16.).color(colors::on_media()))
         .text(text)
+}
+
+/// The dark pane that keeps a button readable on any scene
+fn on_glass(button: Button) -> impl IntoElement {
+    rect()
+        .corner_radius(rounded(LARGE_BUTTON_RADIUS_PX))
+        .background(Color::from_argb(96, 8, 13, 20))
+        .backdrop_blur(18.)
+        .child(button)
 }
 
 fn facts_strip(facts: &[(&'static str, String)], one_row: bool) -> impl IntoElement {

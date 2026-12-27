@@ -5,12 +5,10 @@
 
 mod account_prompt;
 mod assets;
-pub mod chat;
 mod components;
 pub mod crash_report;
 pub mod disable;
 pub mod essential;
-pub mod invite_join;
 pub mod events;
 pub mod hooks;
 pub(crate) mod i18n;
@@ -42,4 +40,3 @@ pub use events::EventPump;
 pub use hooks::*;
 pub use routes::{Route, router};
 pub use state::{AppChannel, AppState};
-pub use view::chat::close_chat_window;

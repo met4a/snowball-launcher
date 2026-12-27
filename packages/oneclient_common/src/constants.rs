@@ -17,13 +17,10 @@ pub const CURSEFORGE_GAME_ID: u32 = 432;
 pub const METADATA_API_URL: &str = "https://launcher-meta.modrinth.com";
 pub const LEGACY_FABRIC_META_URL: &str = "https://meta.legacyfabric.net/v2";
 pub const MCLOGS_API_URL: &str = "https://api.mclo.gs/1";
-pub const SKYCLIENT_BASE_URL: &str =
-    "https://raw.githubusercontent.com/SkyblockClient/SkyblockClient-REPO/refs/heads/main/v1";
 /// Not a real host: `oneclient_net` answers it with the catalogue built into the launcher
 pub const META_URL_BASE: &str = "https://catalog.snowballclient.internal";
 pub const TOS_URL: &str = "https://snowball.krakensmp.xyz/terms.html";
 pub const PRIVACY_URL: &str = "https://snowball.krakensmp.xyz/privacy.html";
-pub const PLUS_BACKEND_URL: &str = "https://plus.polyfrost.org";
 
 /// Global chat, player counts, ranks and capes
 pub const SNOWBALL_CHAT_URL: &str = "https://snowball-chat.snowball-mc.workers.dev";
