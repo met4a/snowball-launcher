@@ -5,7 +5,7 @@ use freya::prelude::*;
 use freya::router::*;
 
 use oneclient_cluster::logs::cluster_output_log;
-use oneclient_common::constants::DISCORD_URL;
+use oneclient_common::constants::SUPPORT_URL;
 use oneclient_events::{CrashFix, CrashRemedy, GameCrash};
 
 use crate::Route;
@@ -101,7 +101,7 @@ impl Component for CrashDialog {
                             .child(header(&crash))
                             .child(subtitle(&crash))
                             .child(body(&crash, confirm))
-                            .child(discord_card(confirm))
+                            .child(support_card(confirm))
                             .child(actions(&crash, dispatch, log_path.clone(), upload_confirm)),
                     ),
             )
@@ -468,7 +468,7 @@ fn link_chip(url: String, mut confirm: State<Option<String>>) -> impl IntoElemen
         .text(host_of(&url))
 }
 
-fn discord_card(mut confirm: State<Option<String>>) -> impl IntoElement {
+fn support_card(mut confirm: State<Option<String>>) -> impl IntoElement {
     rect()
         .horizontal()
         .width(Size::fill())
@@ -491,7 +491,7 @@ fn discord_card(mut confirm: State<Option<String>>) -> impl IntoElement {
                 .spacing(2.)
                 .child(
                     label()
-                        .text(t("oneclient.components.crash_dialog.discord.title"))
+                        .text(t("oneclient.components.crash_dialog.support.title"))
                         .font_size(text_size(14.))
                         .font_weight(FontWeight::SEMI_BOLD)
                         .max_lines(1)
@@ -500,7 +500,7 @@ fn discord_card(mut confirm: State<Option<String>>) -> impl IntoElement {
                 )
                 .child(
                     label()
-                        .text(t("oneclient.components.crash_dialog.discord.body"))
+                        .text(t("oneclient.components.crash_dialog.support.body"))
                         .font_size(text_size(12.))
                         .max_lines(1)
                         .width(Size::fill())
@@ -510,9 +510,9 @@ fn discord_card(mut confirm: State<Option<String>>) -> impl IntoElement {
         .child(
             Button::new()
                 .primary()
-                .on_press(move |_| confirm.set(Some(DISCORD_URL.to_string())))
+                .on_press(move |_| confirm.set(Some(SUPPORT_URL.to_string())))
                 .child(Icon::new(IconType::LinkExternal01).size(14.))
-                .text(t("oneclient.components.crash_dialog.discord.join")),
+                .text(t("oneclient.components.crash_dialog.support.open")),
         )
 }
 

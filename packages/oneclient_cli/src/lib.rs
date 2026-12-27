@@ -36,10 +36,10 @@ pub use run::{Host, run};
 
 #[derive(Debug, Default, Clone, Parser)]
 #[command(
-    name = "oneclient",
+    name = "snowball",
     version,
-    about = "Control OneClient from the command line",
-    after_help = "Commands run inside OneClient when it is open, and on their own otherwise."
+    about = "Control Snowball Client from the command line",
+    after_help = "Commands run inside Snowball Client when it is open, and on their own otherwise."
 )]
 pub struct Cli {
     /// Launch a cluster by its folder name
@@ -50,7 +50,7 @@ pub struct Cli {
     #[arg(long, value_name = "CODE", allow_hyphen_values = true)]
     pub share: Option<String>,
 
-    /// A oneclient://launch/<folder> or oneclient://share/<code> link
+    /// A snowballclient://launch/<folder> or snowballclient://share/<code> link
     #[arg(value_name = "URL", hide = true)]
     pub url: Option<String>,
 
@@ -163,7 +163,7 @@ pub fn parse() -> Cli {
 /// What a command line asks for, after [`cli::CliCommand::lower`]. This is what runs and what goes over IPC.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Command {
-    /// Set OneClient up for the first time, or finish setting it up
+    /// Set Snowball Client up for the first time, or finish setting it up
     Setup(SetupArgs),
     /// Bring over game folders from another launcher
     Import(ImportCommand),
@@ -179,7 +179,7 @@ pub enum Command {
     Modpack(ModpackCommand),
     /// Share clusters by code and sync them to the cloud
     Share(ShareCommand),
-    /// Manage the bundles OneClient clusters are built from
+    /// Manage the bundles Snowball Client clusters are built from
     Bundle(BundleCommand),
     /// Manage a cluster's worlds and their data packs
     World(WorldCommand),
@@ -209,18 +209,18 @@ pub enum Command {
     Recovery(RecoveryCommand),
     /// Read, accept or decline the terms of service
     Terms { action: Option<TermsCommand> },
-    /// Show what changed in the latest OneClient release
+    /// Show what changed in the latest Snowball Client release
     Changelog {
         /// Every release instead of only the latest
         all: bool,
     },
     /// Print version and system details for bug reports
     Info,
-    /// Check for a OneClient update
+    /// Check for a Snowball Client update
     Update,
-    /// Bring the OneClient window to the front
+    /// Bring the Snowball Client window to the front
     Focus,
-    /// Quit OneClient
+    /// Quit Snowball Client
     Quit,
 }
 
@@ -622,12 +622,12 @@ mod tests {
                 .to_string()
         };
         assert!(
-            usage(&["oneclient", "cluster", "X", "bisect", "start", "--help"])
-                .contains("oneclient cluster <CLUSTER> bisect start")
+            usage(&["snowball", "cluster", "X", "bisect", "start", "--help"])
+                .contains("snowball cluster <CLUSTER> bisect start")
         );
         assert!(
             usage(&[
-                "oneclient",
+                "snowball",
                 "cluster",
                 "X",
                 "world",
@@ -635,11 +635,11 @@ mod tests {
                 "add",
                 "--bogus"
             ])
-            .contains("oneclient cluster <CLUSTER> world datapack add")
+            .contains("snowball cluster <CLUSTER> world datapack add")
         );
         assert!(
-            usage(&["oneclient", "cluster", "--help"])
-                .contains("oneclient cluster [OPTIONS] <CLUSTER> <COMMAND>")
+            usage(&["snowball", "cluster", "--help"])
+                .contains("snowball cluster [OPTIONS] <CLUSTER> <COMMAND>")
         );
     }
 

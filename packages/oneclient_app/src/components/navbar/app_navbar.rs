@@ -22,7 +22,7 @@ const NAVBAR_INTRO_MS: u64 = 460;
 const LOGO_HIDE_NAVBAR_W: f32 = 1100.;
 const NAVBAR_SIDE_PADDING_PX: f32 = 40.;
 const NAV_LINK_SPACING_PX: f32 = 36.;
-const COMPACT_LOGO_PX: f32 = 32.;
+const WINDOW_CONTROLS_INSET_PX: f32 = 24.;
 
 #[derive(PartialEq)]
 pub struct Navbar;
@@ -56,7 +56,12 @@ impl Component for Navbar {
                     .horizontal()
                     .content(Content::Flex)
                     .cross_align(Alignment::Center)
-                    .padding(Gaps::new_symmetric(0.0, NAVBAR_SIDE_PADDING_PX))
+                    .padding(Gaps::new(
+                        0.,
+                        NAVBAR_SIDE_PADDING_PX,
+                        0.,
+                        WINDOW_CONTROLS_INSET_PX,
+                    ))
                     .offset_y(slide)
                     .opacity(eased)
                     .on_sized(move |event: Event<SizedEventData>| {
@@ -98,15 +103,8 @@ fn navbar_left(show_logo: bool, over_art: bool) -> impl IntoElement {
         .maybe(!show_logo, |el| {
             el.padding(Gaps::new(0., NAV_LINK_SPACING_PX, 0., 0.))
         })
-        .child(
-            Icon::new(IconType::IconLogo)
-                .size(COMPACT_LOGO_PX)
-                .color(primary_color(over_art))
-                .into_element(),
-        )
-        .maybe(show_logo, |rect| {
-            rect.child(NavbarLogo { over_art }.into_element())
-        })
+        .child(super::window_controls())
+        .child(super::brand(show_logo, primary_color(over_art)))
 }
 
 fn primary_color(over_art: bool) -> Color {
@@ -124,17 +122,6 @@ fn secondary_color(over_art: bool) -> Color {
         theme::colors::fg_secondary_pressed()
     } else {
         theme::colors::fg_secondary()
-    }
-}
-
-#[derive(PartialEq)]
-struct NavbarLogo {
-    over_art: bool,
-}
-
-impl Component for NavbarLogo {
-    fn render(&self) -> impl IntoElement {
-        theme::wordmark(214., 44., primary_color(self.over_art))
     }
 }
 
@@ -377,10 +364,6 @@ impl Component for NavbarRight {
                     .on_press(open_control_center)
                     .child(avatar_with_gear(account_uuid)),
             )
-            .child(super::window_controls_with(
-                foreground,
-                super::close_launcher,
-            ))
     }
 }
 

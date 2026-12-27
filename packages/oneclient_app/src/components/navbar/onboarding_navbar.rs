@@ -1,6 +1,6 @@
 use freya::prelude::*;
 
-use crate::components::{Icon, IconType, window_controls};
+use super::{brand, window_controls};
 use crate::theme::{self, colors};
 
 #[derive(PartialEq)]
@@ -19,9 +19,9 @@ impl Component for OnboardingNavbar {
                     .content(Content::Flex)
                     .cross_align(Alignment::Center)
                     .padding(Gaps::new_symmetric(0., 24.))
-                    .child(logo())
-                    .child(rect().width(Size::flex(1.0)).height(Size::fill()))
-                    .child(window_controls()),
+                    .spacing(18.)
+                    .child(window_controls())
+                    .child(brand(true, colors::fg_primary())),
             )
             .child(
                 rect()
@@ -31,17 +31,4 @@ impl Component for OnboardingNavbar {
                     .position(Position::new_absolute().top(0.).left(0.).right(0.)),
             )
     }
-}
-
-fn logo() -> impl IntoElement {
-    rect()
-        .horizontal()
-        .cross_align(Alignment::Center)
-        .spacing(18.)
-        .child(
-            Icon::new(IconType::IconLogo)
-                .size(32.)
-                .color(colors::fg_primary()),
-        )
-        .child(theme::wordmark(170., 36., colors::fg_primary()))
 }

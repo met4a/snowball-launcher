@@ -2,6 +2,16 @@
 
 The source code of this repository is licensed under the GNU General Public License, Version 3 only, which is provided in the file [LICENSE](./LICENSE), with a header provided below. Certain files in our library wrappers may be under a different license or [require credit](#additional-libraries), with their specific headers outlined in the below non-exhaustive list.
 
+## Snowball Client
+
+```txt
+Snowball Client - A Minecraft Launcher
+Copyright (C) 2026  Snowball Client contributors
+
+A modified version of OneClient (https://github.com/Polyfrost/OneLauncher), changed from 2026-12-23 onwards.
+Licensed under the GNU General Public License, version 3 only, like the original.
+```
+
 ## OneLauncher
 
 ```txt
@@ -29,19 +39,6 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
 
 You should have received a copy of the GNU General Public License along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ```
-
-## Polyfrost branding
-
-Any files depicting [Polyfrost branding](https://polyfrost.org/legal/branding), including the Polyfrost logo, any landing and background images, the OneConfig logo, the OneLauncher logo, and variations thereof, are licensed under the following:
-
-```txt
-All rights reserved. Copyright (C) 2022~CURRENT Polyfrost
-```
-
-This includes, but may not be limited to, the following files:
-
-* [`packages/distribution/icons/*`](./packages/distribution/icons/)
-* [`apps/frontend/src/assets/licensed/*`](./apps/frontend/src/assets/licensed/)
 
 ## Additional Libraries
 

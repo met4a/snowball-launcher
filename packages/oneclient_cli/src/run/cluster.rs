@@ -106,7 +106,7 @@ pub enum ClusterCommand {
         #[arg(value_enum, default_value_t = Folder::Game)]
         folder: Folder,
     },
-    /// Show or change the cluster's game settings, the ones it does not set follow `oneclient config`
+    /// Show or change the cluster's game settings, the ones it does not set follow `snowball config`
     #[command(name = "config")]
     Settings {
         #[arg(skip)]
@@ -177,7 +177,7 @@ pub enum ClusterCommand {
         #[arg(skip)]
         cluster: String,
     },
-    /// Save a cluster as a .mrpack that OneClient and other launchers can open
+    /// Save a cluster as a .mrpack that Snowball Client and other launchers can open
     Export {
         #[arg(skip)]
         cluster: String,
@@ -221,7 +221,7 @@ pub enum ClusterCommand {
 
 #[derive(Debug, Clone, Default, Args, Serialize, Deserialize)]
 pub struct ExportArgs {
-    /// Put every file in so launchers without OneClient's bundles can use it
+    /// Put every file in so launchers without Snowball Client's bundles can use it
     #[arg(long)]
     pub compatible: bool,
     /// Include the cluster's settings files, like options.txt and mod configs
@@ -269,7 +269,7 @@ impl ExportArgs {
             .collect();
         if let Some(unknown) = self.setting_files.iter().find(|path| !known.contains(path)) {
             bail!(
-                "{} has no settings file {unknown}, see `oneclient cluster {} setting-files`",
+                "{} has no settings file {unknown}, see `snowball cluster {} setting-files`",
                 cluster.name,
                 cluster.id
             );
@@ -289,7 +289,7 @@ pub enum ListFilter {
 
 #[derive(Debug, Clone, Copy, ValueEnum, Serialize, Deserialize)]
 pub enum Kind {
-    /// OneClient's curated setup with bundles
+    /// Snowball Client's curated setup with bundles
     Oneclient,
     Vanilla,
     Modded,
@@ -323,7 +323,7 @@ pub struct CreateArgs {
     /// Vanilla or modded by default, depending on the loader
     #[arg(short, long, value_enum)]
     pub kind: Option<Kind>,
-    /// Bundles to take, for OneClient clusters, see `bundle available`
+    /// Bundles to take, for Snowball Client clusters, see `bundle available`
     #[arg(short, long = "bundle")]
     pub bundles: Vec<String>,
     #[arg(short, long)]
@@ -333,7 +333,7 @@ pub struct CreateArgs {
     /// Image to use as the cover
     #[arg(long)]
     pub cover: Option<PathBuf>,
-    /// Give a OneClient cluster its own game folder instead of the shared one
+    /// Give a Snowball Client cluster its own game folder instead of the shared one
     #[arg(long)]
     pub dedicated: bool,
     /// Download the game files now instead of on first launch
@@ -537,7 +537,7 @@ pub(super) async fn run(
                 && let oneclient_core::clusters::DirTarget::Shared(group) = &cluster.dir_target
             {
                 out.line(dim(format!(
-                    "It starts empty, bring the shared settings and worlds along with `oneclient cluster {} sync{} --worlds`",
+                    "It starts empty, bring the shared settings and worlds along with `snowball cluster {} sync{} --worlds`",
                     cluster.id,
                     group
                         .as_deref()
@@ -579,7 +579,7 @@ pub(super) async fn run(
         ClusterCommand::Groups => {
             let groups = state.clusters.list_shared_groups().await?;
             if groups.is_empty() {
-                out.line("No shared folder groups, create one with `oneclient cluster <cluster> folder shared --group <name> --create`");
+                out.line("No shared folder groups, create one with `snowball cluster <cluster> folder shared --group <name> --create`");
             }
             for group in groups {
                 out.line(group);
@@ -644,7 +644,7 @@ pub(super) async fn run(
             };
             if !available.contains(&version) {
                 bail!(
-                    "{} {version} is not available for Minecraft {}, see `oneclient versions {}`",
+                    "{} {version} is not available for Minecraft {}, see `snowball versions {}`",
                     cluster.mc_loader,
                     cluster.mc_version,
                     cluster.mc_version
@@ -907,9 +907,9 @@ fn app_exe() -> anyhow::Result<PathBuf> {
         return Ok(exe);
     }
     let name = if cfg!(windows) {
-        "oneclient_app.exe"
+        "snowball_client.exe"
     } else {
-        "oneclient_app"
+        "snowball_client"
     };
     let exe = std::env::current_exe()?
         .parent()
@@ -979,7 +979,7 @@ async fn list(
         return Ok(());
     }
     if clusters.is_empty() {
-        out.line("No clusters match, make one with `oneclient clusters create`");
+        out.line("No clusters match, make one with `snowball clusters create`");
         return Ok(());
     }
 
@@ -1032,7 +1032,7 @@ async fn info(
         None => format!("{:?}", cluster.stage),
     };
     let kind = match cluster.kind {
-        ClusterKind::OneClient => "OneClient",
+        ClusterKind::OneClient => "Snowball Client",
         ClusterKind::Vanilla => "Vanilla",
         ClusterKind::Modded => "Modded",
     };
@@ -1094,7 +1094,7 @@ async fn create(state: &Arc<LauncherState>, args: CreateArgs, out: &Output) -> a
         let known = oneclient_core::get_version_ids(&mut metadata, &ctx).await?;
         if !known.iter().any(|version| version.id == args.mc_version) {
             bail!(
-                "Minecraft {} does not exist, see `oneclient versions`",
+                "Minecraft {} does not exist, see `snowball versions`",
                 args.mc_version
             );
         }
@@ -1119,7 +1119,7 @@ async fn create(state: &Arc<LauncherState>, args: CreateArgs, out: &Output) -> a
         None => ClusterKind::Vanilla,
     };
     if !args.bundles.is_empty() && kind != ClusterKind::OneClient {
-        bail!("bundles only apply to OneClient clusters, add --kind oneclient");
+        bail!("bundles only apply to Snowball Client clusters, add --kind oneclient");
     }
     let mut selected = HashSet::new();
     if kind == ClusterKind::OneClient {
@@ -1141,7 +1141,7 @@ async fn create(state: &Arc<LauncherState>, args: CreateArgs, out: &Output) -> a
             .find(|name| !archives.iter().any(|archive| named(archive, name)))
         {
             bail!(
-                "no bundle named \"{unknown}\" for {loader} {}, see `oneclient bundle available`",
+                "no bundle named \"{unknown}\" for {loader} {}, see `snowball bundle available`",
                 args.mc_version
             );
         }

@@ -178,6 +178,13 @@ pub enum IconType {
     Terminal,
     Trash01,
     Users01,
+    WindowClose,
+    WindowCloseHover,
+    WindowInactive,
+    WindowMinimize,
+    WindowMinimizeHover,
+    WindowZoom,
+    WindowZoomHover,
     XClose,
     X,
 }

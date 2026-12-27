@@ -20,7 +20,7 @@ fn short_dir(tag: &str) -> PathBuf {
 }
 
 /// A home of our own, so the binary and this process find the same socket
-/// and neither ever reaches a real OneClient
+/// and neither ever reaches a real Snowball Client
 fn scratch_home() -> PathBuf {
     let home = short_dir("occ");
     std::fs::create_dir_all(&home).unwrap();
@@ -34,7 +34,7 @@ fn scratch_home() -> PathBuf {
 }
 
 async fn cli(home: &PathBuf, args: &[&str]) -> Finished {
-    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_oneclient"));
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_snowball"));
     command
         .args(args)
         .env("HOME", home)
@@ -99,10 +99,13 @@ async fn commands_run_in_the_open_app() {
         let home = home.clone();
         async move { cli(&home, &["ps"]).await }
     });
-    answer(&mut inbox, |_, out| out.fail("OneClient is still starting")).await;
+    answer(&mut inbox, |_, out| {
+        out.fail("Snowball Client is still starting")
+    })
+    .await;
     let done = run.await.unwrap();
     assert_eq!(done.status.code(), Some(1), "{done:?}");
-    assert!(String::from_utf8_lossy(&done.stderr).contains("OneClient is still starting"));
+    assert!(String::from_utf8_lossy(&done.stderr).contains("Snowball Client is still starting"));
 
     // The app goes away mid command: the CLI says so instead of claiming success
     let run = tokio::spawn({
@@ -125,7 +128,7 @@ async fn commands_run_in_the_open_app() {
     let run = tokio::spawn({
         let home = home.clone();
         async move {
-            let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_oneclient"));
+            let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_snowball"));
             command
                 .arg("ps")
                 .env("HOME", &home)

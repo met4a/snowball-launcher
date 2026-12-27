@@ -29,7 +29,7 @@ pub enum JavaCommand {
     },
     /// Add a Java runtime from a folder on disk
     Add { folder: PathBuf },
-    /// Remove a Java runtime, deleting it when OneClient downloaded it
+    /// Remove a Java runtime, deleting it when Snowball Client downloaded it
     #[command(visible_alias = "rm")]
     Remove {
         /// Its path, or its major version when only one is installed
@@ -187,7 +187,7 @@ pub(super) async fn java(
                 .await?
             {
                 Some(oneclient_core::clusters::JavaInUse::Global) => bail!(
-                    "the global game settings use this runtime, change it with `oneclient config game set java auto` first"
+                    "the global game settings use this runtime, change it with `snowball config game set java auto` first"
                 ),
                 Some(oneclient_core::clusters::JavaInUse::Clusters(pinned)) => bail!(
                     "{} uses this runtime, change its java setting first",

@@ -28,6 +28,7 @@ const APP_TARGETS: &[&str] = &[
     "oneclient_net",
     "oneclient_polyplus",
     "polyio",
+    "snowball_client",
 ];
 
 /// Pinned regardless of the base level because the debug filter raises the base

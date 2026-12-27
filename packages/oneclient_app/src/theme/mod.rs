@@ -15,7 +15,7 @@ pub mod colors;
 
 pub const NAVBAR_HEIGHT_PX: f32 = 80.;
 pub const HOME_PADDING_PX: f32 = 48.;
-pub const DEFAULT_FONT: &str = "Poppins";
+pub const DEFAULT_FONT: &str = "Inter";
 pub const MONO_FONT: &str = "JetBrains Mono";
 pub const MINECRAFT_FONT: &str = "Minecraft";
 const PIXEL_BOOST_MAX: f32 = 2.5;
@@ -477,13 +477,25 @@ pub fn pixel_icon_size(size: f32, cells: f32) -> f32 {
     (size * scale / cells).round().max(1.) * cells / scale
 }
 
+/// The snowball artwork itself, in its own colours whatever the theme
+pub fn snowball(size: f32) -> Element {
+    ImageViewer::new((
+        "logo-mark.png",
+        AppAssets::get_bytes("logo-mark.png").unwrap_or_default(),
+    ))
+    .loading_placeholder(rect())
+    .width(Size::px(size))
+    .height(Size::px(size))
+    .into_element()
+}
+
 pub fn wordmark(width: f32, height: f32, color: Color) -> Element {
     if colors::active_theme().pixel_icons {
         return label()
-            .text("ONECLIENT")
+            .text("SNOWBALL")
             .font_family(font())
             .font_weight(FontWeight::BOLD)
-            .font_size(text_size(height * 0.83))
+            .font_size(text_size(height * 1.3))
             .color(color)
             .into_element();
     }
@@ -507,17 +519,10 @@ pub fn rounded(radius: f32) -> CornerRadius {
 }
 
 pub fn load_fonts() -> Vec<(Cow<'static, str>, Bytes)> {
-    const FONTS: [(&str, &str); 13] = [
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-Bold.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-BoldItalic.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-SemiBold.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-SemiBoldItalic.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-Medium.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-MediumItalic.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-Regular.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-Italic.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-Light.ttf"),
-        (DEFAULT_FONT, "fonts/Poppins/Poppins-LightItalic.ttf"),
+    const FONTS: [(&str, &str); 6] = [
+        (DEFAULT_FONT, "fonts/Inter/Inter-SemiBold.ttf"),
+        (DEFAULT_FONT, "fonts/Inter/Inter-Medium.ttf"),
+        (DEFAULT_FONT, "fonts/Inter/Inter-Regular.ttf"),
         (MONO_FONT, "fonts/JetBrainsMono/JetBrainsMonoVariable.ttf"),
         (MINECRAFT_FONT, "fonts/Minecraft/Minecraft-Regular.otf"),
         (MINECRAFT_FONT, "fonts/Minecraft/Minecraft-Bold.otf"),

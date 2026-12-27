@@ -5,12 +5,15 @@ fn main() {
         res.set_icon("icons/icon.ico");
 
         let version = env!("CARGO_PKG_VERSION");
-        res.set("CompanyName", "Polyfrost Inc.");
-        res.set("ProductName", "OneClient");
-        res.set("FileDescription", "OneClient");
-        res.set("LegalCopyright", "© 2026 Polyfrost Inc.");
-        res.set("OriginalFilename", "oneclient_app.exe");
-        res.set("InternalName", "oneclient_app");
+        res.set("CompanyName", "Snowball Client");
+        res.set("ProductName", "Snowball Client");
+        res.set("FileDescription", "Snowball Client");
+        res.set(
+            "LegalCopyright",
+            "© 2026 Polyfrost and Snowball Client contributors, GPL-3.0",
+        );
+        res.set("OriginalFilename", "snowball_client.exe");
+        res.set("InternalName", "snowball_client");
         res.set("FileVersion", version);
         res.set("ProductVersion", version);
 

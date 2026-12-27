@@ -195,6 +195,9 @@ impl Component for PanelHeader {
             .spacing(10.)
             .content(Content::Flex)
             .cross_align(Alignment::Center)
+            .maybe_child(windowed.then(|| {
+                window_controls_with(super::window::close_chat_window).into_element()
+            }))
             .child(head_with_dot(self.own_id, 32., dot))
             .child(
                 rect()
@@ -263,9 +266,6 @@ impl Component for PanelHeader {
                     .window_drag()
                     .width(Size::flex(1.0))
                     .height(Size::px(36.))
-            }))
-            .maybe_child(windowed.then(|| {
-                window_controls_with(None, super::window::close_chat_window).into_element()
             }))
             .maybe_child(status_menu().then(|| {
                 StatusMenu {

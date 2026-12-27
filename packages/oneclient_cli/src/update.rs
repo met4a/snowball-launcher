@@ -1,13 +1,14 @@
 use cargo_packager_updater::{Config, Error, Update, UpdaterBuilder, WindowsConfig, check_update};
 use oneclient_java::{HostArch, HostOs, HostTarget};
 
-pub const UPDATER_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFGODk3MkMyMjg0MjFDMDUKUldRRkhFSW93bktKSHpkWjNEMXNzaDVINVpCTU8xSnhuK2RnV0dTZ2FkcFJWbG1zUkhGYTNjaUkK";
+/// Self-updating stays off in builds that were not given a key to verify updates with
+pub const UPDATER_PUBKEY: Option<&str> = option_env!("SNOWBALL_UPDATER_PUBKEY");
 pub const UPDATER_ENDPOINT: &str =
-    "https://github.com/Polyfrost/OneLauncher/releases/latest/download/latest.json";
-pub const RELEASES_URL: &str = "https://github.com/Polyfrost/OneLauncher/releases/latest";
+    "https://github.com/met4a/snowball-launcher/releases/latest/download/latest.json";
+pub const RELEASES_URL: &str = "https://github.com/met4a/snowball-launcher/releases/latest";
 
 pub fn can_self_update() -> bool {
-    if cfg!(debug_assertions) {
+    if cfg!(debug_assertions) || UPDATER_PUBKEY.is_none() {
         return false;
     }
 
@@ -31,7 +32,7 @@ pub fn check_for_update() -> anyhow::Result<Option<Update>> {
     let current: cargo_packager_updater::semver::Version = env!("CARGO_PKG_VERSION").parse()?;
     let config = Config {
         endpoints: vec![UPDATER_ENDPOINT.parse()?],
-        pubkey: UPDATER_PUBKEY.into(),
+        pubkey: UPDATER_PUBKEY.unwrap_or_default().into(),
         // The NSIS installer recreates the desktop and start menu shortcuts on every passive
         // install unless told not to, which brings back a shortcut the user deleted
         windows: Some(WindowsConfig {

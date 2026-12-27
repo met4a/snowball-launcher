@@ -1,9 +1,14 @@
 pub const DUMMY_REPLACE_NEWLINE: &str = "\n";
 
-pub const MICROSOFT_CLIENT_ID: &str = "9419b7ee-1448-4d1b-b52a-550d8f36ab56";
+pub const MICROSOFT_CLIENT_ID: &str = "02d2d854-5423-43b6-b9b0-e896b8954d3f";
 pub const MINECRAFT_SCOPES: &str = "XboxLive.SignIn XboxLive.offline_access";
-pub const CURSEFORGE_API_KEY: &str = "$2a$10$6utA1UNSmFPrE/Lh7b7ndeeGmiOkjKNY8kpFB0fsmE/d42ZAfFgCe";
-pub const DISCORD_CLIENT_ID: &str = "1426999264633946334";
+/// CurseForge issues keys per project, so builds supply their own. Players can also set one in
+/// Settings > APIs
+pub const CURSEFORGE_API_KEY: &str = match option_env!("SNOWBALL_CURSEFORGE_API_KEY") {
+    Some(key) => key,
+    None => "",
+};
+pub const DISCORD_CLIENT_ID: &str = "1561264139572215929";
 
 pub const MODRINTH_API_URL: &str = "https://api.modrinth.com";
 pub const MODRINTH_CDN_PREFIX: &str = "https://cdn.modrinth.com/data/";
@@ -20,17 +25,15 @@ pub const PLUS_BACKEND_URL: &str = "https://plus.polyfrost.org";
 pub const CRASH_DATA_URL: &str =
     "https://raw.githubusercontent.com/Polyfrost/CrashData/refs/heads/main/crashes.json";
 
-pub const DISCORD_URL: &str = "https://discord.com/invite/polyfrost";
+pub const SUPPORT_URL: &str = "https://github.com/met4a/snowball-client/issues/new";
 
 pub const SENTRY_DSN: &str = match option_env!("ONECLIENT_SENTRY_DSN") {
     Some(dsn) => dsn,
-    None => {
-        "https://e7dff7e07427e1a28b9212cfcc8ddc1e@o4511714343124992.ingest.us.sentry.io/4511714354135040"
-    }
+    None => "",
 };
 
 pub const LAUNCHER_LABEL: &str = concat!(
-    "OneClient v",
+    "Snowball Client v",
     env!("CARGO_PKG_VERSION"),
     cfg_select! {
         debug_assertions => " (debug)",

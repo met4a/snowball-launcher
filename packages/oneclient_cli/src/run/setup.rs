@@ -68,7 +68,7 @@ pub enum ImportCommand {
         #[arg(long)]
         force: bool,
     },
-    /// Copy an old OneClient's or the vanilla launcher's game folder into OneClient
+    /// Copy an old Snowball Client's or the vanilla launcher's game folder into Snowball Client
     Run {
         /// Folder name, see `import detect`
         folder: String,
@@ -88,7 +88,7 @@ pub fn is_set_up() -> bool {
 pub async fn prepare_setup(args: &SetupArgs) -> anyhow::Result<()> {
     if is_set_up() {
         if args.data_dir.is_some() {
-            bail!("OneClient is already set up, move its data with `oneclient storage move`");
+            bail!("Snowball Client is already set up, move its data with `snowball storage move`");
         }
         return Ok(());
     }
@@ -104,11 +104,11 @@ pub(super) async fn run(
     out: &Output,
 ) -> anyhow::Result<()> {
     if host == Host::Gui {
-        bail!("OneClient is open, so it is already set up");
+        bail!("Snowball Client is open, so it is already set up");
     }
     out.line(format!(
         "{} in {}",
-        heading("Setting up OneClient"),
+        heading("Setting up Snowball Client"),
         paths::data_dir()?.display()
     ));
 
@@ -140,7 +140,7 @@ pub(super) async fn run(
             .sum();
         if found > 0 {
             out.line(format!(
-                "Found {found} instances in other launchers, see `oneclient import detect` to bring them over"
+                "Found {found} instances in other launchers, see `snowball import detect` to bring them over"
             ));
         }
     }
@@ -148,7 +148,7 @@ pub(super) async fn run(
     if !args.skip_login && state.auth.list_accounts().await.is_empty() {
         let prompt = Prompt::new(
             "Sign in to Minecraft?",
-            "OneClient needs a Microsoft account to play.",
+            "Snowball Client needs a Microsoft account to play.",
         )
         .option(Choice::primary("setup.login", "Sign in"), ())
         .dismiss("Later");
@@ -182,7 +182,7 @@ pub(super) async fn run(
     .await?;
 
     out.line(format!(
-        "{} OneClient is ready with {} clusters, play one with `oneclient cluster <cluster> launch`",
+        "{} Snowball Client is ready with {} clusters, play one with `snowball cluster <cluster> launch`",
         good("✓"),
         state.clusters.list().await?.len()
     ));
@@ -200,7 +200,7 @@ async fn terms(state: &LauncherState, accept: bool, out: &Output) -> anyhow::Res
             let prompt = Prompt::new(
             "Terms of service",
             format!(
-                "Read them at {} or with `oneclient terms show`. Declining turns off Polyfrost's online services.",
+                "Read them at {} or with `snowball terms show`. Declining turns off Polyfrost's online services.",
                 document.terms_url()
             ),
         )
@@ -356,7 +356,7 @@ pub(super) async fn import_command(
                     })
                     .collect();
                 out.line(table(&["FOLDER", "MINECRAFT", "LOADER"], &rows));
-                out.line(dim("Bring one over with `oneclient import run <folder>`\n"));
+                out.line(dim("Bring one over with `snowball import run <folder>`\n"));
             }
             for detection in detections(from).await? {
                 any = true;
@@ -385,7 +385,7 @@ pub(super) async fn import_command(
                     .collect();
                 out.line(table(&["INSTANCE", "MINECRAFT", "LOADER", "ID"], &rows));
                 out.line(dim(
-                    "Bring one over with `oneclient import instance <name>`\n",
+                    "Bring one over with `snowball import instance <name>`\n",
                 ));
             }
             if !any {
@@ -410,7 +410,7 @@ pub(super) async fn import_command(
                 .collect();
             let picked = match found.as_slice() {
                 [only] => only.clone(),
-                [] => bail!("no instance named \"{instance}\", see `oneclient import detect`"),
+                [] => bail!("no instance named \"{instance}\", see `snowball import detect`"),
                 many => bail!(
                     "\"{instance}\" matches {} instances, use its id: {}",
                     many.len(),
@@ -445,7 +445,7 @@ pub(super) async fn import_command(
             }
             if !is_mrpack {
                 oneclient_content::modpacks::detect_format(&path).await.map_err(|_| {
-                    anyhow!("this file isn't a OneClient, Prism Launcher, MultiMC or CurseForge export")
+                    anyhow!("this file isn't a Snowball Client, Prism Launcher, MultiMC or CurseForge export")
                 })?;
             }
             super::modpack::install(state, ModpackSource::File(path), None, scan, force, out)
@@ -490,7 +490,7 @@ async fn import_external(
     for instance in instances {
         if let Some(loader) = &instance.unsupported_loader {
             out.error(warn(format!(
-                "Skipping {}, it uses {loader} which OneClient can't run",
+                "Skipping {}, it uses {loader} which Snowball Client can't run",
                 instance.name
             )));
             failed += 1;

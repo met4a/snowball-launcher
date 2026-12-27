@@ -110,7 +110,7 @@ pub async fn begin_browser_login(
         .local_addr()
         .map_err(|err| MinecraftAuthError::LoopbackBind(err.to_string()))?
         .port();
-    let redirect_uri = format!("http://127.0.0.1:{port}");
+    let redirect_uri = format!("http://localhost:{port}");
 
     let pkce_verifier = random_token();
     let code_challenge = pkce_challenge(&pkce_verifier);
@@ -258,7 +258,7 @@ fn redirect_page_html(page: RedirectPage, copy: &LoginPageCopy) -> String {
         r##"<!doctype html><html><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OneClient</title>
+<title>Snowball Client</title>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
 :root{{--accent:{accent}}}

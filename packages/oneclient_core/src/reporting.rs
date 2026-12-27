@@ -51,8 +51,8 @@ pub fn init(enabled: bool) -> Option<ClientInitGuard> {
         return None;
     }
 
-    if cfg!(debug_assertions) && option_env!("ONECLIENT_SENTRY_DSN").is_none() {
-        tracing::debug!("crash reporting skipped: debug build without an explicit DSN");
+    if option_env!("ONECLIENT_SENTRY_DSN").is_none() {
+        tracing::debug!("crash reporting skipped: built without a DSN");
         return None;
     }
 
@@ -60,7 +60,7 @@ pub fn init(enabled: bool) -> Option<ClientInitGuard> {
     let guard = sentry::init((
         SENTRY_DSN,
         ClientOptions::new()
-            .release(format!("oneclient@{}", env!("CARGO_PKG_VERSION")))
+            .release(format!("snowball-client@{}", env!("CARGO_PKG_VERSION")))
             .environment(ENVIRONMENT)
             .attach_stacktrace(true)
             .send_default_pii(false)
