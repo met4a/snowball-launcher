@@ -78,7 +78,6 @@ fn section_label(text: &'static str) -> impl IntoElement {
     label()
         .text(text)
         .font_size(text_size(11.))
-        .letter_spacing(0.8)
         .font_weight(FontWeight::SEMI_BOLD)
         .color(colors::fg_secondary())
 }

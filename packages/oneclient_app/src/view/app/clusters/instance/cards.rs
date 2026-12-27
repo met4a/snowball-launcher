@@ -114,7 +114,6 @@ pub fn loader_mark(choice: LoaderChoice, selected: bool, size: f32) -> Option<El
                     .text(choice.short())
                     .font_size(text_size(9.))
                     .font_weight(FontWeight::SEMI_BOLD)
-                    .letter_spacing(0.4)
                     .color(color),
             )
             .into_element(),

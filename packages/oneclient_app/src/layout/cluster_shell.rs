@@ -89,7 +89,7 @@ impl ClusterViewShellTab {
     }
 }
 
-const SIDE_PADDING: f32 = 40.;
+const SIDE_PADDING: f32 = crate::theme::PAGE_PADDING_PX;
 
 pub fn cluster_content() -> Rect {
     rect().vertical().width(Size::fill()).height(Size::fill())
@@ -176,7 +176,7 @@ impl Component for ClusterShell {
         );
 
         let header = cluster.as_ref().map(|cluster| {
-            let loader_version = format!("{} {}", cluster.mc_loader, cluster.mc_version);
+            let loader_version = format!("{} {}", cluster.mc_version, cluster.mc_loader);
             let description = cluster.description.clone().filter(|d| !d.trim().is_empty());
             let title = if cluster.has_own_name() {
                 cluster.name.clone()

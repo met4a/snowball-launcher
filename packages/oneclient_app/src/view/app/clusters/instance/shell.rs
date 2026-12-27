@@ -140,7 +140,6 @@ fn header(
                         .text(eyebrow)
                         .font_size(text_size(11.))
                         .font_weight(FontWeight::MEDIUM)
-                        .letter_spacing(1.6)
                         .color(colors::fg_secondary())
                 }))
                 .child(

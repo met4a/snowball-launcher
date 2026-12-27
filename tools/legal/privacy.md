@@ -23,7 +23,7 @@ Your access token is only ever sent to Mojang, to fetch that public key; it neve
 
 - You sign in on Microsoft's own login page. Snowball Client never sees your email password.
 - Microsoft gives the launcher sign-in tokens. They are used only to sign in to Xbox Live and Minecraft services so you can play.
-- The long-lived refresh token is stored on your computer, encrypted with your operating system's secure storage. Short-lived access tokens are kept in memory only.
+- The tokens are stored on your computer so you stay signed in. On Windows they are encrypted with Windows' own data protection, so only your Windows account can read them. On macOS and Linux the file can only be opened by your user account.
 - Your Minecraft username and account ID are stored locally so the launcher can show your account.
 - Removing an account in Settings deletes its stored token. Microsoft's handling of your sign-in is covered by the Microsoft Privacy Statement.
 

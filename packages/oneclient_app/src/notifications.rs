@@ -1778,7 +1778,7 @@ mod grouped_body_tests {
         let exporting = TaskPhase::Exporting.label();
         assert_eq!(
             group(&[exporting]).active_body().as_deref(),
-            Some("Exporting Instance")
+            Some("Exporting instance")
         );
         assert_eq!(
             group(&[exporting, "Downloading"]).active_body().as_deref(),

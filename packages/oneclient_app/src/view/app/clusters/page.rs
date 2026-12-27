@@ -533,12 +533,12 @@ fn compare_versions(a: &str, b: &str, newest_first: bool) -> std::cmp::Ordering 
 }
 
 fn cluster_caption(cluster: &Cluster) -> String {
-    format!("{} \u{b7} {}", cluster.mc_version, cluster.mc_loader)
+    format!("{} {}", cluster.mc_version, cluster.mc_loader)
 }
 
 fn picker_caption(cluster: &Cluster) -> String {
     if cluster.has_own_name() {
-        format!("{} \u{b7} {}", cluster.name, cluster_caption(cluster))
+        format!("{}, {}", cluster.name, cluster_caption(cluster))
     } else {
         cluster_caption(cluster)
     }

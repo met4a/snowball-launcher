@@ -9,6 +9,7 @@ use oneclient_common::paths;
 use crate::data::{AccountKind, MinecraftAccount};
 use crate::error::{AuthError, AuthResult, MinecraftAuthError};
 use crate::offline::{offline_account, validate_offline_username};
+use crate::vault;
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, Default)]
 pub struct CredentialsStore {
@@ -41,10 +42,21 @@ impl CredentialsStore {
             tracing::warn!("failed to restrict the auth file to its owner: {err}");
         }
 
-        match polyio::read_json(path).await {
-            Ok(store) => Some(store),
+        let stored = match polyio::read(path).await {
+            Ok(stored) => stored,
             Err(err) => {
                 tracing::warn!("failed to read auth file: {err}");
+                return None;
+            }
+        };
+        let Some(json) = vault::open(stored) else {
+            tracing::warn!("the auth file was saved by another user or PC and can't be opened");
+            return None;
+        };
+        match serde_json::from_slice(&json) {
+            Ok(store) => Some(store),
+            Err(err) => {
+                tracing::warn!("failed to parse auth file: {err}");
                 None
             }
         }
@@ -74,7 +86,14 @@ impl CredentialsStore {
     pub async fn save(&mut self) -> AuthResult<()> {
         let path = paths::auth_file()?;
 
-        polyio::write_json_atomic_private(&path, &*self).await?;
+        let json = serde_json::to_vec(&*self).map_err(|source| polyio::IOError::JsonFileWrite {
+            source,
+            file: path.clone(),
+        })?;
+        match vault::seal(&json) {
+            Some(sealed) => polyio::write_json_atomic_private(&path, sealed).await?,
+            None => polyio::write_json_atomic_private(&path, &*self).await?,
+        }
         self.disk_stamp = stamp(&path);
         Ok(())
     }

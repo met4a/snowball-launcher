@@ -230,7 +230,7 @@ impl Component for ToastController {
     fn render(&self) -> impl IntoElement {
         let dispatch = use_dispatch();
         let title = use_state(|| "Downloading assets".to_string());
-        let body = use_state(|| "PolyBlock by Polyfrost".to_string());
+        let body = use_state(|| "Snowball".to_string());
         let mut progress = use_state(|| 0u64);
 
         let info = dispatch.clone();
@@ -330,7 +330,7 @@ impl Component for ClusterUpdateSimulator {
     fn render(&self) -> impl IntoElement {
         let dispatch = use_dispatch();
         let cluster_id = use_state(|| "1".to_string());
-        let cluster_name = use_state(|| "PolyBlock".to_string());
+        let cluster_name = use_state(|| "Snowball".to_string());
         let updated = use_state(|| "Sodium 0.5 → 0.6, Iris 1.7 → 1.8".to_string());
         let added = use_state(|| "Lithium".to_string());
         let removed = use_state(|| "OptiFine".to_string());
@@ -428,7 +428,7 @@ const CLUSTER_UPDATE_PRESETS: [(&str, IconType, ClusterUpdatePreset); 7] = [
         || {
             vec![preset_summary(
                 1,
-                "PolyBlock",
+                "Snowball",
                 &["Sodium 0.5 → 0.6", "Iris 1.7 → 1.8", "Patcher 1.8 → 1.9"],
                 &["Lithium", "FerriteCore"],
                 &["OptiFine"],
@@ -439,7 +439,7 @@ const CLUSTER_UPDATE_PRESETS: [(&str, IconType, ClusterUpdatePreset); 7] = [
     ("1 cluster · updates only", IconType::RefreshCw01, || {
         vec![preset_summary(
             1,
-            "PolyBlock",
+            "Snowball",
             &[
                 "Sodium 0.5 → 0.6",
                 "Iris 1.7 → 1.8",
@@ -452,13 +452,13 @@ const CLUSTER_UPDATE_PRESETS: [(&str, IconType, ClusterUpdatePreset); 7] = [
         )]
     }),
     ("1 cluster · single change", IconType::Plus, || {
-        vec![preset_summary(1, "PolyBlock", &[], &["Lithium"], &[], &[])]
+        vec![preset_summary(1, "Snowball", &[], &["Lithium"], &[], &[])]
     }),
     ("3 clusters · mixed", IconType::DotsGrid, || {
         vec![
             preset_summary(
                 1,
-                "PolyBlock",
+                "Snowball",
                 &["Sodium 0.5 → 0.6", "Iris 1.7 → 1.8"],
                 &["Lithium"],
                 &[],
@@ -477,7 +477,7 @@ const CLUSTER_UPDATE_PRESETS: [(&str, IconType, ClusterUpdatePreset); 7] = [
     }),
     ("2 clusters · removals only", IconType::Trash01, || {
         vec![
-            preset_summary(1, "PolyBlock", &[], &[], &["OptiFine"], &[]),
+            preset_summary(1, "Snowball", &[], &[], &["OptiFine"], &[]),
             preset_summary(
                 2,
                 "Skyblock",
@@ -507,7 +507,7 @@ const CLUSTER_UPDATE_PRESETS: [(&str, IconType, ClusterUpdatePreset); 7] = [
     }),
     ("2 clusters · offers only", IconType::Plus, || {
         vec![
-            preset_summary(1, "PolyBlock", &[], &[], &[], &["Lithium", "FerriteCore"]),
+            preset_summary(1, "Snowball", &[], &[], &[], &["Lithium", "FerriteCore"]),
             preset_summary(2, "Skyblock", &[], &["Skytils"], &[], &["Skytils"]),
         ]
     }),

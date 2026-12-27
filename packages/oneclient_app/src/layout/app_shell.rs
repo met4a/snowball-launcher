@@ -11,7 +11,7 @@ use crate::Route;
 use crate::components::Button;
 use crate::components::{
     ART_PREVIEW_EDGE, CodeBlock, CrashDialog, DynamicArt, FileDropOverlay, Icon, IconType,
-    OverlayPopup, Sidebar, accept_drop, copy_button,
+    OverlayPopup, Sidebar, accept_drop, bundled_art, copy_button,
 };
 use crate::i18n::{t, tf};
 use crate::layout::AnimatedAppOutlet;
@@ -38,7 +38,7 @@ use tokio::sync::Notify;
 /// Opens whatever page the file named by `SNOWBALL_DEV_ROUTE` holds, so screens can be checked
 /// without clicking through them
 #[cfg(debug_assertions)]
-fn follow_dev_route() {
+pub(super) fn follow_dev_route() {
     let Some(file) = std::env::var_os("SNOWBALL_DEV_ROUTE") else {
         return;
     };
@@ -341,6 +341,21 @@ impl Component for AppHomeBackground {
             parallax_enabled,
         }
         .into_element()
+    }
+}
+
+/// The scene behind setup, before there is an instance to take one from
+#[derive(PartialEq, Clone, Copy)]
+pub struct SetupBackground;
+
+impl Component for SetupBackground {
+    fn render(&self) -> impl IntoElement {
+        let parallax_enabled = use_settings_snapshot().settings.dynamic_background_enabled;
+        ParallaxArt {
+            art_bytes: bundled_art(),
+            fade_opacity: 1.,
+            parallax_enabled,
+        }
     }
 }
 

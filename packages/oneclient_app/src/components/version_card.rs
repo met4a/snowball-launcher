@@ -56,7 +56,7 @@ impl VersionCard {
             key: GridSelection::Instance(cluster.id),
             art: DynamicArt::for_cluster(cluster).max_edge(ART_PREVIEW_EDGE),
             title: cluster.name.clone(),
-            caption: format!("{} \u{b7} {}", cluster.mc_version, cluster.mc_loader),
+            caption: format!("{} {}", cluster.mc_version, cluster.mc_loader),
             count: 1,
             selected,
             on_press: on_press.into(),

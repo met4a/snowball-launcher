@@ -533,7 +533,7 @@ mod tests {
                 GREEN
             } else if within(40, 16, 16, 16) {
                 BLUE
-            } else if within(32, 0, 32, 16) || y >= 32 && !(16..48).contains(&x) {
+            } else if within(32, 0, 32, 16) || y >= 32 && !(16..40).contains(&x) {
                 [0; 4]
             } else {
                 [120, 120, 120, 255]

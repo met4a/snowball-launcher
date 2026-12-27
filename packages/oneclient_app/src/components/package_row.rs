@@ -904,13 +904,10 @@ fn grid_meta(
         .horizontal()
         .width(Size::fill())
         .cross_align(Alignment::Center)
-        .spacing(5.)
+        .spacing(10.)
         .overflow(Overflow::Clip);
 
-    for (i, part) in parts.into_iter().enumerate() {
-        if i > 0 {
-            row = row.child(meta_text("\u{b7}".to_string(), muted));
-        }
+    for part in parts {
         row = row.child(part);
     }
 
@@ -1064,7 +1061,7 @@ fn package_info(
         .chain(item.added_label())
         .chain(version)
         .collect::<Vec<_>>()
-        .join(" \u{b7} ");
+        .join(", ");
 
     rect()
         .horizontal()

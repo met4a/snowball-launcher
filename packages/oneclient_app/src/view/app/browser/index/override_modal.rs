@@ -192,7 +192,6 @@ fn column(title: &'static str, rows: Vec<Element>) -> Element {
                 .text(title)
                 .font_size(text_size(11.))
                 .font_weight(FontWeight::MEDIUM)
-                .letter_spacing(1.4)
                 .color(colors::fg_secondary()),
         )
         .child(

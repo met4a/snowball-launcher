@@ -4,10 +4,12 @@ use oneclient_core::snowball::chat::{self, ChatMessage, ChatStatus, MAX_MESSAGE_
 
 use crate::components::{
     Avatar, Button, Icon, IconType, OverlayPopup, ScrollArea, Spinner, TextInput,
+    use_microsoft_login,
 };
-use crate::hooks::{join_chat, rejoin_chat, use_chat_room};
+use crate::hooks::{
+    join_chat, rejoin_chat, try_default_account, use_chat_room, use_current_account,
+};
 use crate::i18n::{t, tf};
-use crate::routes::Route;
 use crate::theme::{PAGE_PADDING_PX, colors, rounded, text_size};
 use crate::ui::border_all_color;
 
@@ -38,7 +40,10 @@ impl Component for Chat {
         };
 
         let conversation = match &room.status {
-            ChatStatus::Failed(reason) => failed(reason).into_element(),
+            ChatStatus::Failed(reason) => NotConnected {
+                reason: reason.clone(),
+            }
+            .into_element(),
             _ if !room.messages.is_empty() => ScrollArea::new()
                 .height(Size::fill())
                 .stick_bottom(true)
@@ -147,41 +152,57 @@ fn centered(child: impl IntoElement) -> impl IntoElement {
         .child(child)
 }
 
-fn failed(reason: &str) -> impl IntoElement {
-    centered(
-        rect()
-            .vertical()
-            .max_width(Size::px(420.))
-            .cross_align(Alignment::Center)
-            .spacing(16.)
-            .child(
-                label()
-                    .text(reason.to_string())
-                    .text_align(TextAlign::Center)
-                    .font_size(text_size(14.))
-                    .color(colors::fg_primary()),
-            )
-            .child(
-                rect()
-                    .horizontal()
-                    .spacing(8.)
-                    .child(
-                        Button::new()
-                            .primary()
-                            .on_press(|_| rejoin_chat())
-                            .text(t("oneclient.app.chat.retry")),
-                    )
-                    .child(
-                        Button::new()
-                            .secondary()
-                            .on_press(|_| {
-                                let _ = freya::router::RouterContext::get()
-                                    .push(Route::SettingsAccounts {});
-                            })
-                            .text(t("oneclient.app.chat.accounts")),
-                    ),
-            ),
-    )
+/// Why the room is closed, with the one thing that opens it: signing in, or trying again
+#[derive(PartialEq)]
+struct NotConnected {
+    reason: String,
+}
+
+impl Component for NotConnected {
+    fn render(&self) -> impl IntoElement {
+        let msa = use_microsoft_login();
+        let account = try_default_account(&use_current_account())
+            .filter(|account| !account.is_offline() && !account.needs_sign_in())
+            .map(|account| account.id);
+        let mut refused = use_state(|| account);
+        use_side_effect_with_deps(&account, move |account| {
+            if account.is_some() && *refused.peek() != *account {
+                refused.set(*account);
+                rejoin_chat();
+            }
+        });
+
+        let action = if account.is_some() {
+            Button::new()
+                .primary()
+                .on_press(|_| rejoin_chat())
+                .text(t("oneclient.app.chat.retry"))
+        } else {
+            let sign_in = msa.clone();
+            Button::new()
+                .primary()
+                .enabled(!msa.pending)
+                .on_press(move |_| sign_in.start())
+                .text(t("oneclient.app.chat.accounts"))
+        };
+
+        centered(
+            rect()
+                .vertical()
+                .max_width(Size::px(420.))
+                .cross_align(Alignment::Center)
+                .spacing(16.)
+                .child(
+                    label()
+                        .text(self.reason.clone())
+                        .text_align(TextAlign::Center)
+                        .font_size(text_size(14.))
+                        .color(colors::fg_primary()),
+                )
+                .child(action)
+                .maybe_child(msa.popup()),
+        )
+    }
 }
 
 /// The name colours Snowball+ can pick

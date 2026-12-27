@@ -255,7 +255,7 @@ impl Component for WorldCard {
                 )
                 .child(meta_text(
                     match size {
-                        Some(size) => format!("{last_played} \u{b7} {}", format_size(size)),
+                        Some(size) => format!("{last_played}, {}", format_size(size)),
                         None => last_played.clone(),
                     },
                     colors::fg_primary().with_a(127),

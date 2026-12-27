@@ -220,6 +220,7 @@ def main():
         "terms_url": "https://snowball.krakensmp.xyz/terms.html", "privacy_url": "https://snowball.krakensmp.xyz/privacy.html",
     })
     write("oneclient/bad-mods.json", {"bad-mods": []})
+    write("oneclient/bad-modpacks.json", {"bad-modpacks": []})
     write("oneclient/improvements.json", {"improvements": []})
     write("oneclient/bundles/disable-warnings.json", {"mods": {
         "AANobbMI": {"message": "/oneclient/bundles/disable-warnings/sodium.md"},

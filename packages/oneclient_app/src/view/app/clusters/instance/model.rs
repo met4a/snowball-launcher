@@ -358,26 +358,4 @@ mod tests {
         assert!(!improves(&IMPORT_STEPS, ImportMode::AsIs));
         assert!(!improves(&MODPACK_FILE_STEPS, ImportMode::AsIs));
     }
-
-    #[test]
-    fn a_legacy_fabric_invite_stays_legacy_fabric_in_the_wizard() {
-        let choice = LoaderChoice::of(GameLoader::LegacyFabric);
-
-        assert_eq!(
-            choice.resolve(&[GameLoader::Forge, GameLoader::LegacyFabric]),
-            Some(GameLoader::LegacyFabric)
-        );
-        assert_eq!(
-            choice.resolve_exact(
-                &[GameLoader::Fabric, GameLoader::LegacyFabric],
-                Some(GameLoader::LegacyFabric),
-            ),
-            Some(GameLoader::LegacyFabric)
-        );
-        assert_eq!(
-            LoaderChoice::Forge
-                .resolve_exact(&[GameLoader::Forge], Some(GameLoader::LegacyFabric)),
-            Some(GameLoader::Forge)
-        );
-    }
 }

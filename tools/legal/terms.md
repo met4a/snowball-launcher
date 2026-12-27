@@ -4,7 +4,7 @@ Last updated 26 October 2026
 
 ## Using Snowball Client
 
-Snowball Client is free software provided under the MIT License. You may use it to install, manage and play Minecraft: Java Edition.
+Snowball Client is free software provided under the GNU General Public License, version 3. You may use it to install, manage and play Minecraft: Java Edition.
 
 ## Snowball+
 

@@ -345,7 +345,7 @@ async fn jar_mods_are_reported_and_unsupported_loaders_refused() {
                     "1.8.9",
                     serde_json::json!([
                         {"uid": "net.legacyfabric.intermediary", "version": "1.8.9"},
-                        {"uid": "net.fabricmc.fabric-loader", "version": "0.16.5"}
+                        {"uid": "org.quiltmc.quilt-loader", "version": "0.26.0"}
                     ]),
                 ),
             ),
@@ -356,7 +356,7 @@ async fn jar_mods_are_reported_and_unsupported_loaders_refused() {
     assert!(
         refused
             .to_string()
-            .contains("only holds instances that use Legacy Fabric"),
+            .contains("only holds instances that use Legacy Fabric on Quilt"),
         "{refused}"
     );
 
@@ -374,7 +374,7 @@ async fn jar_mods_are_reported_and_unsupported_loaders_refused() {
                     "1.8.9",
                     serde_json::json!([
                         {"uid": "net.legacyfabric.intermediary", "version": "1.8.9"},
-                        {"uid": "net.fabricmc.fabric-loader", "version": "0.16.5"}
+                        {"uid": "org.quiltmc.quilt-loader", "version": "0.26.0"}
                     ]),
                 ),
             ),
@@ -403,7 +403,7 @@ async fn jar_mods_are_reported_and_unsupported_loaders_refused() {
         .iter()
         .find(|instance| instance.name == "Legacy")
         .unwrap();
-    assert_eq!(legacy.unsupported_loader.as_deref(), Some("Legacy Fabric"));
+    assert_eq!(legacy.unsupported_loader.as_deref(), Some("Legacy Fabric on Quilt"));
     let before = state.clusters.list().await.unwrap().len();
     let refused = import_external_instance(&state, legacy, &ImportChoices::default(), None)
         .await

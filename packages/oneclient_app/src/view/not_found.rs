@@ -1,6 +1,8 @@
 use freya::prelude::*;
 
+use crate::components::Button;
 use crate::i18n::t;
+use crate::routes::Route;
 use crate::theme;
 use crate::theme::text_size;
 
@@ -32,6 +34,14 @@ impl Component for NotFound {
                     .text(t("oneclient.not_found.description"))
                     .font_size(text_size(16.))
                     .color(theme::colors::fg_secondary()),
+            )
+            .child(
+                Button::new()
+                    .primary()
+                    .on_press(|_| {
+                        let _ = freya::router::RouterContext::get().replace(Route::Home {});
+                    })
+                    .text(t("oneclient.not_found.home")),
             )
     }
 }

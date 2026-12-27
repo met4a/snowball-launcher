@@ -28,8 +28,7 @@ async fn default_user_switched_by_the_game_is_picked_up() {
 
     let path = oneclient_common::paths::auth_file().unwrap();
     let saved_at = std::fs::metadata(&path).unwrap().modified().unwrap();
-    let mut json: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let mut json = serde_json::to_value(&launcher).unwrap();
     json["users"][third_id.to_string()] = serde_json::to_value(&third).unwrap();
     json["default_user"] = serde_json::json!(third_id);
     std::fs::write(&path, serde_json::to_vec(&json).unwrap()).unwrap();

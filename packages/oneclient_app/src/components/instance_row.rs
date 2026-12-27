@@ -35,7 +35,7 @@ impl InstanceRow {
         Self {
             key: GridSelection::Instance(cluster.id),
             title: cluster.name.clone(),
-            subtitle: format!("{} \u{b7} {}", cluster.mc_version, cluster.mc_loader),
+            subtitle: format!("{} {}", cluster.mc_version, cluster.mc_loader),
             played: last_played_label(cluster.last_played),
             art: DynamicArt::for_cluster(cluster).max_edge(ART_PREVIEW_EDGE),
             selected,

@@ -103,8 +103,8 @@ impl Cli {
             if depth >= 2 {
                 let usage = built.clone().render_usage().to_string();
                 cmd = cmd.override_usage(usage.trim_start_matches("Usage: ").replacen(
-                    "oneclient cluster ",
-                    "oneclient cluster <CLUSTER> ",
+                    "snowball cluster ",
+                    "snowball cluster <CLUSTER> ",
                     1,
                 ));
             }

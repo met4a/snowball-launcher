@@ -345,7 +345,7 @@ impl FolderCard {
         if self.size > 0 {
             parts.push(crate::utils::format_size(self.size));
         }
-        parts.join(" \u{b7} ")
+        parts.join(", ")
     }
 
     fn list_info(&self, icon: Element) -> Element {

@@ -120,7 +120,7 @@ pub fn use_art_bytes(art: &DynamicArt) -> (String, Bytes) {
         .unwrap_or_else(|| (format!("{max_edge}|{HOME_BACKGROUND_ASSET}"), bundled_art()))
 }
 
-fn bundled_art() -> Bytes {
+pub(crate) fn bundled_art() -> Bytes {
     static ART: LazyLock<Bytes> =
         LazyLock::new(|| AppAssets::get_bytes(HOME_BACKGROUND_ASSET).unwrap_or_default());
     ART.clone()

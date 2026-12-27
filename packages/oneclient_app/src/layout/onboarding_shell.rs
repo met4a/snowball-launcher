@@ -5,6 +5,7 @@ use freya::router::{Outlet, use_route};
 
 use crate::Route;
 use crate::components::OnboardingNavbar;
+use crate::layout::app_shell::SetupBackground;
 use crate::hooks::{
     OnboardingSelectionState, has_migration_data, onboarding_bundles_items, use_launcher,
     use_migration, use_onboarding_bundles, use_provide_onboarding_selection, use_settings_snapshot,
@@ -18,6 +19,8 @@ pub struct OnboardingShell;
 
 impl Component for OnboardingShell {
     fn render(&self) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        use_hook(crate::layout::app_shell::follow_dev_route);
         let mut selected = use_state(HashSet::new);
         let user_touched = use_state(|| false);
         let migrated_categories = use_state(|| None::<Vec<String>>);
@@ -78,6 +81,7 @@ impl Component for OnboardingShell {
             .background(colors::page())
             .color(colors::fg_primary())
             .overflow(Overflow::Clip)
+            .child(SetupBackground)
             .child(
                 rect()
                     .vertical()

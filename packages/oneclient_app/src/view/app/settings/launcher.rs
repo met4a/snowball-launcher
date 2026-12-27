@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use freya::prelude::*;
 use freya::router::RouterContext;
+use oneclient_common::constants::SENTRY_DSN;
 use oneclient_core::relocate::RelocationPlan;
 use oneclient_core::settings::{LaunchBehaviour, LauncherSettings, data_dir};
 use oneclient_core::storage::format_bytes;
@@ -113,16 +114,19 @@ impl Component for SettingsLauncher {
                 t("oneclient.settings.launcher.discord_rpc.description"),
                 resettable(toggle(discord_rpc), discord_rpc, defaults.discord_enabled),
             ))
-            .child(settings_row(
-                IconType::AlertTriangle,
-                t("oneclient.settings.launcher.crash_reporting.title"),
-                t("oneclient.settings.launcher.crash_reporting.description"),
-                resettable(
-                    toggle(crash_reporting),
-                    crash_reporting,
-                    defaults.crash_reporting,
-                ),
-            ))
+            // A build without somewhere to send reports has nothing to switch off
+            .maybe(!SENTRY_DSN.is_empty(), |page| {
+                page.child(settings_row(
+                    IconType::AlertTriangle,
+                    t("oneclient.settings.launcher.crash_reporting.title"),
+                    t("oneclient.settings.launcher.crash_reporting.description"),
+                    resettable(
+                        toggle(crash_reporting),
+                        crash_reporting,
+                        defaults.crash_reporting,
+                    ),
+                ))
+            })
             .child(settings_row(
                 IconType::Maximize01,
                 t("oneclient.settings.launcher.start_maximized.title"),
@@ -547,17 +551,6 @@ inventory::submit! {
             "drive",
             "disk",
         ],
-        route: Route::SettingsLauncher {},
-    }
-}
-
-inventory::submit! {
-    SearchItem {
-        id: "launcher.crash_reporting",
-        icon: IconType::AlertTriangle,
-        title: "oneclient.settings.launcher.crash_reporting.title",
-        description: "oneclient.settings.launcher.crash_reporting.description",
-        keywords: &["crash", "report", "sentry", "telemetry", "errors"],
         route: Route::SettingsLauncher {},
     }
 }
