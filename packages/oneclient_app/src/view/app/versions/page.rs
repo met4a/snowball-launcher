@@ -67,7 +67,8 @@ impl Component for Versions {
     fn render(&self) -> impl IntoElement {
         let versions_query = use_game_versions();
         let clusters = settled_or_loading(&use_clusters()).unwrap_or_default();
-        let active = *use_active_cluster_id().read();
+        let mut active_id = use_active_cluster_id();
+        let active = *active_id.read();
         let picked = use_state(|| None::<String>);
         let mut creating = use_state(|| None::<String>);
         let mut only_ready = use_state(|| false);
@@ -104,6 +105,31 @@ impl Component for Versions {
             .and_then(|version| entries.iter().find(|entry| entry.version == version))
             .or_else(|| entries.first())
             .cloned();
+
+        // The instances on the version in the dock, the last played first
+        let instances = sort_clusters_for_home(
+            clusters
+                .iter()
+                .filter(|cluster| {
+                    current
+                        .as_ref()
+                        .is_some_and(|entry| cluster.mc_version == entry.version)
+                })
+                .cloned()
+                .collect(),
+        );
+        let instance = default_cluster(instances.clone(), active);
+
+        // A version picked here is played on that instance, so Mods and Browse go to it as well
+        let picks = instance
+            .as_ref()
+            .filter(|_| picked.read().is_some())
+            .map(|instance| instance.id);
+        use_side_effect_with_deps(&picks, move |&picks| {
+            if picks.is_some() {
+                active_id.set_if_modified(picks);
+            }
+        });
 
         let content_width = width() - 2. * PAGE_PADDING_PX;
         let columns = columns_for(content_width);
@@ -168,13 +194,6 @@ impl Component for Versions {
         });
 
         let dock = current.map(|entry| {
-            let instances = sort_clusters_for_home(
-                clusters
-                    .iter()
-                    .filter(|cluster| cluster.mc_version == entry.version)
-                    .cloned()
-                    .collect(),
-            );
             rect()
                 .position(
                     Position::new_absolute()
@@ -189,6 +208,7 @@ impl Component for Versions {
                     version: entry.version,
                     name: entry.name,
                     released: entry.released,
+                    instance,
                     instances,
                     creating,
                 })
@@ -237,10 +257,10 @@ impl Component for Versions {
                                     .color(colors::fg_secondary()),
                             )
                             .into_element(),
-                        // Ends behind the dock, so cards slide under it and none show below
                         None => slide(rect())
                             .width(Size::fill())
                             .height(Size::fill())
+                            // Ends behind the dock, so cards slide under it and none show below
                             .padding(Gaps::new(0., 0., DOCK_INSET_PX + dock::HEIGHT_PX / 2., 0.))
                             .child(grid)
                             .into_element(),

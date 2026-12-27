@@ -19,6 +19,15 @@ pub fn use_active_cluster_id() -> State<Option<ClusterId>> {
     consume_root_context::<ActiveClusterState>().0
 }
 
+/// Picks the instance whose page is opened, so Home, Mods and Browse go on with that one
+pub fn use_follow_opened(mut active: State<Option<ClusterId>>, opened: Option<ClusterId>) {
+    use_side_effect_with_deps(&opened, move |&opened| {
+        if opened.is_some() {
+            active.set_if_modified(opened);
+        }
+    });
+}
+
 /// Startup curtain stays up past the Startup route until home content settles
 /// so the app never reveals a half-populated home
 #[derive(Clone, Copy)]
@@ -260,5 +269,46 @@ mod tests {
         // Coming back must not hand the reader that dropped state
         test.run_in(|| mounted.set(true));
         test.sync_and_update();
+    }
+
+    /// Effects run a moment after what they watch has changed
+    fn settle(test: &mut TestingRunner) {
+        test.poll_n(std::time::Duration::from_millis(1), 5);
+    }
+
+    #[test]
+    fn opening_an_instance_picks_it_and_leaving_keeps_it() {
+        type Ids = (State<Option<ClusterId>>, State<Option<ClusterId>>);
+        fn app() -> impl IntoElement {
+            let (active, opened) = use_consume::<Ids>();
+            use_follow_opened(active, opened());
+            rect()
+        }
+        let (mut test, (mut active, mut opened)) = TestingRunner::new(
+            app,
+            Size2D::new(300., 300.),
+            |runner| {
+                runner.provide_root_context(|| -> Ids {
+                    (State::create(Some(1)), State::create(None))
+                })
+            },
+            1.,
+        );
+        settle(&mut test);
+        assert_eq!(*active.peek(), Some(1));
+
+        test.run_in(|| opened.set(Some(7)));
+        settle(&mut test);
+        assert_eq!(*active.peek(), Some(7));
+
+        // Home and Instances aren't about one instance
+        test.run_in(|| opened.set(None));
+        settle(&mut test);
+        assert_eq!(*active.peek(), Some(7));
+
+        // A pick made on such a page isn't undone by the page opened before it
+        test.run_in(|| active.set(Some(3)));
+        settle(&mut test);
+        assert_eq!(*active.peek(), Some(3));
     }
 }

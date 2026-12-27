@@ -3,6 +3,7 @@ use freya::router::RouterContext;
 use oneclient_core::clusters::Cluster;
 
 use crate::components::{Button, Dropdown, Icon, IconType, LaunchButton, VersionPicture};
+use crate::hooks::use_active_cluster_id;
 use crate::i18n::{t, tf};
 use crate::motion::use_arrival;
 use crate::routes::Route;
@@ -20,17 +21,17 @@ pub(super) struct Dock {
     pub name: Option<&'static str>,
     pub released: Option<String>,
     pub art: String,
-    /// The instances on this version, the last played first
+    /// The one of `instances` it plays
+    pub instance: Option<Cluster>,
+    /// The instances on this version
     pub instances: Vec<Cluster>,
     pub creating: State<Option<String>>,
 }
 
 impl Component for Dock {
     fn render(&self) -> impl IntoElement {
-        let chosen = use_state(|| None::<i64>);
-        let instance = (*chosen.read())
-            .and_then(|id| self.instances.iter().find(|instance| instance.id == id))
-            .or_else(|| self.instances.first());
+        let active_id = use_active_cluster_id();
+        let instance = self.instance.as_ref();
 
         // What it says arrives a moment after the version is picked, so the change is noticed
         let here = use_arrival(&self.version);
@@ -104,7 +105,7 @@ impl Component for Dock {
             .maybe_child(
                 instance
                     .filter(|_| others)
-                    .map(|instance| instance_menu(instance, &self.instances, chosen)),
+                    .map(|instance| instance_menu(instance, &self.instances, active_id)),
             )
             .maybe_child(instance.map(|instance| {
                 let cluster_id = instance.id;
@@ -144,7 +145,7 @@ impl Component for Dock {
 fn instance_menu(
     current: &Cluster,
     instances: &[Cluster],
-    mut chosen: State<Option<i64>>,
+    mut active_id: State<Option<i64>>,
 ) -> impl IntoElement {
     let others: Vec<&Cluster> = instances
         .iter()
@@ -164,7 +165,7 @@ fn instance_menu(
         .height(Size::px(44.))
         .on_select(move |index: usize| {
             if let Some(id) = ids.get(index) {
-                chosen.set(Some(*id));
+                active_id.set(Some(*id));
             }
         })
 }

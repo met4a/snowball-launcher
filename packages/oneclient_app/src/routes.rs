@@ -145,6 +145,26 @@ pub enum Route {
 }
 
 impl Route {
+    /// The instance a page is about
+    pub fn cluster_id(&self) -> Option<i64> {
+        match self {
+            Route::ClusterOverview { cluster_id }
+            | Route::ClusterLogs { cluster_id }
+            | Route::ProcessLogs { cluster_id }
+            | Route::ClusterScreenshots { cluster_id }
+            | Route::ClusterMods { cluster_id }
+            | Route::ClusterShaders { cluster_id }
+            | Route::ClusterTextures { cluster_id }
+            | Route::ClusterWorlds { cluster_id }
+            | Route::ClusterDataPacks { cluster_id }
+            | Route::ClusterLitematica { cluster_id }
+            | Route::ClusterSettings { cluster_id }
+            | Route::Browser { cluster_id, .. }
+            | Route::BrowserPackage { cluster_id, .. } => Some(*cluster_id),
+            _ => None,
+        }
+    }
+
     pub fn title(&self) -> String {
         let title = match self {
             Route::Startup { .. } => t("oneclient.routes.startup"),
@@ -206,5 +226,29 @@ pub fn push_from_global_task(router: &freya::router::RouterContext, route: &Rout
     let target = route.to_string();
     if router.full_route_string() != target {
         let _ = router.push(freya::router::NavigationTarget::<String>::Internal(target));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_page_knows_the_instance_it_is_about() {
+        let about = [
+            Route::ClusterOverview { cluster_id: 7 },
+            Route::ClusterMods { cluster_id: 7 },
+            Route::ClusterSettings { cluster_id: 7 },
+            Route::Browser {
+                cluster_id: 7,
+                package_type: "mod".into(),
+                pick_cluster: true,
+            },
+        ];
+        for route in about {
+            assert_eq!(route.cluster_id(), Some(7), "{route}");
+        }
+        assert_eq!(Route::Home {}.cluster_id(), None);
+        assert_eq!(Route::Clusters {}.cluster_id(), None);
     }
 }

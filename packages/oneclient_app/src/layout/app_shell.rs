@@ -24,9 +24,9 @@ use crate::components::upload_mclogs::use_mclogs_feedback;
 use crate::hooks::{
     ActiveClusterState, BROWSER_COMPAT_DEFAULT, BrowserCompatState, BrowserStateStore,
     BrowserTypeState, DataPackWorldState, use_active_cluster_id, use_clusters, use_dispatch,
-    use_game_snapshot, use_launcher, use_provide_active_cluster, use_provide_browser_compat,
-    use_provide_browser_state, use_provide_browser_type, use_provide_datapack_world, use_splash,
-    use_upload_log,
+    use_follow_opened, use_game_snapshot, use_launcher, use_provide_active_cluster,
+    use_provide_browser_compat, use_provide_browser_state, use_provide_browser_type,
+    use_provide_datapack_world, use_splash, use_upload_log,
 };
 use crate::theme::{colors, rounded, text_size};
 use crate::utils::home_cluster;
@@ -67,6 +67,7 @@ impl Component for AppShell {
         use_hook(follow_dev_route);
         let active_cluster = use_state(|| None::<ClusterId>);
         use_provide_active_cluster(ActiveClusterState(active_cluster));
+        use_follow_opened(active_cluster, use_route::<Route>().cluster_id());
 
         let browser_compat = use_state(|| BROWSER_COMPAT_DEFAULT);
         use_provide_browser_compat(BrowserCompatState(browser_compat));
