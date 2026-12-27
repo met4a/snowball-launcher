@@ -246,11 +246,12 @@ impl Component for LaunchErrorDialog {
     }
 }
 
-pub const HOME_BACKGROUND_ASSET: &str = "backgrounds/Sunset.jpg";
+pub const HOME_BACKGROUND_ASSET: &str = "backgrounds/Moonrise.jpg";
 
+/// Snowball's own scene, whatever version is picked, or the picture someone gave that instance
 fn home_art(cluster: Option<&Cluster>) -> DynamicArt {
-    cluster
-        .map_or_else(DynamicArt::fallback, DynamicArt::for_cluster)
+    DynamicArt::fallback()
+        .cover(cluster.and_then(Cluster::cover_file))
         .max_edge(BACKGROUND_IMAGE_EDGE)
         .preview_edge(ART_PREVIEW_EDGE)
 }
