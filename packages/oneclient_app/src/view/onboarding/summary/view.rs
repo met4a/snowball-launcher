@@ -12,7 +12,6 @@ use crate::view::onboarding::{onboarding_illustration, onboarding_slide, step_he
 pub(super) struct SummaryView<'a> {
     pub items: &'a [ClusterBundles],
     pub selected: &'a std::collections::HashSet<String>,
-    pub language: &'a str,
     pub theme: String,
     pub reduce_motion: bool,
     pub parallax: bool,
@@ -32,7 +31,6 @@ pub(super) fn summary_view(
     let SummaryView {
         items,
         selected,
-        language,
         theme,
         reduce_motion,
         parallax,
@@ -105,7 +103,6 @@ pub(super) fn summary_view(
                     t("oneclient.onboarding.summary.general.title"),
                     None,
                     vec![
-                        summary_line(t("oneclient.onboarding.summary.general.language"), language),
                         summary_line(
                             t("oneclient.onboarding.summary.general.account"),
                             &account_name,

@@ -80,6 +80,10 @@ base64.workspace = true
 [dev-dependencies]
 freya-testing.workspace = true
 
+# Shows Microsoft's sign-in page
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+wry.workspace = true
+
 [target.'cfg(target_os = "macos")'.dependencies]
 mimalloc = "=0.1.52"
 

@@ -27,7 +27,7 @@ pub fn uses_cluster_mods_folder(
     loader_version: Option<&str>,
     custom_args: &str,
 ) -> bool {
-    if !matches!(loader, GameLoader::Fabric | GameLoader::Ornithe) {
+    if !matches!(loader, GameLoader::Fabric | GameLoader::LegacyFabric) {
         return false;
     }
 
@@ -156,7 +156,7 @@ mod tests {
             ""
         ));
         assert!(uses_cluster_mods_folder(
-            GameLoader::Ornithe,
+            GameLoader::LegacyFabric,
             Some("0.16.5"),
             ""
         ));

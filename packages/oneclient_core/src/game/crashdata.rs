@@ -4,15 +4,12 @@ use std::sync::{Arc, RwLock};
 use regex::Regex;
 use serde::Deserialize;
 
-use oneclient_common::constants::CRASH_DATA_URL;
 
 const BUNDLED: &str = include_str!("../../assets/crashes.json");
 
-const CACHE_FILE: &str = "crashes.json";
 
 const MIN_CAUSE_LEN: usize = 4;
 
-const DOWNLOAD_CAP: usize = 4 * 1024 * 1024;
 
 const MODULE_LIST_MARKERS: [&str; 2] = ["Dynamic libraries:", "Loaded modules:"];
 const MIN_ADDRESS_DIGITS: usize = 6;
@@ -241,77 +238,6 @@ pub fn fixes_for(document: &str) -> Vec<oneclient_events::CrashFix> {
             kind: hit.kind,
         })
         .collect()
-}
-
-fn store(data: CrashData) {
-    if let Ok(mut guard) = STORE.write() {
-        *guard = Some(Arc::new(data));
-    }
-}
-
-fn cache_path() -> Option<std::path::PathBuf> {
-    oneclient_common::paths::caches_dir()
-        .ok()
-        .map(|dir| dir.join(CACHE_FILE))
-}
-
-pub async fn load(requester: &oneclient_net::RequestClient) {
-    let Some(path) = cache_path() else {
-        tracing::warn!("no cache directory for crash data, keeping the bundled set");
-        return;
-    };
-
-    let fetched = match oneclient_net::fetch_cached(
-        requester,
-        CRASH_DATA_URL,
-        &path,
-        oneclient_net::EtagPolicy::Defer,
-    )
-    .await
-    {
-        Ok(Some(fetched)) => fetched,
-        Ok(None) => {
-            tracing::debug!("no crash data on disk or from the network, keeping the bundled set");
-            return;
-        }
-        Err(err) => {
-            tracing::warn!("crash data refresh failed: {err}");
-            return;
-        }
-    };
-
-    if fetched.bytes.len() > DOWNLOAD_CAP {
-        tracing::warn!(
-            bytes = fetched.bytes.len(),
-            "crash data is over the size cap, keeping the current set"
-        );
-        return;
-    }
-
-    let data = match CrashData::parse(&fetched.text()) {
-        Ok(data) => data,
-        Err(err) => {
-            tracing::warn!("crash data is not valid json: {err}");
-            return;
-        }
-    };
-
-    if data.fixes.is_empty() {
-        tracing::warn!("crash data has no fixes, keeping the current set");
-        return;
-    }
-
-    tracing::info!(
-        fixes = data.fixes.len(),
-        changed = fetched.changed,
-        "loaded crash data"
-    );
-
-    if let Some(etag) = &fetched.etag {
-        oneclient_net::commit_etag(&path, etag).await;
-    }
-
-    store(data);
 }
 
 #[cfg(test)]

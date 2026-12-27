@@ -46,54 +46,15 @@ impl MinecraftAccount {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct DeviceCodeLogin {
-    pub user_code: String,
-    pub device_code: String,
-    pub verification_uri: String,
-    pub expires_in: u64,
-    pub interval: u64,
-    pub message: String,
-}
-
+/// A login that was started, known by the value Microsoft sends back with its answer
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct BrowserLogin {
-    pub auth_url: String,
     pub state: String,
-    pub redirect_uri: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct MicrosoftLoginSession {
-    pub browser: BrowserLogin,
-    pub device: DeviceCodeLogin,
-}
-
-impl MicrosoftLoginSession {
+impl BrowserLogin {
+    #[must_use]
     pub fn dedupe_key(&self) -> &str {
-        &self.browser.state
+        &self.state
     }
-
-    pub fn auth_url(&self) -> &str {
-        &self.browser.auth_url
-    }
-
-    pub fn user_code(&self) -> &str {
-        &self.device.user_code
-    }
-
-    pub fn verification_uri(&self) -> &str {
-        &self.device.verification_uri
-    }
-}
-
-/// Text for the pages the loopback server shows during a Microsoft sign-in
-#[derive(Debug, Clone)]
-pub struct LoginPageCopy {
-    pub waiting_heading: String,
-    pub waiting_body: String,
-    pub success_heading: String,
-    pub success_body: String,
-    pub failed_heading: String,
-    pub failed_body: String,
 }

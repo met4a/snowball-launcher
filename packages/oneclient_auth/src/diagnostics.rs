@@ -36,13 +36,17 @@ pub fn diagnose_auth_error(err: &MinecraftAuthError) -> Option<AuthErrorGuidance
             Some(network_guidance(classify_network_failure(source)))
         }
 
-        MinecraftAuthError::BrowserAuthorizationExpired
-        | MinecraftAuthError::BrowserLoginNotFound => Some(AuthErrorGuidance::new(
-            "The Microsoft sign-in window was closed or expired before sign-in finished.",
+        MinecraftAuthError::BrowserLoginNotFound => Some(AuthErrorGuidance::new(
+            "This sign-in was already used or replaced by a newer one.",
+            &["Start the sign-in again"],
+        )),
+
+        MinecraftAuthError::SignInWindow(_) => Some(AuthErrorGuidance::new(
+            "The window with Microsoft's sign-in page couldn't open.",
             &[
+                "Update Windows, or install the Microsoft Edge WebView2 Runtime from Microsoft (https://developer.microsoft.com/microsoft-edge/webview2/)",
+                "Close and reopen Snowball Client",
                 "Start the sign-in again",
-                "Complete the Microsoft sign-in in your browser without closing the window",
-                "If your browser blocked the redirect back, allow it and try once more",
             ],
         )),
 

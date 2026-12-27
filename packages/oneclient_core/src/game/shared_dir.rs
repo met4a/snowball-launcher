@@ -2127,7 +2127,7 @@ async fn skip_shadowed_bundle_mods(
     let shadowed = shadowed_bundle_hashes(
         services,
         cluster.id,
-        matches!(cluster.mc_loader, GameLoader::Fabric | GameLoader::Ornithe),
+        matches!(cluster.mc_loader, GameLoader::Fabric | GameLoader::LegacyFabric),
         &mods,
     )
     .await
@@ -2272,7 +2272,7 @@ pub async fn shadowed_bundle_mods(state: &LauncherState, cluster_id: i64) -> Dup
         .ok()
         .flatten()
         .and_then(|row| GameLoader::from_repr(row.mc_loader as u8))
-        .is_some_and(|loader| matches!(loader, GameLoader::Fabric | GameLoader::Ornithe));
+        .is_some_and(|loader| matches!(loader, GameLoader::Fabric | GameLoader::LegacyFabric));
 
     shadowed_bundle_hashes(services, cluster_id, loader_picks_newer, &mods).await
 }

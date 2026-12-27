@@ -1046,14 +1046,13 @@ impl Component for LauncherUpdateSimulator {
 #[derive(PartialEq)]
 struct StatusBarSimulator;
 
-const STATUS_PRESETS: [(&str, IconType, ServiceStatus); 4] = [
+const STATUS_PRESETS: [(&str, IconType, ServiceStatus); 2] = [
     (
         "No internet",
         IconType::Globe01,
         ServiceStatus {
             online: false,
             mc_auth_up: false,
-            polyfrost_up: false,
         },
     ),
     (
@@ -1062,25 +1061,6 @@ const STATUS_PRESETS: [(&str, IconType, ServiceStatus); 4] = [
         ServiceStatus {
             online: true,
             mc_auth_up: false,
-            polyfrost_up: true,
-        },
-    ),
-    (
-        "Polyfrost down",
-        IconType::AlertCircle,
-        ServiceStatus {
-            online: true,
-            mc_auth_up: true,
-            polyfrost_up: false,
-        },
-    ),
-    (
-        "Both services down",
-        IconType::AlertTriangle,
-        ServiceStatus {
-            online: true,
-            mc_auth_up: false,
-            polyfrost_up: false,
         },
     ),
 ];
@@ -1173,9 +1153,6 @@ impl Component for AuthGuidancePreview {
                 }
             };
             login_dialog(
-                "https://login.live.com/oauth20_authorize (preview)".to_string(),
-                "ABCD-EFGH".to_string(),
-                "https://www.microsoft.com/link".to_string(),
                 false,
                 None,
                 error,

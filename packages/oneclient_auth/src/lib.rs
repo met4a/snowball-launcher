@@ -9,10 +9,10 @@ mod msa;
 mod offline;
 mod service;
 mod store;
+mod window;
 
 pub use data::{
-    AccountKind, BrowserLogin, DeviceCodeLogin, LoginPageCopy, MicrosoftLoginSession,
-    MinecraftAccount,
+    AccountKind, BrowserLogin, MinecraftAccount,
 };
 pub use diagnostics::{AuthErrorGuidance, AuthErrorSample, diagnose_auth_error, preview_samples};
 pub use error::{AuthError, AuthResult, MinecraftAuthError, MinecraftAuthStep};
@@ -20,3 +20,4 @@ pub use msa::PendingBrowserLogin;
 pub use offline::{offline_account, offline_uuid, validate_offline_username};
 pub use service::{AuthService, MICROSOFT_LOGIN_PROGRESS};
 pub use store::CredentialsStore;
+pub use window::{SIGN_IN_WINDOW_ARG, SignInRequest};

@@ -9,7 +9,7 @@ use oneclient_app::state::{AppState, LauncherInit};
 use oneclient_app::{
     Actions, ConfirmLinkOverlay, DisableConfirmState, DisableDependentsOverlay,
     EssentialConfirmOverlay, EssentialGuardState, EventPump, LinkConfirmState, StartMaximizedState,
-    constants, crash_report, events, microsoft_java, platform, router, theme, translations,
+    constants, crash_report, events, microsoft_java, platform, router, sign_in_window, theme,
     use_provide_actions, use_provide_disable_confirm, use_provide_essential_guard,
     use_provide_link_confirm, use_provide_start_maximized, use_provide_station,
     use_settings_snapshot,
@@ -17,6 +17,7 @@ use oneclient_app::{
 use oneclient_cli::Reply;
 use oneclient_cli::ipc::{self, Claim, Request};
 use std::cell::Cell;
+use std::process::ExitCode;
 use tokio::runtime::Builder;
 
 struct OneClientApp {
@@ -78,7 +79,6 @@ impl App for OneClientApp {
                         // it early leaves `syncing_bundles` stuck disabling every launch button
                         Ok(()) => {
                             startup.sync_bundles();
-                            startup.start_cloud_sync();
                             Actions::check_sessions();
                             microsoft_java::spawn_auto_install();
                         }
@@ -153,20 +153,6 @@ impl App for OneClientApp {
             *palette_revision.write() += 1;
         });
 
-        let mut language_revision = use_state(|| 0u32);
-        translations::bind_revision(language_revision);
-        use_hook(move || {
-            let mut rx = translations::subscribe();
-            spawn(async move {
-                while rx.changed().await.is_ok() {
-                    *language_revision.write() += 1;
-                }
-            });
-        });
-        use_side_effect_with_deps(&appearance.language, |language| {
-            translations::select(language.clone());
-        });
-
         rect()
             .width(Size::fill())
             .height(Size::fill())
@@ -179,7 +165,11 @@ impl App for OneClientApp {
     }
 }
 
-fn main() {
+fn main() -> ExitCode {
+    if sign_in_window::requested() {
+        return sign_in_window::run();
+    }
+
     crash_report::install();
 
     let cli = oneclient_cli::parse();
@@ -220,14 +210,14 @@ fn main() {
         }
     }));
     match claim {
-        Claim::Forwarded(0) => return,
+        Claim::Forwarded(0) => return ExitCode::SUCCESS,
         Claim::Forwarded(_) => {
             rfd::MessageDialog::new()
                 .set_title(constants::WINDOW_TITLE)
                 .set_description(refusal.join("\n"))
                 .set_level(rfd::MessageLevel::Warning)
                 .show();
-            return;
+            return ExitCode::SUCCESS;
         }
         Claim::Primary(listener) => ipc::listen(listener, true),
         Claim::Busy => unprotected = Some("the endpoint kept changing hands".to_string()),
@@ -295,7 +285,6 @@ fn main() {
     oneclient_app::platform::macos::loop_memory_collector();
 
     theme::colors::apply(&settings.theme, settings.accent_color.as_deref());
-    translations::init(settings.language.clone());
 
     let start_maximized = settings.start_maximized;
     let show_tray_icon = settings.show_tray_icon;
@@ -356,6 +345,7 @@ fn main() {
     }
 
     launch(launch_config);
+    ExitCode::SUCCESS
 }
 
 fn main_window_config(app: OneClientApp, start_maximized: bool) -> WindowConfig {

@@ -2,8 +2,7 @@ use crate::i18n::t;
 use crate::state::LoginProgress;
 use freya::prelude::*;
 use freya::query::{MutationCapability, MutationStateData, UseMutation};
-use freya::text_edit::Clipboard;
-use oneclient_auth::{AuthErrorGuidance, MicrosoftLoginSession};
+use oneclient_auth::{AuthErrorGuidance, BrowserLogin};
 use oneclient_core::LauncherError;
 
 use crate::components::{Button, Icon, IconType, OverlayPopup, ScrollArea};
@@ -12,7 +11,6 @@ use crate::hooks::{
     use_begin_microsoft_login, use_cancel_microsoft_login, use_finish_microsoft_login,
     use_microsoft_login_status,
 };
-use crate::platform;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::border_all_color;
 
@@ -20,7 +18,7 @@ use crate::ui::border_all_color;
 pub struct MicrosoftLogin {
     begin: UseMutation<crate::hooks::BeginMicrosoftLoginMutation>,
     cancel: UseMutation<crate::hooks::CancelMicrosoftLoginMutation>,
-    pending_login: State<Option<MicrosoftLoginSession>>,
+    pending_login: State<Option<BrowserLogin>>,
     cancelled: State<bool>,
     status: Option<LoginProgress>,
     locked: bool,
@@ -56,9 +54,8 @@ impl MicrosoftLogin {
 
     pub fn popup(&self) -> Option<impl IntoElement> {
         let handle = self.clone();
-        self.pending_login.read().clone().map(move |login| {
+        self.pending_login.read().is_some().then(move || {
             microsoft_dialog(
-                login,
                 handle.clone(),
                 handle.status.clone(),
                 handle.error.clone(),
@@ -72,7 +69,7 @@ pub fn use_microsoft_login() -> MicrosoftLogin {
     let begin = use_begin_microsoft_login();
     let finish = use_finish_microsoft_login();
     let cancel = use_cancel_microsoft_login();
-    let mut pending_login = use_state(|| None::<MicrosoftLoginSession>);
+    let mut pending_login = use_state(|| None::<BrowserLogin>);
     let cancelled = use_state(|| false);
     let status = use_microsoft_login_status();
 
@@ -88,7 +85,6 @@ pub fn use_microsoft_login() -> MicrosoftLogin {
             return;
         }
 
-        platform::open_url(session.auth_url());
         finish.mutate(session.clone());
         pending_login.set(Some(session));
     });
@@ -99,6 +95,16 @@ pub fn use_microsoft_login() -> MicrosoftLogin {
             MutationStateData::Settled { res: Ok(_), .. }
         ) && pending_login.peek().is_some()
         {
+            pending_login.set(None);
+        }
+    });
+
+    use_side_effect(move || {
+        let closed = matches!(
+            &*finish.read().state(),
+            MutationStateData::Settled { res: Err(err), .. } if err.is_login_cancelled()
+        );
+        if closed && pending_login.peek().is_some() {
             pending_login.set(None);
         }
     });
@@ -155,7 +161,6 @@ where
 }
 
 fn microsoft_dialog(
-    login: MicrosoftLoginSession,
     handle: MicrosoftLogin,
     status: Option<LoginProgress>,
     error: Option<String>,
@@ -163,9 +168,6 @@ fn microsoft_dialog(
 ) -> impl IntoElement {
     let close = handle.clone();
     login_dialog(
-        login.auth_url().to_string(),
-        login.user_code().to_string(),
-        login.verification_uri().to_string(),
         handle.locked,
         status,
         error,
@@ -174,11 +176,7 @@ fn microsoft_dialog(
     )
 }
 
-#[expect(clippy::too_many_arguments)]
 pub(crate) fn login_dialog(
-    auth_url: String,
-    user_code: String,
-    verification_uri: String,
     locked: bool,
     status: Option<LoginProgress>,
     error: Option<String>,
@@ -224,9 +222,7 @@ pub(crate) fn login_dialog(
                                         .width(Size::fill())
                                         .cross_align(Alignment::Center)
                                         .spacing(18.)
-                                        .child(browser_dialog_body(auth_url))
-                                        .child(dialog_divider())
-                                        .child(device_code_dialog_body(user_code, verification_uri))
+                                        .maybe_child(error.is_none().then(window_hint))
                                         .child(status_row(status, error))
                                         .maybe_child(guidance.map(guidance_block)),
                                 ),
@@ -239,34 +235,6 @@ pub(crate) fn login_dialog(
                                 .into_element()
                         })),
                 ),
-        )
-        .into_element()
-}
-
-fn dialog_divider() -> impl IntoElement {
-    rect()
-        .horizontal()
-        .width(Size::fill())
-        .cross_align(Alignment::Center)
-        .content(Content::Flex)
-        .spacing(10.)
-        .child(
-            rect()
-                .width(Size::flex(1.0))
-                .height(Size::px(1.))
-                .background(colors::component_border()),
-        )
-        .child(
-            label()
-                .text(t("oneclient.components.microsoft_login.or"))
-                .font_size(text_size(11.))
-                .color(colors::fg_secondary()),
-        )
-        .child(
-            rect()
-                .width(Size::flex(1.0))
-                .height(Size::px(1.))
-                .background(colors::component_border()),
         )
         .into_element()
 }
@@ -364,81 +332,11 @@ fn guidance_block(guidance: AuthErrorGuidance) -> impl IntoElement {
         .into_element()
 }
 
-fn browser_dialog_body(auth_url: String) -> impl IntoElement {
-    rect()
-        .vertical()
+fn window_hint() -> impl IntoElement {
+    label()
+        .text(t("oneclient.components.microsoft_login.window_opened"))
         .width(Size::fill())
-        .cross_align(Alignment::Center)
-        .spacing(12.)
-        .child(
-            label()
-                .text(t("oneclient.components.microsoft_login.opened_browser"))
-                .font_size(text_size(13.))
-                .color(colors::fg_secondary()),
-        )
-        .child(
-            Button::new()
-                .primary()
-                .on_press(move |_| platform::open_url(&auth_url))
-                .child(Icon::new(IconType::LinkExternal01).size(16.))
-                .text(t("oneclient.components.microsoft_login.open_again")),
-        )
-        .into_element()
-}
-
-fn device_code_dialog_body(code: String, verification_uri: String) -> impl IntoElement {
-    let copy_code = code.clone();
-    rect()
-        .vertical()
-        .width(Size::fill())
-        .cross_align(Alignment::Center)
-        .spacing(12.)
-        .child(
-            label()
-                .text(t("oneclient.components.microsoft_login.enter_code"))
-                .font_size(text_size(13.))
-                .color(colors::fg_secondary()),
-        )
-        .child(
-            rect()
-                .width(Size::fill())
-                .center()
-                .padding(Gaps::new_symmetric(20., 16.))
-                .corner_radius(rounded(14.))
-                .background(colors::component_bg())
-                .border(border_all_color(1., colors::brand()))
-                .child(
-                    label()
-                        .text(code)
-                        .font_size(text_size(48.))
-                        .font_weight(FontWeight::BOLD)
-                        .color(colors::fg_primary()),
-                ),
-        )
-        .child(
-            rect()
-                .horizontal()
-                .width(Size::fill())
-                .main_align(Alignment::Center)
-                .spacing(8.)
-                .child(
-                    Button::new()
-                        .secondary()
-                        .on_press(move |_| {
-                            if let Err(err) = Clipboard::set(copy_code.clone()) {
-                                tracing::warn!("clipboard copy failed: {err:?}");
-                            }
-                        })
-                        .child(Icon::new(IconType::Copy01).size(16.))
-                        .text(t("oneclient.components.microsoft_login.copy_code")),
-                )
-                .child(
-                    Button::new()
-                        .primary()
-                        .on_press(move |_| platform::open_url(&verification_uri))
-                        .child(Icon::new(IconType::LinkExternal01).size(16.))
-                        .text(t("oneclient.components.microsoft_login.open_browser")),
-                ),
-        )
-        .into_element()
+        .text_align(TextAlign::Center)
+        .font_size(text_size(13.))
+        .color(colors::fg_secondary())
 }

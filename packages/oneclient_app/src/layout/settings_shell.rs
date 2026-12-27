@@ -79,7 +79,6 @@ pub enum SettingsTab {
     Storage,
     Appearance,
     Apis,
-    Language,
     DeveloperOptions,
     Changelog,
 }
@@ -94,7 +93,6 @@ impl SettingsTab {
             Self::Storage => t("oneclient.layout.settings.tab.storage"),
             Self::Appearance => t("oneclient.layout.settings.tab.appearance"),
             Self::Apis => t("oneclient.layout.settings.tab.apis"),
-            Self::Language => t("oneclient.layout.settings.tab.language"),
             Self::DeveloperOptions => t("oneclient.layout.settings.tab.developer"),
             Self::Changelog => t("oneclient.layout.settings.tab.changelog"),
         }
@@ -109,7 +107,6 @@ impl SettingsTab {
             Self::Storage => IconType::Database01,
             Self::Appearance => IconType::Brush01,
             Self::Apis => IconType::Key01,
-            Self::Language => IconType::Globe01,
             Self::DeveloperOptions => IconType::CodeSnippet02,
             Self::Changelog => IconType::RefreshCcw02,
         }
@@ -124,7 +121,6 @@ impl SettingsTab {
             Self::Storage => Some(Route::SettingsStorage {}),
             Self::Appearance => Some(Route::SettingsAppearance {}),
             Self::Apis => Some(Route::SettingsApis {}),
-            Self::Language => Some(Route::SettingsLanguage {}),
             Self::DeveloperOptions => Some(Route::SettingsDeveloper {}),
             Self::Changelog => Some(Route::SettingsChangelog {}),
         }
@@ -146,7 +142,6 @@ fn groups() -> [SettingsGroup; 3] {
                 SettingsTab::Storage,
                 SettingsTab::Appearance,
                 SettingsTab::Apis,
-                SettingsTab::Language,
             ],
         },
         SettingsGroup {
@@ -171,7 +166,6 @@ fn route_tab(route: &Route) -> SettingsTab {
         Route::SettingsJava {} => SettingsTab::Java,
         Route::SettingsStorage {} => SettingsTab::Storage,
         Route::SettingsApis {} => SettingsTab::Apis,
-        Route::SettingsLanguage {} => SettingsTab::Language,
         Route::SettingsDeveloper {} => SettingsTab::DeveloperOptions,
         Route::SettingsChangelog {} => SettingsTab::Changelog,
         _ => SettingsTab::Appearance,

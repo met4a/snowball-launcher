@@ -1,7 +1,7 @@
 pub const DUMMY_REPLACE_NEWLINE: &str = "\n";
 
 pub const MICROSOFT_CLIENT_ID: &str = "02d2d854-5423-43b6-b9b0-e896b8954d3f";
-pub const MINECRAFT_SCOPES: &str = "XboxLive.SignIn XboxLive.offline_access";
+pub const MINECRAFT_SCOPES: &str = "XboxLive.signin offline_access";
 /// CurseForge issues keys per project, so builds supply their own. Players can also set one in
 /// Settings > APIs
 pub const CURSEFORGE_API_KEY: &str = match option_env!("SNOWBALL_CURSEFORGE_API_KEY") {
@@ -14,16 +14,16 @@ pub const MODRINTH_API_URL: &str = "https://api.modrinth.com";
 pub const MODRINTH_CDN_PREFIX: &str = "https://cdn.modrinth.com/data/";
 pub const CURSEFORGE_API_URL: &str = "https://api.curseforge.com/v1";
 pub const CURSEFORGE_GAME_ID: u32 = 432;
-pub const METADATA_API_URL: &str = "https://meta.polyfrost.org";
+pub const METADATA_API_URL: &str = "https://launcher-meta.modrinth.com";
+pub const LEGACY_FABRIC_META_URL: &str = "https://meta.legacyfabric.net/v2";
 pub const MCLOGS_API_URL: &str = "https://api.mclo.gs/1";
 pub const SKYCLIENT_BASE_URL: &str =
     "https://raw.githubusercontent.com/SkyblockClient/SkyblockClient-REPO/refs/heads/main/v1";
-pub const META_URL_BASE: &str = "https://data-v2.polyfrost.org";
-pub const TOS_URL: &str = "https://polyfrost.org/legal/terms";
-pub const PRIVACY_URL: &str = "https://polyfrost.org/legal/privacy";
+/// Not a real host: `oneclient_net` answers it with the catalogue built into the launcher
+pub const META_URL_BASE: &str = "https://catalog.snowballclient.internal";
+pub const TOS_URL: &str = "https://snowball.krakensmp.xyz/terms.html";
+pub const PRIVACY_URL: &str = "https://snowball.krakensmp.xyz/privacy.html";
 pub const PLUS_BACKEND_URL: &str = "https://plus.polyfrost.org";
-pub const CRASH_DATA_URL: &str =
-    "https://raw.githubusercontent.com/Polyfrost/CrashData/refs/heads/main/crashes.json";
 
 pub const SUPPORT_URL: &str = "https://github.com/met4a/snowball-client/issues/new";
 

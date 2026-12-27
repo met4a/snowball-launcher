@@ -100,8 +100,7 @@ impl Component for SettingsAppearance {
                         dynamic_bg,
                         defaults.dynamic_background_enabled,
                     ))
-                    .child(animations_row(animations_on, defaults.animations_enabled))
-                    .child(language_row()),
+                    .child(animations_row(animations_on, defaults.animations_enabled)),
             )
             .into_element()
     }
@@ -402,17 +401,6 @@ fn animations_row(animations_on: State<bool>, default: bool) -> impl IntoElement
         t("oneclient.settings.appearance.animations.title"),
         t("oneclient.settings.appearance.animations.description"),
         resettable(toggle(animations_on), animations_on, default),
-    )
-}
-
-fn language_row() -> impl IntoElement {
-    settings_row(
-        IconType::Globe01,
-        t("oneclient.layout.settings.tab.language"),
-        t("oneclient.settings.appearance.language_hint"),
-        link_button().on_press(move |_| {
-            let _ = RouterContext::get().replace(Route::SettingsLanguage {});
-        }),
     )
 }
 

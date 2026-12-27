@@ -221,7 +221,7 @@ pub enum GameLoader {
     NeoForge = 2,
     Quilt = 3,
     Fabric = 4,
-    Ornithe = 5,
+    LegacyFabric = 5,
 }
 
 impl GameLoader {
@@ -234,9 +234,10 @@ impl GameLoader {
             Self::Vanilla => interfrost::api::minecraft::CURRENT_FORMAT_VERSION,
             Self::Forge => interfrost::api::modded::CURRENT_FORGE_FORMAT_VERSION,
             Self::NeoForge => interfrost::api::modded::CURRENT_NEOFORGE_FORMAT_VERSION,
-            Self::Quilt => interfrost::api::modded::CURRENT_QUILT_FORMAT_VERSION,
+            // Modrinth publishes Quilt at format 1; interfrost only knows its own numbering
+            Self::Quilt => 1,
             Self::Fabric => interfrost::api::modded::CURRENT_FABRIC_FORMAT_VERSION,
-            Self::Ornithe => interfrost::api::modded::CURRENT_ORNITHE_FORMAT_VERSION,
+            Self::LegacyFabric => 0,
         }
     }
 
@@ -244,7 +245,7 @@ impl GameLoader {
         match self {
             Self::Vanilla => String::from("minecraft"),
             Self::NeoForge => String::from("neo"),
-            Self::Ornithe => String::from("ornithe"),
+            Self::LegacyFabric => String::from("legacy-fabric"),
             _ => self.to_string().to_lowercase().replace(['_', '.', ' '], ""),
         }
     }
@@ -255,7 +256,7 @@ impl GameLoader {
             Self::NeoForge,
             Self::Quilt,
             Self::Fabric,
-            Self::Ornithe,
+            Self::LegacyFabric,
         ]
     }
 
@@ -266,7 +267,8 @@ impl GameLoader {
             Self::NeoForge => other == Self::NeoForge,
             Self::Quilt => matches!(other, Self::Quilt | Self::Fabric),
             Self::Fabric => other == Self::Fabric,
-            Self::Ornithe => other == Self::Ornithe,
+            // Older projects tag their 1.8.9 files plain "fabric"
+            Self::LegacyFabric => matches!(other, Self::LegacyFabric | Self::Fabric),
         }
     }
 
@@ -277,15 +279,15 @@ impl GameLoader {
             Self::NeoForge => "neoforge",
             Self::Quilt => "quilt",
             Self::Fabric => "fabric",
-            Self::Ornithe => "ornithe",
+            Self::LegacyFabric => "legacy-fabric",
         }
     }
 
-    /// `Display` presents Ornithe as Fabric; content pages name the loader a
+    /// `Display` presents Legacy Fabric as Fabric; content pages name the loader a
     /// project actually targets
     pub fn real_name(self) -> String {
         match self {
-            Self::Ornithe => String::from("Ornithe"),
+            Self::LegacyFabric => String::from("Legacy Fabric"),
             _ => self.to_string(),
         }
     }
@@ -302,7 +304,7 @@ impl FromStr for GameLoader {
                 "neoforge" | "neo" => Self::NeoForge,
                 "quilt" | "quiltloader" => Self::Quilt,
                 "fabric" | "fabricloader" => Self::Fabric,
-                "ornithe" => Self::Ornithe,
+                "legacyfabric" | "legacy-fabric" => Self::LegacyFabric,
                 _ => return Err(format!("'{s}' is not a valid game loader")),
             },
         )
@@ -317,7 +319,7 @@ impl Display for GameLoader {
             Self::NeoForge => "NeoForge",
             Self::Quilt => "Quilt",
             Self::Fabric => "Fabric",
-            Self::Ornithe => "Fabric",
+            Self::LegacyFabric => "Fabric",
         })
     }
 }
@@ -349,10 +351,10 @@ mod tests {
 
     #[test]
     fn a_display_name_is_not_a_metadata_path() {
-        assert_eq!(GameLoader::Ornithe.to_string(), "Fabric");
-        assert_eq!(GameLoader::Ornithe.real_name(), "Ornithe");
+        assert_eq!(GameLoader::LegacyFabric.to_string(), "Fabric");
+        assert_eq!(GameLoader::LegacyFabric.real_name(), "Legacy Fabric");
         assert_eq!(GameLoader::Fabric.real_name(), "Fabric");
-        assert_eq!(GameLoader::Ornithe.get_format_name(), "ornithe");
+        assert_eq!(GameLoader::LegacyFabric.get_format_name(), "legacy-fabric");
         assert_eq!(GameLoader::Vanilla.get_format_name(), "minecraft");
         assert_eq!(GameLoader::NeoForge.get_format_name(), "neo");
         assert_eq!(GameLoader::Fabric.get_format_name(), "fabric");

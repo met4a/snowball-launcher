@@ -21,7 +21,6 @@ impl Component for OnboardingShell {
         let mut selected = use_state(HashSet::new);
         let user_touched = use_state(|| false);
         let migrated_categories = use_state(|| None::<Vec<String>>);
-        let language = use_state(|| "English".to_string());
         let reduce_motion = use_state(|| false);
         let import_folder = use_state(|| None::<String>);
         let import_dedicated = use_state(|| false);
@@ -38,7 +37,6 @@ impl Component for OnboardingShell {
             selected,
             user_touched,
             migrated_categories,
-            language,
             reduce_motion,
             import_folder,
             import_dedicated,

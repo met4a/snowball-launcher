@@ -1,4 +1,5 @@
 mod cache;
+mod catalog;
 mod config;
 mod download;
 mod error;

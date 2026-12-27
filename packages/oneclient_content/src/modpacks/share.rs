@@ -832,7 +832,7 @@ fn index_dependencies(share: &ClusterShare) -> BTreeMap<&'static str, String> {
     let mut dependencies = BTreeMap::from([("minecraft", share.mc_version.clone())]);
     let key = match share.mc_loader {
         GameLoader::Vanilla => None,
-        GameLoader::Fabric | GameLoader::Ornithe => Some("fabric-loader"),
+        GameLoader::Fabric | GameLoader::LegacyFabric => Some("fabric-loader"),
         GameLoader::Quilt => Some("quilt-loader"),
         GameLoader::Forge => Some("forge"),
         GameLoader::NeoForge => Some("neoforge"),
@@ -1478,15 +1478,15 @@ mod tests {
         vanilla.mc_loader = GameLoader::Vanilla;
         assert_eq!(index_dependencies(&vanilla).len(), 1);
 
-        let mut ornithe = share();
-        ornithe.mc_version = "1.8.9".into();
-        ornithe.mc_loader = GameLoader::Ornithe;
-        let deps = index_dependencies(&ornithe);
+        let mut legacy = share();
+        legacy.mc_version = "1.8.9".into();
+        legacy.mc_loader = GameLoader::LegacyFabric;
+        let deps = index_dependencies(&legacy);
         assert_eq!(
             deps.get("fabric-loader").map(String::as_str),
             Some("0.16.5")
         );
-        assert!(!deps.contains_key("ornithe"));
+        assert!(!deps.contains_key("legacy-fabric"));
     }
 
     #[test]

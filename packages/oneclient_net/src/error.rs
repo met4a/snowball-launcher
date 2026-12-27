@@ -65,7 +65,7 @@ pub enum RequestError {
 
     #[error(
         "Snowball Client did not contact {url} because the Terms of Service and Privacy Policy were \
-         declined. Accept them in Settings to turn Polyfrost services back on."
+         declined. Accept them in Settings to turn online features back on."
     )]
     ConsentRequired { url: String },
 

@@ -2,7 +2,7 @@ use freya::prelude::*;
 use oneclient_auth::MinecraftAccount;
 
 use crate::components::{Avatar, Button, Icon, IconType, use_microsoft_login};
-use crate::hooks::{try_default_account, use_current_account};
+use crate::hooks::{has_migration_data, try_default_account, use_current_account, use_migration};
 use crate::i18n::t;
 use crate::routes::Route;
 use crate::theme::{colors, text_size};
@@ -39,11 +39,16 @@ impl Component for OnboardingAccount {
             })
             .into_element();
 
+        let migration = use_migration();
         let page = onboarding_page(
             onboarding_illustration(IconType::OnboardingAccount),
             content,
             onboarding_nav(
-                Some(Route::OnboardingLanguage {}),
+                Some(if has_migration_data(&migration) {
+                    Route::OnboardingMigration {}
+                } else {
+                    Route::OnboardingTerms {}
+                }),
                 Route::OnboardingBundlePicker {},
                 has_account,
             ),

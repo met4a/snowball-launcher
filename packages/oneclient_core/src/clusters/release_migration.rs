@@ -49,7 +49,7 @@ fn source_rank(
 
 #[must_use]
 pub fn can_migrate_manually(source: GameLoader, target: GameLoader) -> bool {
-    source == target || (source == GameLoader::Fabric && target == GameLoader::Ornithe)
+    source == target || (source == GameLoader::Fabric && target == GameLoader::LegacyFabric)
 }
 
 fn is_migration_source(
@@ -577,19 +577,19 @@ mod tests {
     }
 
     #[test]
-    fn fabric_sources_can_fill_an_ornithe_cluster_manually() {
+    fn fabric_sources_can_fill_a_legacy_fabric_cluster_manually() {
         assert!(can_migrate_manually(
             GameLoader::Fabric,
-            GameLoader::Ornithe
+            GameLoader::LegacyFabric
         ));
         assert!(can_migrate_manually(GameLoader::Fabric, GameLoader::Fabric));
         assert!(!can_migrate_manually(
-            GameLoader::Ornithe,
+            GameLoader::LegacyFabric,
             GameLoader::Fabric
         ));
         assert!(!can_migrate_manually(
             GameLoader::Forge,
-            GameLoader::Ornithe
+            GameLoader::LegacyFabric
         ));
     }
 
@@ -633,15 +633,15 @@ mod tests {
     #[test]
     fn migration_targets_follow_loader_direction() {
         let fabric = user_cluster(1, "1.8.9");
-        let ornithe = Cluster {
+        let legacy = Cluster {
             id: 2,
-            mc_loader: GameLoader::Ornithe,
+            mc_loader: GameLoader::LegacyFabric,
             ..user_cluster(2, "1.8.9")
         };
-        let clusters = [fabric.clone(), ornithe.clone()];
+        let clusters = [fabric.clone(), legacy.clone()];
         let ids = |list: Vec<Cluster>| list.iter().map(|c| c.id).collect::<Vec<_>>();
         assert_eq!(ids(rank_migration_targets(&fabric, &clusters)), [2]);
-        assert!(rank_migration_targets(&ornithe, &clusters).is_empty());
+        assert!(rank_migration_targets(&legacy, &clusters).is_empty());
     }
 }
 

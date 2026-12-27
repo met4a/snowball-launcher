@@ -670,13 +670,12 @@ pub async fn start_launcher(
     );
 
     oneclient_net::status::start(state.services.requester.clone());
-    crate::translations::start(state.services.requester.clone());
-    // The language may have been installed before the launcher state existed
-    crate::translations::sync_discord_strings();
-    oneclient_polyplus::start(
-        std::sync::Arc::clone(&state.auth),
-        state.services.events.clone(),
-    );
+    state.discord.set_strings(oneclient_core::RpcStrings {
+        idle_details: t("oneclient.discord.presence.idle_details").to_owned(),
+        playing_details: t("oneclient.discord.presence.playing_details").to_owned(),
+        idle_state: t("oneclient.discord.presence.idle_state").to_owned(),
+        website_button: t("oneclient.discord.presence.website_button").to_owned(),
+    });
     oneclient_core::run_startup_tasks(&state);
 
     let data_dir = oneclient_common::paths::data_dir()

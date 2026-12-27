@@ -193,7 +193,6 @@ pub struct OnboardingSelectionState {
     pub user_touched: State<bool>,
     /// `None` means "no migration decision yet"
     pub migrated_categories: State<Option<Vec<String>>>,
-    pub language: State<String>,
     pub reduce_motion: State<bool>,
     /// `None` = don't import
     pub import_folder: State<Option<String>>,

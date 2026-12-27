@@ -396,7 +396,7 @@ pub enum Loader {
     Neoforge,
     Quilt,
     Fabric,
-    Ornithe,
+    LegacyFabric,
 }
 
 impl From<Loader> for GameLoader {
@@ -407,7 +407,7 @@ impl From<Loader> for GameLoader {
             Loader::Neoforge => Self::NeoForge,
             Loader::Quilt => Self::Quilt,
             Loader::Fabric => Self::Fabric,
-            Loader::Ornithe => Self::Ornithe,
+            Loader::LegacyFabric => Self::LegacyFabric,
         }
     }
 }

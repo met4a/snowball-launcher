@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
@@ -1011,7 +1011,9 @@ async fn fetch_version_info(
     };
 
     if let Some(loader) = loader {
-        let loader_url = loader.url.parse().map_err(McError::Url)?;
+        let loader_url = crate::manifest::fill_version(&loader.url, &version.id)
+            .parse()
+            .map_err(McError::Url)?;
         let requester = ctx.net.clone();
         let partial: interfrost::api::modded::PartialVersionInfo = match progress {
             Some(progress) => {
@@ -1048,13 +1050,69 @@ async fn fetch_version_info(
         }
 
         for lib in &mut info.libraries {
-            lib.name = lib.name.replace("${interpulse.gameVersion}", &version.id);
+            lib.name = crate::manifest::fill_version(&lib.name, &version.id);
         }
+        fill_native_downloads(ctx, &mut info.libraries).await?;
     }
 
     info.id = version_id.to_owned();
 
     Ok(info)
+}
+
+/// Loader profiles that come straight from a Maven repository list their natives by name only, so
+/// the checksum has to be read from the repository before the file can be downloaded and checked
+async fn fill_native_downloads(ctx: &McCtx, libraries: &mut [Library]) -> McResult<()> {
+    let host = Os::native_arch(std::env::consts::ARCH);
+    for lib in libraries {
+        let (None, Some(natives), Some(base)) = (&lib.downloads, &lib.natives, &lib.url) else {
+            continue;
+        };
+        let Some(classifier) = natives.get(&host).or_else(|| natives.get(&host_os())) else {
+            continue;
+        };
+        let path = interfrost::utils::get_path_from_artifact(&format!("{}:{classifier}", lib.name))
+            .map_err(|_| McError::LibraryPath(lib.name.clone()))?;
+        let url = format!("{}/{path}", base.trim_end_matches('/'));
+        let sha1_url = format!("{url}.sha1").parse().map_err(McError::Url)?;
+        let response = ctx
+            .net
+            .send(reqwest::Request::new(Method::GET, sha1_url))
+            .await?
+            .error_for_status()
+            .map_err(oneclient_net::RequestError::from)?;
+        let text = response
+            .text()
+            .await
+            .map_err(oneclient_net::RequestError::from)?;
+        let sha1 = text.split_whitespace().next().unwrap_or_default().to_lowercase();
+        if sha1.len() != 40 || !sha1.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(McError::LibraryPath(format!("{} has no checksum", lib.name)));
+        }
+        lib.downloads = Some(interfrost::api::minecraft::LibraryDownloads {
+            artifact: None,
+            classifiers: Some(HashMap::from([(
+                classifier.clone(),
+                LibraryDownload {
+                    path: Some(path),
+                    sha1,
+                    size: 0,
+                    url,
+                },
+            )])),
+        });
+    }
+    Ok(())
+}
+
+const fn host_os() -> Os {
+    if cfg!(windows) {
+        Os::Windows
+    } else if cfg!(target_os = "macos") {
+        Os::Osx
+    } else {
+        Os::Linux
+    }
 }
 
 #[tracing::instrument(skip_all, level = "debug")]
@@ -1951,9 +2009,9 @@ fn profile_matches_loader(libraries: &[Library], loader: GameLoader) -> bool {
     match loader {
         GameLoader::Forge => !has("net.neoforged"),
         GameLoader::NeoForge => has("net.neoforged"),
-        GameLoader::Fabric => !has("org.quiltmc") && !has("net.ornithemc"),
-        GameLoader::Quilt => has("org.quiltmc") && !has("net.ornithemc"),
-        GameLoader::Ornithe => has("net.ornithemc"),
+        GameLoader::Fabric => !has("org.quiltmc") && !has("net.legacyfabric"),
+        GameLoader::Quilt => has("org.quiltmc") && !has("net.legacyfabric"),
+        GameLoader::LegacyFabric => has("net.legacyfabric"),
         GameLoader::Vanilla => true,
     }
 }
@@ -2143,13 +2201,13 @@ mod tests {
         assert!(profile_matches_loader(&quilt, GameLoader::Quilt));
         assert!(!profile_matches_loader(&quilt, GameLoader::Fabric));
 
-        let ornithe = libs(&[
+        let legacy = libs(&[
             "net.fabricmc:fabric-loader:0.16.5",
-            "net.ornithemc:calamus-intermediary:1.14.4",
+            "net.legacyfabric:intermediary:1.8.9",
         ]);
-        assert!(profile_matches_loader(&ornithe, GameLoader::Ornithe));
-        assert!(!profile_matches_loader(&ornithe, GameLoader::Fabric));
-        assert!(!profile_matches_loader(&fabric, GameLoader::Ornithe));
+        assert!(profile_matches_loader(&legacy, GameLoader::LegacyFabric));
+        assert!(!profile_matches_loader(&legacy, GameLoader::Fabric));
+        assert!(!profile_matches_loader(&fabric, GameLoader::LegacyFabric));
     }
 
     #[test]

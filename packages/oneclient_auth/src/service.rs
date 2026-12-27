@@ -9,7 +9,7 @@ use tokio::sync::{Mutex, MutexGuard};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use crate::data::{LoginPageCopy, MicrosoftLoginSession, MinecraftAccount};
+use crate::data::{BrowserLogin, MinecraftAccount};
 use crate::error::{AuthError, AuthResult, MinecraftAuthError, MinecraftAuthStep};
 use crate::msa::{self, PendingBrowserLogin};
 use crate::store::{self, CredentialsStore};
@@ -19,11 +19,10 @@ use crate::store::{self, CredentialsStore};
 pub const MICROSOFT_LOGIN_PROGRESS: Uuid =
     Uuid::from_u128(0x4D53_4141_5554_4800_0000_0000_0000_0001);
 
-/// `finish_microsoft_login` takes the listener and runs with it while the
+/// `finish_microsoft_login` takes the login and runs with it while the
 /// token stays here so a cancel from the UI has something to flip
 struct PendingLogin {
-    /// `None` once a flow owns the listener or once a cancel freed the port
-    /// before any flow got that far
+    /// `None` once a flow owns the login or once a cancel beat every flow to it
     browser: Option<PendingBrowserLogin>,
     cancel: CancellationToken,
 }
@@ -108,15 +107,10 @@ impl AuthService {
     }
 
     #[tracing::instrument(skip_all)]
-    pub async fn begin_microsoft_login(
-        &self,
-        page_copy: LoginPageCopy,
-    ) -> AuthResult<MicrosoftLoginSession> {
+    pub async fn begin_microsoft_login(&self) -> BrowserLogin {
         tracing::info!("beginning Microsoft login");
-        let client = self.net.http();
 
-        let (browser, pending) = msa::begin_browser_login(page_copy).await?;
-        let device = msa::begin_device_login(client).await?;
+        let (browser, pending) = msa::begin_login();
 
         let mut logins = self.pending_logins.lock().await;
         // A login cancelled before its flow ever started has nobody left to remove
@@ -130,7 +124,7 @@ impl AuthService {
             },
         );
 
-        Ok(MicrosoftLoginSession { browser, device })
+        browser
     }
 
     /// Only one caller can ever claim a login
@@ -140,8 +134,7 @@ impl AuthService {
     ) -> AuthResult<(PendingBrowserLogin, CancellationToken)> {
         let mut logins = self.pending_logins.lock().await;
 
-        // Cancelled between `begin` and here the listener is already gone and
-        // there is nothing to run
+        // Cancelled between `begin` and here so there is nothing to run
         if logins
             .get(state_token)
             .is_some_and(|login| login.cancel.is_cancelled())
@@ -164,35 +157,34 @@ impl AuthService {
     #[tracing::instrument(skip_all)]
     pub async fn finish_microsoft_login(
         &self,
-        session: MicrosoftLoginSession,
+        session: BrowserLogin,
     ) -> AuthResult<MinecraftAccount> {
         tracing::info!("finishing Microsoft login");
 
-        let (pending, cancel) = self.claim_pending_login(&session.browser.state).await?;
+        let (pending, cancel) = self.claim_pending_login(&session.state).await?;
 
         let events = self.events.clone();
-        let flow = msa::finish_dual_login(
-            self.net.http(),
-            pending,
-            &session.device,
-            |label, current, total| {
-                events.progress(MICROSOFT_LOGIN_PROGRESS, label, current, total);
-            },
-        );
+        let flow = msa::finish_login(self.net.http(), pending, |label, current, total| {
+            events.progress(MICROSOFT_LOGIN_PROGRESS, label, current, total);
+        });
 
-        // Losing the race drops `flow` and with it the device-code poll the
-        // loopback listener and whichever request was mid-flight
+        // Losing the race drops `flow` and with it the sign-in window and
+        // whichever request was mid-flight
         let result = tokio::select! {
             biased;
             () = cancel.cancelled() => Err(AuthError::LoginCancelled),
-            res = flow => res.map_err(AuthError::from),
+            res = flow => match res {
+                Ok(Some(account)) => Ok(account),
+                Ok(None) => Err(AuthError::LoginCancelled),
+                Err(err) => Err(err.into()),
+            },
         };
 
         // Whoever runs the flow owns the cleanup a cancel only flips the token
         self.pending_logins
             .lock()
             .await
-            .remove(&session.browser.state);
+            .remove(&session.state);
 
         // Drives the card to 100% so the front-end can clear it a cancelled flow
         // needs this as much as a successful one
@@ -206,7 +198,9 @@ impl AuthService {
             return Err(AuthError::LoginCancelled);
         }
 
-        if let Err(err) = &result {
+        if let Err(err) = &result
+            && !matches!(err, AuthError::LoginCancelled)
+        {
             let mut chain = String::new();
             let mut source = std::error::Error::source(err);
             while let Some(cause) = source {
@@ -231,8 +225,6 @@ impl AuthService {
         };
 
         login.cancel.cancel();
-        // Frees the port now if no flow ever took the listener once one has the
-        // flow drops it as it unwinds
         login.browser = None;
     }
 
@@ -503,47 +495,10 @@ mod tests {
     use oneclient_net::NetConfig;
 
     use super::*;
-    use crate::data::DeviceCodeLogin;
 
     fn service(events: EventBus) -> AuthService {
         let net = RequestClient::new(NetConfig::default()).expect("net client");
         AuthService::with_store(CredentialsStore::default(), net, events)
-    }
-
-    /// Registers a login the way `begin_microsoft_login` does minus the device
-    /// code request which is the only half that needs the network
-    async fn register_login(service: &AuthService) -> MicrosoftLoginSession {
-        let page_copy = LoginPageCopy {
-            waiting_heading: "".into(),
-            waiting_body: "".into(),
-            success_heading: "".into(),
-            success_body: "".into(),
-            failed_heading: "".into(),
-            failed_body: "".into(),
-        };
-        let (browser, pending) = msa::begin_browser_login(page_copy)
-            .await
-            .expect("loopback bind");
-
-        service.pending_logins.lock().await.insert(
-            browser.state.clone(),
-            PendingLogin {
-                browser: Some(pending),
-                cancel: CancellationToken::new(),
-            },
-        );
-
-        MicrosoftLoginSession {
-            browser,
-            device: DeviceCodeLogin {
-                user_code: "ABCD-EFGH".to_string(),
-                device_code: "device-code".to_string(),
-                verification_uri: "https://microsoft.com/link".to_string(),
-                expires_in: 900,
-                interval: 5,
-                message: String::new(),
-            },
-        }
     }
 
     #[tokio::test]
@@ -551,7 +506,7 @@ mod tests {
         // A quick cancel can land before the flow claims the login
         let (events, _rx) = EventBus::channel();
         let service = service(events);
-        let session = register_login(&service).await;
+        let session = service.begin_microsoft_login().await;
 
         service.cancel_microsoft_login(session.dedupe_key()).await;
         let err = service.finish_microsoft_login(session).await.unwrap_err();
@@ -562,10 +517,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_cancel_frees_the_loopback_port_it_was_holding() {
+    async fn a_cancel_before_the_flow_starts_leaves_no_login_behind() {
         let (events, _rx) = EventBus::channel();
         let service = service(events);
-        let session = register_login(&service).await;
+        let session = service.begin_microsoft_login().await;
 
         service.cancel_microsoft_login(session.dedupe_key()).await;
 
@@ -576,7 +531,7 @@ mod tests {
         assert!(login.cancel.is_cancelled());
         assert!(
             login.browser.is_none(),
-            "the listener should be dropped rather than left bound"
+            "a cancelled login should not be left to run"
         );
     }
 
@@ -585,9 +540,9 @@ mod tests {
         // Once claimed the entry is the only channel a cancel has to the flow
         let (events, _rx) = EventBus::channel();
         let service = service(events);
-        let session = register_login(&service).await;
+        let session = service.begin_microsoft_login().await;
 
-        let (_listener, cancel) = service
+        let (_login, cancel) = service
             .claim_pending_login(session.dedupe_key())
             .await
             .expect("claim");
@@ -600,7 +555,7 @@ mod tests {
     async fn a_login_can_only_be_claimed_once() {
         let (events, _rx) = EventBus::channel();
         let service = service(events);
-        let session = register_login(&service).await;
+        let session = service.begin_microsoft_login().await;
 
         service
             .claim_pending_login(session.dedupe_key())

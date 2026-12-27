@@ -28,7 +28,7 @@ struct MetadataInner {
     neo: Option<ModdedManifest>,
     fabric: Option<ModdedManifest>,
     quilt: Option<ModdedManifest>,
-    ornithe: Option<ModdedManifest>,
+    legacy_fabric: Option<ModdedManifest>,
 }
 
 impl MetadataStore {
@@ -85,7 +85,7 @@ impl MetadataStore {
             GameLoader::NeoForge => self.inner.neo.as_ref(),
             GameLoader::Fabric => self.inner.fabric.as_ref(),
             GameLoader::Quilt => self.inner.quilt.as_ref(),
-            GameLoader::Ornithe => self.inner.ornithe.as_ref(),
+            GameLoader::LegacyFabric => self.inner.legacy_fabric.as_ref(),
             GameLoader::Vanilla => None,
         }
         .ok_or_else(|| McError::FetchError)
@@ -200,7 +200,7 @@ impl MetadataStore {
         check_modded!(neo);
         check_modded!(fabric);
         check_modded!(quilt);
-        check_modded!(ornithe);
+        check_modded!(legacy_fabric);
 
         changed
     }
@@ -276,13 +276,13 @@ impl MetadataStore {
 
 impl MetadataInner {
     async fn fetch_all(&mut self, ctx: &McCtx) {
-        let (minecraft, forge, neo, fabric, quilt, ornithe) = tokio::join!(
+        let (minecraft, forge, neo, fabric, quilt, legacy_fabric) = tokio::join!(
             fetch_vanilla_manifest(ctx),
             fetch_modded_manifest(ctx, GameLoader::Forge),
             fetch_modded_manifest(ctx, GameLoader::NeoForge),
             fetch_modded_manifest(ctx, GameLoader::Fabric),
             fetch_modded_manifest(ctx, GameLoader::Quilt),
-            fetch_modded_manifest(ctx, GameLoader::Ornithe),
+            fetch_modded_manifest(ctx, GameLoader::LegacyFabric),
         );
 
         keep_fetched(&mut self.minecraft, minecraft);
@@ -290,7 +290,7 @@ impl MetadataInner {
         keep_fetched(&mut self.neo, neo);
         keep_fetched(&mut self.fabric, fabric);
         keep_fetched(&mut self.quilt, quilt);
-        keep_fetched(&mut self.ornithe, ornithe);
+        keep_fetched(&mut self.legacy_fabric, legacy_fabric);
     }
 
     const fn has_any(&self) -> bool {
@@ -299,7 +299,7 @@ impl MetadataInner {
             || self.neo.is_some()
             || self.fabric.is_some()
             || self.quilt.is_some()
-            || self.ornithe.is_some()
+            || self.legacy_fabric.is_some()
     }
 
     fn merge(&mut self, fresh: Self) {
@@ -309,31 +309,43 @@ impl MetadataInner {
             neo,
             fabric,
             quilt,
-            ornithe,
+            legacy_fabric,
         } = fresh;
         self.minecraft = minecraft.or(self.minecraft.take());
         self.forge = forge.or(self.forge.take());
         self.neo = neo.or(self.neo.take());
         self.fabric = fabric.or(self.fabric.take());
         self.quilt = quilt.or(self.quilt.take());
-        self.ornithe = ornithe.or(self.ornithe.take());
+        self.legacy_fabric = legacy_fabric.or(self.legacy_fabric.take());
     }
 }
 
-const LEGACY_DUMMY_REPLACE_STRING: &str = "${interpulse.gameVersion}";
+/// What each metadata service writes where the Minecraft version belongs
+const VERSION_PLACEHOLDERS: [&str; 3] = [
+    "${modrinth.gameVersion}",
+    "${interpulse.gameVersion}",
+    interfrost::api::modded::DUMMY_REPLACE_STRING,
+];
+
+#[must_use]
+pub(crate) fn fill_version(text: &str, mc_version: &str) -> String {
+    VERSION_PLACEHOLDERS
+        .iter()
+        .fold(text.to_owned(), |text, placeholder| {
+            text.replace(placeholder, mc_version)
+        })
+}
 
 #[must_use]
 pub(crate) fn is_version_placeholder(entry_id: &str) -> bool {
-    entry_id.contains(LEGACY_DUMMY_REPLACE_STRING)
-        || entry_id.contains(interfrost::api::modded::DUMMY_REPLACE_STRING)
+    VERSION_PLACEHOLDERS
+        .iter()
+        .any(|placeholder| entry_id.contains(placeholder))
 }
 
 #[must_use]
 pub(crate) fn entry_matches_version(entry_id: &str, mc_version: &str) -> bool {
-    entry_id
-        .replace(LEGACY_DUMMY_REPLACE_STRING, mc_version)
-        .replace(interfrost::api::modded::DUMMY_REPLACE_STRING, mc_version)
-        == mc_version
+    fill_version(entry_id, mc_version) == mc_version
 }
 
 #[must_use]
@@ -399,7 +411,54 @@ async fn fetch_vanilla_manifest(ctx: &McCtx) -> McResult<VanillaManifest> {
 
 #[tracing::instrument(level = "debug", skip_all)]
 async fn fetch_modded_manifest(ctx: &McCtx, loader: GameLoader) -> McResult<ModdedManifest> {
+    if loader == GameLoader::LegacyFabric {
+        return fetch_legacy_fabric_manifest(ctx).await;
+    }
     fetch_manifest(ctx, loader).await
+}
+
+#[derive(Deserialize)]
+struct MetaVersion {
+    version: String,
+    #[serde(default)]
+    stable: bool,
+}
+
+/// Legacy Fabric publishes one list of games and one of loaders that all of them share
+#[tracing::instrument(level = "debug", skip_all)]
+async fn fetch_legacy_fabric_manifest(ctx: &McCtx) -> McResult<ModdedManifest> {
+    const META: &str = oneclient_common::constants::LEGACY_FABRIC_META_URL;
+    const GAME: &str = interfrost::api::modded::DUMMY_REPLACE_STRING;
+
+    let list = |path: &'static str| async move {
+        let url = format!("{META}/versions/{path}").parse().map_err(McError::Url)?;
+        ctx.net
+            .send_json::<Vec<MetaVersion>>(Method::GET, url, None, &[])
+            .await
+            .map_err(McError::from)
+    };
+    let (games, loaders) = tokio::try_join!(list("game"), list("loader"))?;
+
+    let shared = interfrost::api::modded::Version {
+        id: GAME.to_owned(),
+        stable: true,
+        loaders: loaders
+            .into_iter()
+            .map(|loader| interfrost::api::modded::LoaderVersion {
+                url: format!("{META}/versions/loader/{GAME}/{}/profile/json", loader.version),
+                id: loader.version,
+                stable: loader.stable,
+            })
+            .collect(),
+    };
+    let game_versions = std::iter::once(shared)
+        .chain(games.into_iter().map(|game| interfrost::api::modded::Version {
+            id: game.version,
+            stable: game.stable,
+            loaders: Vec::new(),
+        }))
+        .collect();
+    Ok(ModdedManifest { game_versions })
 }
 
 #[tracing::instrument(level = "debug", skip_all)]

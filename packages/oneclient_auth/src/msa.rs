@@ -9,17 +9,13 @@ use serde::Deserialize;
 use serde::de::Error as DeError;
 use serde_json::json;
 use sha2::{Digest, Sha256};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpListener;
 use url::Url;
 use uuid::Uuid;
 
-use super::data::{AccountKind, BrowserLogin, DeviceCodeLogin, LoginPageCopy, MinecraftAccount};
+use super::data::{AccountKind, BrowserLogin, MinecraftAccount};
+use super::window;
 use super::error::{MinecraftAuthError, MinecraftAuthStep, friendly_xbox_error};
 use oneclient_common::constants::{MICROSOFT_CLIENT_ID, MINECRAFT_SCOPES};
-use oneclient_common::escape_markup;
-
-const DEVICE_CODE_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode";
 
 const AUTHORIZE_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
 
@@ -27,91 +23,18 @@ const TOKEN_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0
 
 const AUTH_STEPS: u64 = 5;
 
-#[tracing::instrument(level = "debug", skip_all)]
-pub async fn begin_device_login(client: &Client) -> Result<DeviceCodeLogin, MinecraftAuthError> {
-    request_device_code(client).await
-}
-
-#[tracing::instrument(level = "debug", skip_all)]
-pub async fn finish_dual_login(
-    client: &Client,
-    pending: PendingBrowserLogin,
-    device: &DeviceCodeLogin,
-    on_progress: impl Fn(&str, u64, u64),
-) -> Result<MinecraftAccount, MinecraftAuthError> {
-    tracing::info!("waiting for Microsoft sign-in (browser or device code)");
-    on_progress("Waiting for sign-in", 0, AUTH_STEPS);
-
-    let deadline = Duration::from_secs(device.expires_in);
-    let msa = tokio::time::timeout(deadline, race_msa_token(client, &pending, device))
-        .await
-        .map_err(|_| MinecraftAuthError::DeviceAuthorizationExpired)??;
-
-    account_from_msa_token(client, msa, on_progress).await
-}
-
-#[tracing::instrument(level = "debug", skip_all)]
-async fn race_msa_token(
-    client: &Client,
-    pending: &PendingBrowserLogin,
-    device: &DeviceCodeLogin,
-) -> Result<MsaToken, MinecraftAuthError> {
-    let browser = browser_msa_token(client, pending);
-    let device = poll_device_token(client, device);
-    tokio::pin!(browser, device);
-
-    let mut browser_done = false;
-    let mut device_done = false;
-    let mut last_err: Option<MinecraftAuthError> = None;
-
-    loop {
-        tokio::select! {
-            res = &mut browser, if !browser_done => match res {
-                Ok(token) => return Ok(token),
-                Err(err) => {
-                    browser_done = true;
-                    if device_done {
-                        return Err(err);
-                    }
-                    last_err = Some(err);
-                }
-            },
-            res = &mut device, if !device_done => match res {
-                Ok(token) => return Ok(token),
-                Err(err) => {
-                    device_done = true;
-                    if browser_done {
-                        return Err(err);
-                    }
-                    last_err = Some(err);
-                }
-            },
-            else => return Err(last_err.unwrap_or(MinecraftAuthError::DeviceAuthorizationExpired)),
-        }
-    }
-}
+/// Microsoft's stock address for desktop apps to finish on. Nothing is served there: the sign-in window
+/// stops at it and hands the address, with the code on the end, back to the launcher
+pub(crate) const REDIRECT_URI: &str = "https://login.microsoftonline.com/common/oauth2/nativeclient";
 
 pub struct PendingBrowserLogin {
-    listener: TcpListener,
+    auth_url: String,
     pkce_verifier: String,
-    redirect_uri: String,
     csrf_state: String,
-    page_copy: LoginPageCopy,
 }
 
-#[tracing::instrument(level = "debug", skip_all)]
-pub async fn begin_browser_login(
-    page_copy: LoginPageCopy,
-) -> Result<(BrowserLogin, PendingBrowserLogin), MinecraftAuthError> {
-    let listener = TcpListener::bind("127.0.0.1:0")
-        .await
-        .map_err(|err| MinecraftAuthError::LoopbackBind(err.to_string()))?;
-    let port = listener
-        .local_addr()
-        .map_err(|err| MinecraftAuthError::LoopbackBind(err.to_string()))?
-        .port();
-    let redirect_uri = format!("http://localhost:{port}");
-
+#[must_use]
+pub fn begin_login() -> (BrowserLogin, PendingBrowserLogin) {
     let pkce_verifier = random_token();
     let code_challenge = pkce_challenge(&pkce_verifier);
     let csrf_state = random_token();
@@ -120,7 +43,7 @@ pub async fn begin_browser_login(
     url.query_pairs_mut()
         .append_pair("client_id", MICROSOFT_CLIENT_ID)
         .append_pair("response_type", "code")
-        .append_pair("redirect_uri", &redirect_uri)
+        .append_pair("redirect_uri", REDIRECT_URI)
         .append_pair("response_mode", "query")
         .append_pair("scope", MINECRAFT_SCOPES)
         .append_pair("state", &csrf_state)
@@ -129,176 +52,59 @@ pub async fn begin_browser_login(
         .append_pair("prompt", "select_account");
 
     let login = BrowserLogin {
-        auth_url: url.to_string(),
         state: csrf_state.clone(),
-        redirect_uri: redirect_uri.clone(),
     };
     let pending = PendingBrowserLogin {
-        listener,
+        auth_url: url.to_string(),
         pkce_verifier,
-        redirect_uri,
         csrf_state,
-        page_copy,
     };
 
-    Ok((login, pending))
+    (login, pending)
 }
 
+/// Shows Microsoft's page and turns what comes back into an account. `None` means the player closed
+/// the window
 #[tracing::instrument(level = "debug", skip_all)]
-async fn browser_msa_token(
+pub async fn finish_login(
     client: &Client,
-    pending: &PendingBrowserLogin,
-) -> Result<MsaToken, MinecraftAuthError> {
-    let code = wait_for_redirect(pending).await?;
-    exchange_auth_code(client, &code, pending).await
-}
+    pending: PendingBrowserLogin,
+    on_progress: impl Fn(&str, u64, u64),
+) -> Result<Option<MinecraftAccount>, MinecraftAuthError> {
+    tracing::info!("waiting for Microsoft sign-in");
+    on_progress("Waiting for sign-in", 0, AUTH_STEPS);
 
-#[tracing::instrument(level = "debug", skip_all)]
-async fn wait_for_redirect(pending: &PendingBrowserLogin) -> Result<String, MinecraftAuthError> {
-    loop {
-        let (mut stream, _) = pending
-            .listener
-            .accept()
-            .await
-            .map_err(|err| MinecraftAuthError::LoopbackBind(err.to_string()))?;
-
-        let mut buf = [0u8; 2048];
-        let read = stream.read(&mut buf).await.unwrap_or(0);
-        let request = String::from_utf8_lossy(&buf[..read]);
-        let Some(target) = request.split_whitespace().nth(1) else {
-            respond(&mut stream, RedirectPage::Waiting, &pending.page_copy).await;
-            continue;
-        };
-
-        if !target.contains('?') {
-            respond(&mut stream, RedirectPage::Waiting, &pending.page_copy).await;
-            continue;
-        }
-
-        let full = format!("http://127.0.0.1{target}");
-        let parsed = Url::parse(&full).ok();
-        let mut code = None;
-        let mut state = None;
-        let mut error = None;
-        if let Some(parsed) = &parsed {
-            for (key, value) in parsed.query_pairs() {
-                match key.as_ref() {
-                    "code" => code = Some(value.into_owned()),
-                    "state" => state = Some(value.into_owned()),
-                    "error" => error = Some(value.into_owned()),
-                    "error_description" => error = Some(value.into_owned()),
-                    _ => {}
-                }
-            }
-        }
-
-        if let Some(error) = error {
-            tracing::warn!(%error, "browser authorization failed");
-            respond(&mut stream, RedirectPage::Failed, &pending.page_copy).await;
-            return Err(MinecraftAuthError::BrowserAuthorizationFailed { error });
-        }
-
-        if state.as_deref() != Some(pending.csrf_state.as_str()) {
-            respond(&mut stream, RedirectPage::Failed, &pending.page_copy).await;
-            continue;
-        }
-
-        if let Some(code) = code {
-            respond(&mut stream, RedirectPage::Success, &pending.page_copy).await;
-            return Ok(code);
-        }
-
-        respond(&mut stream, RedirectPage::Waiting, &pending.page_copy).await;
-    }
-}
-
-#[derive(Clone, Copy)]
-enum RedirectPage {
-    Waiting,
-    Success,
-    Failed,
-}
-
-async fn respond(stream: &mut tokio::net::TcpStream, page: RedirectPage, copy: &LoginPageCopy) {
-    let body = redirect_page_html(page, copy);
-    let response = format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-        body.len(),
-        body
-    );
-    let _ = stream.write_all(response.as_bytes()).await;
-    let _ = stream.flush().await;
-}
-
-fn redirect_page_html(page: RedirectPage, copy: &LoginPageCopy) -> String {
-    let (accent, glyph, heading, detail) = match page {
-        RedirectPage::Waiting => (
-            "#2567d8",
-            r#"<div class="ring"></div>"#,
-            copy.waiting_heading.as_str(),
-            copy.waiting_body.as_str(),
-        ),
-        RedirectPage::Success => (
-            "#45de2b",
-            r#"<svg viewBox="0 0 24 24" class="glyph"><path d="M20 6 9 17l-5-5"/></svg>"#,
-            copy.success_heading.as_str(),
-            copy.success_body.as_str(),
-        ),
-        RedirectPage::Failed => (
-            "#ff0000",
-            r#"<svg viewBox="0 0 24 24" class="glyph"><path d="M18 6 6 18M6 6l12 12"/></svg>"#,
-            copy.failed_heading.as_str(),
-            copy.failed_body.as_str(),
-        ),
+    let Some(redirect) = window::prompt(&pending.auth_url).await? else {
+        return Ok(None);
     };
-    let heading = escape_markup(heading);
-    let detail = escape_markup(detail);
+    let code = authorization_code(&redirect, &pending.csrf_state)?;
+    let msa = exchange_auth_code(client, &code, &pending).await?;
+    account_from_msa_token(client, msa, on_progress)
+        .await
+        .map(Some)
+}
 
-    format!(
-        r##"<!doctype html><html><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Snowball Client</title>
-<style>
-*{{box-sizing:border-box;margin:0;padding:0}}
-:root{{--accent:{accent}}}
-html,body{{height:100%}}
-body{{
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  color:#111827;
-  background:#ffffff;
-  display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;
-}}
-.card{{
-  position:relative;width:100%;max-width:420px;text-align:center;
-  padding:44px 36px 40px;border-radius:20px;
-  background:#ffffff;
-  border:1px solid #e5e7eb;
-  box-shadow:0 10px 30px rgba(17,24,39,.10);
-  animation:rise .5s cubic-bezier(.2,.8,.2,1) both;
-}}
-.badge{{width:76px;height:76px;margin:0 auto 26px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  background:color-mix(in srgb, var(--accent) 12%, transparent);
-  border:1px solid color-mix(in srgb, var(--accent) 40%, transparent)}}
-.glyph{{width:34px;height:34px;fill:none;stroke:var(--accent);stroke-width:2.4;
-  stroke-linecap:round;stroke-linejoin:round;animation:pop .4s .15s cubic-bezier(.2,1.4,.3,1) both}}
-.ring{{width:34px;height:34px;border-radius:50%;
-  border:3px solid rgba(37,103,216,.22);border-top-color:#2567d8;animation:spin .8s linear infinite}}
-h1{{font-size:21px;font-weight:600;color:#111827;margin-bottom:10px}}
-p{{font-size:14px;line-height:1.55;color:#6b7280}}
-@keyframes spin{{to{{transform:rotate(360deg)}}}}
-@keyframes rise{{from{{opacity:0;transform:translateY(10px)}}to{{opacity:1;transform:none}}}}
-@keyframes pop{{from{{opacity:0;transform:scale(.6)}}to{{opacity:1;transform:none}}}}
-</style></head>
-<body>
-  <main class="card">
-    <div class="badge">{glyph}</div>
-    <h1 dir="auto">{heading}</h1>
-    <p dir="auto">{detail}</p>
-  </main>
-</body></html>"##
-    )
+/// The login code from the address Microsoft finished on, if it answers this login and no other
+fn authorization_code(redirect: &str, csrf_state: &str) -> Result<String, MinecraftAuthError> {
+    let failed = |error: String| MinecraftAuthError::BrowserAuthorizationFailed { error };
+
+    let url = Url::parse(redirect).map_err(|err| failed(err.to_string()))?;
+    let field = |name: &str| {
+        url.query_pairs()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.into_owned())
+    };
+
+    if field("state").as_deref() != Some(csrf_state) {
+        return Err(failed(
+            "Microsoft sent back an answer to a different sign-in. Try again.".to_string(),
+        ));
+    }
+    if let Some(error) = field("error_description").or_else(|| field("error")) {
+        tracing::warn!(%error, "Microsoft refused the sign-in");
+        return Err(failed(error));
+    }
+    field("code").ok_or_else(|| failed("Microsoft didn't send a login code.".to_string()))
 }
 
 #[tracing::instrument(level = "debug", skip_all)]
@@ -311,7 +117,7 @@ async fn exchange_auth_code(
         ("client_id", MICROSOFT_CLIENT_ID),
         ("grant_type", "authorization_code"),
         ("code", code),
-        ("redirect_uri", pending.redirect_uri.as_str()),
+        ("redirect_uri", REDIRECT_URI),
         ("code_verifier", pending.pkce_verifier.as_str()),
         ("scope", MINECRAFT_SCOPES),
     ];
@@ -356,111 +162,6 @@ pub async fn refresh_microsoft_account(
     let mut account = account_from_msa_token(client, msa, |_, _, _| {}).await?;
     account.id = creds.id;
     Ok(account)
-}
-
-#[tracing::instrument(level = "debug", skip_all)]
-async fn request_device_code(client: &Client) -> Result<DeviceCodeLogin, MinecraftAuthError> {
-    let body = [
-        ("client_id", MICROSOFT_CLIENT_ID),
-        ("scope", MINECRAFT_SCOPES),
-    ];
-
-    let res = auth_retry(|| {
-        client
-            .post(DEVICE_CODE_URL)
-            .header("Accept", "application/json")
-            .form(&body)
-            .send()
-    })
-    .await
-    .map_err(|source| MinecraftAuthError::RequestError {
-        step: MinecraftAuthStep::DeviceCodeRequest,
-        source,
-    })?;
-
-    parse_json_response(res, MinecraftAuthStep::DeviceCodeRequest).await
-}
-
-#[tracing::instrument(level = "debug", skip_all)]
-async fn poll_device_token(
-    client: &Client,
-    flow: &DeviceCodeLogin,
-) -> Result<MsaToken, MinecraftAuthError> {
-    let deadline = Utc::now() + chrono::TimeDelta::seconds(flow.expires_in as i64);
-    let mut interval_secs = flow.interval.max(5);
-
-    loop {
-        if Utc::now() >= deadline {
-            return Err(MinecraftAuthError::DeviceAuthorizationExpired);
-        }
-
-        let body = [
-            ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
-            ("client_id", MICROSOFT_CLIENT_ID),
-            ("device_code", flow.device_code.as_str()),
-        ];
-
-        let res = auth_retry(|| {
-            client
-                .post(TOKEN_URL)
-                .header("Accept", "application/json")
-                .form(&body)
-                .send()
-        })
-        .await
-        .map_err(|source| MinecraftAuthError::RequestError {
-            step: MinecraftAuthStep::DeviceCodePoll,
-            source,
-        })?;
-
-        let status = res.status();
-        let text = res
-            .text()
-            .await
-            .map_err(|source| MinecraftAuthError::RequestError {
-                step: MinecraftAuthStep::DeviceCodePoll,
-                source,
-            })?;
-
-        if status.is_success() {
-            let raw: MsaTokenResponse = serde_json::from_str(&text).map_err(|source| {
-                MinecraftAuthError::DeserializeError {
-                    step: MinecraftAuthStep::DeviceCodePoll,
-                    raw: text,
-                    source,
-                    status_code: status,
-                }
-            })?;
-            return Ok(MsaToken::from_response(raw));
-        }
-
-        if let Ok(err) = serde_json::from_str::<OAuthErrorResponse>(&text) {
-            match err.error.as_str() {
-                "authorization_pending" => {
-                    tokio::time::sleep(Duration::from_secs(interval_secs)).await;
-                    continue;
-                }
-                "slow_down" => {
-                    interval_secs = interval_secs.saturating_add(5);
-                    tokio::time::sleep(Duration::from_secs(interval_secs)).await;
-                    continue;
-                }
-                "expired_token" => return Err(MinecraftAuthError::DeviceAuthorizationExpired),
-                other => {
-                    return Err(MinecraftAuthError::DeviceAuthorizationFailed {
-                        error: err.error_description.unwrap_or_else(|| other.to_string()),
-                    });
-                }
-            }
-        }
-
-        return Err(MinecraftAuthError::DeserializeError {
-            step: MinecraftAuthStep::DeviceCodePoll,
-            raw: text,
-            source: DeError::custom("unexpected device code poll response"),
-            status_code: status,
-        });
-    }
 }
 
 #[tracing::instrument(level = "debug", skip_all)]
@@ -824,9 +525,10 @@ fn parse_json_text<T: for<'de> Deserialize<'de>>(
                 status_code: status,
             }
         } else {
+            // The reply holds tokens, so none of it goes into an error that gets shown and logged
             MinecraftAuthError::DeserializeError {
                 step,
-                raw: text,
+                raw: String::new(),
                 source,
                 status_code: status,
             }
@@ -854,4 +556,67 @@ where
     }
 
     resp
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn redirect(query: &str) -> String {
+        format!("{REDIRECT_URI}?{query}")
+    }
+
+    #[test]
+    fn the_sign_in_page_asks_for_a_code_bound_to_this_login() {
+        let (login, pending) = begin_login();
+        let url = Url::parse(&pending.auth_url).unwrap();
+        let field = |name: &str| {
+            url.query_pairs()
+                .find(|(key, _)| key == name)
+                .map(|(_, value)| value.into_owned())
+                .unwrap_or_default()
+        };
+
+        assert_eq!(url.host_str(), Some("login.microsoftonline.com"));
+        assert_eq!(field("client_id"), MICROSOFT_CLIENT_ID);
+        assert_eq!(field("redirect_uri"), REDIRECT_URI);
+        assert_eq!(field("state"), login.state);
+        assert_eq!(field("code_challenge"), pkce_challenge(&pending.pkce_verifier));
+        assert_eq!(field("code_challenge_method"), "S256");
+        assert!(!pending.auth_url.contains(&pending.pkce_verifier));
+    }
+
+    #[test]
+    fn a_code_is_only_taken_from_the_matching_login() {
+        assert_eq!(
+            authorization_code(&redirect("code=abc&state=mine"), "mine").unwrap(),
+            "abc"
+        );
+        for query in ["code=abc&state=other", "code=abc", "state=mine", ""] {
+            assert!(
+                authorization_code(&redirect(query), "mine").is_err(),
+                "{query} was accepted"
+            );
+        }
+    }
+
+    #[test]
+    fn microsofts_own_reason_is_what_the_player_reads() {
+        let url = redirect("error=server_error&error_description=Try+again+later&state=mine");
+        let err = authorization_code(&url, "mine").unwrap_err();
+        assert!(err.to_string().contains("Try again later"), "{err}");
+    }
+
+    #[test]
+    fn a_reply_that_makes_no_sense_never_ends_up_in_the_error() {
+        let reply = r#"{"access_token":"secret-value"}"#.to_string();
+        let err = parse_json_text::<MsaTokenResponse>(
+            reqwest::StatusCode::OK,
+            reply,
+            MinecraftAuthStep::AuthCodeExchange,
+        )
+        .err()
+        .expect("the refresh token is missing");
+        assert!(!err.to_string().contains("secret-value"), "{err}");
+    }
 }

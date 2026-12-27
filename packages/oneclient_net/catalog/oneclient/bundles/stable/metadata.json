@@ -1,0 +1,45 @@
+{
+  "versions": {
+    "26.2": {
+      "fabric": [
+        {
+          "path": "/oneclient/bundles/stable/snowball-26.2.mrpack",
+          "sha1": "dbded7a42e7369b0dae5314a22ec38d2d520f290"
+        },
+        {
+          "path": "/oneclient/bundles/stable/performance-26.2.mrpack",
+          "sha1": "99b8b701a0f00719e8acf915a80dae262edb8220"
+        },
+        {
+          "path": "/oneclient/bundles/stable/shaders-26.2.mrpack",
+          "sha1": "3187622bc4b2ab71218504e8030442ce67466929"
+        }
+      ]
+    },
+    "1.21.11": {
+      "fabric": [
+        {
+          "path": "/oneclient/bundles/stable/snowball-1.21.11.mrpack",
+          "sha1": "7f68428cb68fbc8125e8e548501bce955335a307"
+        },
+        {
+          "path": "/oneclient/bundles/stable/performance-1.21.11.mrpack",
+          "sha1": "620ad959370ba0cebf1a547c70e257133f6367ff"
+        },
+        {
+          "path": "/oneclient/bundles/stable/shaders-1.21.11.mrpack",
+          "sha1": "ca33878eb13363b2ac61adb83e8ec8237300f5d1"
+        }
+      ]
+    },
+    "1.8.9": {
+      "legacy-fabric": [
+        {
+          "path": "/oneclient/bundles/stable/snowball-1.8.9.mrpack",
+          "sha1": "0da451d8fc8faae669038a131fcf5125a9faa249"
+        }
+      ]
+    }
+  },
+  "modrinthVersions": {}
+}

@@ -404,7 +404,7 @@ mod tests {
     fn show_initial_migration_reads_the_entry_flag() {
         let manifest: VersionsManifest = serde_json::from_str(
             r#"{"clusters":[{"major_version":8,"entries":[
-                {"minor_version":9,"loader":"ornithe","flags":{"show_initial_migration":false}}
+                {"minor_version":9,"loader":"legacy-fabric","flags":{"show_initial_migration":false}}
             ]},{"major_version":26,"entries":[
                 {"minor_version":3,"loader":"fabric"},
                 {"minor_version":4,"loader":"fabric","flags":{}}
@@ -416,7 +416,7 @@ mod tests {
             mc_version: mc_version.into(),
             loader,
         };
-        assert!(!manifest.shows_initial_migration(&target("1.8.9", GameLoader::Ornithe)));
+        assert!(!manifest.shows_initial_migration(&target("1.8.9", GameLoader::LegacyFabric)));
         assert!(
             manifest.shows_initial_migration(&target("26.3", GameLoader::Fabric)),
             "no flags means show"
@@ -610,8 +610,8 @@ mod tests {
     #[test]
     fn opposite_loader_rules_are_a_cycle() {
         let rules = [
-            loader_rule("there", "1.8.9", "fabric", "ornithe"),
-            loader_rule("back", "1.8.9", "ornithe", "fabric"),
+            loader_rule("there", "1.8.9", "fabric", "legacy-fabric"),
+            loader_rule("back", "1.8.9", "legacy-fabric", "fabric"),
             loader_rule("other", "1.20.1", "forge", "neoforge"),
         ];
         let cyclic = cyclic_migration_ids(&rules);

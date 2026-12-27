@@ -537,7 +537,7 @@ async fn start(
         crate::game::link_cluster_logs(&cluster, &cwd).await;
     }
 
-    if matches!(cluster.mc_loader, GameLoader::Fabric | GameLoader::Ornithe) {
+    if matches!(cluster.mc_loader, GameLoader::Fabric | GameLoader::LegacyFabric) {
         crate::game::fabric::drop_stale_remapped_jars(
             &cwd,
             &cluster.mc_version,

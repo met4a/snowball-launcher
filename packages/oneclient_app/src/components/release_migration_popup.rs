@@ -75,7 +75,6 @@ fn blocked_by_route(route: &Route) -> bool {
             | Route::OnboardingLocation {}
             | Route::OnboardingTerms {}
             | Route::OnboardingMigration {}
-            | Route::OnboardingLanguage {}
             | Route::OnboardingAccount {}
             | Route::OnboardingPreferences {}
             | Route::OnboardingBundlePicker {}
@@ -946,7 +945,7 @@ fn build_label(prompt: &ReleaseMigrationPrompt) -> String {
         return mc_version.clone();
     }
     match target.mc_loader {
-        GameLoader::Ornithe => format!("Ornithe {mc_version}"),
+        GameLoader::LegacyFabric => format!("Legacy Fabric {mc_version}"),
         loader => format!("{loader} {mc_version}"),
     }
 }

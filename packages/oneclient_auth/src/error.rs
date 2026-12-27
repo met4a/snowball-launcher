@@ -4,8 +4,6 @@ use oneclient_net::RequestError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum MinecraftAuthStep {
-    DeviceCodeRequest,
-    DeviceCodePoll,
     AuthCodeExchange,
     RefreshToken,
     XblAuthenticate,
@@ -44,21 +42,11 @@ pub enum MinecraftAuthError {
         #[source]
         source: reqwest::Error,
     },
-    #[error("waiting for user to complete device authorization")]
-    DeviceAuthorizationPending,
-    #[error("device authorization polling interval increased; retrying")]
-    DeviceAuthorizationSlowDown,
-    #[error("device authorization expired before the user signed in")]
-    DeviceAuthorizationExpired,
-    #[error("device authorization failed: {error}")]
-    DeviceAuthorizationFailed { error: String },
-    #[error("failed to start the loopback redirect server: {0}")]
-    LoopbackBind(String),
-    #[error("browser sign-in was cancelled or timed out before completing")]
-    BrowserAuthorizationExpired,
-    #[error("this browser sign-in is no longer active")]
+    #[error("the sign-in window couldn't be opened: {0}")]
+    SignInWindow(String),
+    #[error("this sign-in is no longer active")]
     BrowserLoginNotFound,
-    #[error("browser authorization failed: {error}")]
+    #[error("Microsoft refused the sign-in: {error}")]
     BrowserAuthorizationFailed { error: String },
     #[error("failed to read user hash from Xbox token")]
     HashError,

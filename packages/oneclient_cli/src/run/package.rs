@@ -1255,12 +1255,12 @@ async fn search(state: &Arc<LauncherState>, args: SearchArgs, out: &Output) -> a
     let (game_versions, loaders) = match &args.cluster {
         Some(query) => {
             let cluster = find_cluster(state, query).await?;
-            if cluster.mc_loader == GameLoader::Ornithe
+            if cluster.mc_loader == GameLoader::LegacyFabric
                 && ProviderId::from(args.provider) == ProviderId::CurseForge
                 && matches!(content_type, ContentType::Mod | ContentType::Modpack)
             {
                 bail!(
-                    "CurseForge doesn't have any mods for Ornithe clusters, search Modrinth instead"
+                    "CurseForge doesn't have any mods for Legacy Fabric clusters, search Modrinth instead"
                 );
             }
             let loader = (content_type == ContentType::Mod && cluster.mc_loader.is_modded())

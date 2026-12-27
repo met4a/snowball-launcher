@@ -602,7 +602,7 @@ mod tests {
     #[test]
     fn loader_rules_with_the_same_display_name_do_not_rename() {
         let from = node("1.8.9", GameLoader::Fabric);
-        let to = node("1.8.9", GameLoader::Ornithe);
+        let to = node("1.8.9", GameLoader::LegacyFabric);
         assert_eq!(retarget_identity("1.8.9 Fabric", &from, &to), None);
     }
 

@@ -216,7 +216,7 @@ mod tests {
 
     #[test]
     fn a_custom_cluster_is_offered_for_every_loader_the_wizard_keeps() {
-        assert!(custom_loader(GameLoader::Ornithe));
+        assert!(custom_loader(GameLoader::LegacyFabric));
         assert!(custom_loader(GameLoader::Fabric));
         assert!(!custom_loader(GameLoader::Quilt));
     }

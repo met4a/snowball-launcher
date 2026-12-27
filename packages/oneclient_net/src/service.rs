@@ -146,6 +146,10 @@ impl RequestClient {
             return Err(RequestError::ConsentRequired { url });
         }
 
+        if let Some(response) = crate::catalog::respond(&request.request) {
+            return Ok(response);
+        }
+
         apply_curseforge_auth(&mut request.request, &self.config.load().curseforge_api_key)?;
 
         let cloned_backup = request.request.try_clone();

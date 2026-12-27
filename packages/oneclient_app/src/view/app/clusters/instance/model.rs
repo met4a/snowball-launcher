@@ -104,7 +104,7 @@ impl LoaderChoice {
             GameLoader::Forge => Self::Forge,
             GameLoader::NeoForge => Self::NeoForge,
             GameLoader::Vanilla => Self::Vanilla,
-            GameLoader::Fabric | GameLoader::Quilt | GameLoader::Ornithe => Self::Fabric,
+            GameLoader::Fabric | GameLoader::Quilt | GameLoader::LegacyFabric => Self::Fabric,
         }
     }
 
@@ -166,8 +166,8 @@ impl LoaderChoice {
                 .then_some(GameLoader::Fabric)
                 .or_else(|| {
                     available
-                        .contains(&GameLoader::Ornithe)
-                        .then_some(GameLoader::Ornithe)
+                        .contains(&GameLoader::LegacyFabric)
+                        .then_some(GameLoader::LegacyFabric)
                 }),
             other => {
                 let loader = other.primary();
@@ -373,23 +373,23 @@ mod tests {
     }
 
     #[test]
-    fn an_ornithe_invite_stays_ornithe_in_the_wizard() {
-        let choice = LoaderChoice::of(GameLoader::Ornithe);
+    fn a_legacy_fabric_invite_stays_legacy_fabric_in_the_wizard() {
+        let choice = LoaderChoice::of(GameLoader::LegacyFabric);
 
         assert_eq!(
-            choice.resolve(&[GameLoader::Forge, GameLoader::Ornithe]),
-            Some(GameLoader::Ornithe)
+            choice.resolve(&[GameLoader::Forge, GameLoader::LegacyFabric]),
+            Some(GameLoader::LegacyFabric)
         );
         assert_eq!(
             choice.resolve_exact(
-                &[GameLoader::Fabric, GameLoader::Ornithe],
-                Some(GameLoader::Ornithe),
+                &[GameLoader::Fabric, GameLoader::LegacyFabric],
+                Some(GameLoader::LegacyFabric),
             ),
-            Some(GameLoader::Ornithe)
+            Some(GameLoader::LegacyFabric)
         );
         assert_eq!(
             LoaderChoice::Forge
-                .resolve_exact(&[GameLoader::Forge], Some(GameLoader::Ornithe)),
+                .resolve_exact(&[GameLoader::Forge], Some(GameLoader::LegacyFabric)),
             Some(GameLoader::Forge)
         );
     }

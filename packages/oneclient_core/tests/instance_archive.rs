@@ -164,8 +164,8 @@ async fn commands_from_an_instance_file_are_not_imported() {
 }
 
 #[tokio::test]
-async fn ornithe_instances_are_not_mistaken_for_fabric() {
-    let scratch = polyio::testing::ScratchDir::new("instance-archive-ornithe");
+async fn legacy_fabric_instances_are_not_mistaken_for_fabric() {
+    let scratch = polyio::testing::ScratchDir::new("instance-archive-legacy-fabric");
     let cfg = b"[General]\nInstanceType=OneSix\nname=Legacy\n".to_vec();
     let fabric = serde_json::json!([
         {"uid": "net.fabricmc.intermediary", "version": "1.8.9"},
@@ -180,13 +180,13 @@ async fn ornithe_instances_are_not_mistaken_for_fabric() {
             ("mmc-pack.json", instance_pack("1.8.9", fabric.clone())),
             (
                 "patches/net.fabricmc.intermediary.json",
-                br#"{"libraries":[{"name":"net.ornithemc:calamus-intermediary:1.8.9"}]}"#.to_vec(),
+                br#"{"libraries":[{"name":"net.legacyfabric:intermediary:1.8.9"}]}"#.to_vec(),
             ),
         ],
     )
     .await;
     let opened = open_instance_archive(&patched).await.unwrap();
-    assert_eq!(opened.instances[0].loader, GameLoader::Ornithe);
+    assert_eq!(opened.instances[0].loader, GameLoader::LegacyFabric);
     assert_eq!(
         opened.instances[0].loader_version.as_deref(),
         Some("0.16.5")
@@ -203,7 +203,7 @@ async fn ornithe_instances_are_not_mistaken_for_fabric() {
                 instance_pack(
                     "1.8.9",
                     serde_json::json!([
-                        {"uid": "net.ornithemc.calamus-intermediary", "version": "1.8.9"},
+                        {"uid": "net.legacyfabric.intermediary", "version": "1.8.9"},
                         {"uid": "net.fabricmc.fabric-loader", "version": "0.16.5"}
                     ]),
                 ),
@@ -212,7 +212,7 @@ async fn ornithe_instances_are_not_mistaken_for_fabric() {
     )
     .await;
     let opened = open_instance_archive(&component).await.unwrap();
-    assert_eq!(opened.instances[0].loader, GameLoader::Ornithe);
+    assert_eq!(opened.instances[0].loader, GameLoader::LegacyFabric);
     discard_instance_archive(&opened.workdir).await;
 
     let plain = scratch.path().join("plain.zip");
@@ -244,7 +244,7 @@ async fn a_fresh_unpacked_instance_survives_the_startup_sweep() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
-async fn import_pinned_ornithe(version: &str) -> Option<String> {
+async fn import_pinned_legacy_fabric(version: &str) -> Option<String> {
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
     let scratch = polyio::testing::ScratchDir::new("instance-archive-pin");
     let archive = scratch.path().join("Pinned.zip");
@@ -260,7 +260,7 @@ async fn import_pinned_ornithe(version: &str) -> Option<String> {
                 instance_pack(
                     "1.8.9",
                     serde_json::json!([
-                        {"uid": "net.ornithemc.calamus-intermediary", "version": "1.8.9"},
+                        {"uid": "net.legacyfabric.intermediary", "version": "1.8.9"},
                         {"uid": "net.fabricmc.fabric-loader", "version": version}
                     ]),
                 ),
@@ -279,16 +279,16 @@ async fn import_pinned_ornithe(version: &str) -> Option<String> {
     .unwrap();
     discard_instance_archive(&opened.workdir).await;
     let cluster = state.clusters.get(report.cluster_id).await.unwrap();
-    assert_eq!(cluster.mc_loader, GameLoader::Ornithe);
+    assert_eq!(cluster.mc_loader, GameLoader::LegacyFabric);
     cluster.mc_loader_version
 }
 
 #[tokio::test]
 #[ignore = "requires network"]
 async fn a_loader_version_oneclient_does_not_offer_is_left_unpinned() {
-    assert_eq!(import_pinned_ornithe("0.16.5").await, None);
+    assert_eq!(import_pinned_legacy_fabric("0.16.5").await, None);
     assert_eq!(
-        import_pinned_ornithe("0.19.5").await.as_deref(),
+        import_pinned_legacy_fabric("0.19.5").await.as_deref(),
         Some("0.19.5")
     );
 }

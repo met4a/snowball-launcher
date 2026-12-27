@@ -453,7 +453,7 @@ fn modrinth_loader_filter(content_type: ContentType, loader: GameLoader) -> Opti
             GameLoader::NeoForge,
             GameLoader::Quilt,
             GameLoader::Fabric,
-            GameLoader::Ornithe,
+            GameLoader::LegacyFabric,
         ]
         .into_iter()
         .filter(|other| loader.compatible_with(*other))

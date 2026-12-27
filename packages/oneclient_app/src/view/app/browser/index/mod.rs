@@ -300,7 +300,7 @@ impl Component for BrowserBody {
             (None, Some(c)) if loader_fixed => vec![c.mc_loader],
             _ => picked_loader.into_iter().collect(),
         };
-        let curseforge_blocked = loader_fixed && loaders.contains(&GameLoader::Ornithe);
+        let curseforge_blocked = loader_fixed && loaders.contains(&GameLoader::LegacyFabric);
         if curseforge_blocked && *provider.peek() == ProviderId::CurseForge {
             provider.set(ProviderId::Modrinth);
         }

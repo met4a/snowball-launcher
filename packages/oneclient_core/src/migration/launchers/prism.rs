@@ -215,29 +215,24 @@ fn loader_for_uid(uid: &str) -> Option<GameLoader> {
 const ORNITHE_GROUP: &str = "net.ornithemc";
 const LEGACY_FABRIC_GROUP: &str = "net.legacyfabric";
 
-fn loader_problem(pack: &PackFile, ornithe: bool) -> Option<String> {
-    if pack
-        .components
-        .iter()
-        .any(|c| c.uid.starts_with(LEGACY_FABRIC_GROUP))
-    {
-        return Some("Legacy Fabric".to_string());
+fn loader_problem(pack: &PackFile, legacy_fabric: bool, ornithe: bool) -> Option<String> {
+    if ornithe {
+        return Some("Ornithe".to_string());
     }
     let quilt =
         pack.components.iter().find_map(|c| loader_for_uid(&c.uid)) == Some(GameLoader::Quilt);
-    (quilt && ornithe).then(|| "Ornithe on Quilt".to_string())
+    (quilt && legacy_fabric).then(|| "Legacy Fabric on Quilt".to_string())
 }
 
 pub(super) fn archived_loader_problem(pack_json: &[u8], patches: &[&[u8]]) -> Option<String> {
     let pack: PackFile = serde_json::from_slice(pack_json).ok()?;
-    let ornithe = pack
-        .components
-        .iter()
-        .any(|c| c.uid.starts_with(ORNITHE_GROUP))
-        || patches
-            .iter()
-            .any(|patch| String::from_utf8_lossy(patch).contains(ORNITHE_GROUP));
-    loader_problem(&pack, ornithe)
+    let uses = |group: &str| {
+        pack.components.iter().any(|c| c.uid.starts_with(group))
+            || patches
+                .iter()
+                .any(|patch| String::from_utf8_lossy(patch).contains(group))
+    };
+    loader_problem(&pack, uses(LEGACY_FABRIC_GROUP), uses(ORNITHE_GROUP))
 }
 
 fn known_component(uid: &str) -> bool {
@@ -250,13 +245,14 @@ fn known_component(uid: &str) -> bool {
             | "org.quiltmc.hashed"
     ) || loader_for_uid(uid).is_some()
         || uid.starts_with(ORNITHE_GROUP)
+        || uid.starts_with(LEGACY_FABRIC_GROUP)
 }
 
-async fn uses_ornithe(pack: &PackFile, dir: &Path) -> bool {
+async fn uses_group(pack: &PackFile, dir: &Path, group: &str) -> bool {
     if pack
         .components
         .iter()
-        .any(|c| c.uid.starts_with(ORNITHE_GROUP))
+        .any(|c| c.uid.starts_with(group))
     {
         return true;
     }
@@ -269,7 +265,7 @@ async fn uses_ornithe(pack: &PackFile, dir: &Path) -> bool {
             continue;
         }
         if let Ok(text) = polyio::read_to_string(&path).await
-            && text.contains(ORNITHE_GROUP)
+            && text.contains(group)
         {
             return true;
         }
@@ -324,15 +320,16 @@ async fn read_instance(
         .iter()
         .find_map(|c| loader_for_uid(&c.uid).map(|loader| (loader, c.version())))
         .unwrap_or((GameLoader::Vanilla, None));
-    let ornithe = uses_ornithe(&pack, dir).await;
-    if loader == GameLoader::Fabric && ornithe {
-        loader = GameLoader::Ornithe;
+    let ornithe = uses_group(&pack, dir, ORNITHE_GROUP).await;
+    let legacy_fabric = uses_group(&pack, dir, LEGACY_FABRIC_GROUP).await;
+    if loader == GameLoader::Fabric && legacy_fabric {
+        loader = GameLoader::LegacyFabric;
     }
-    let unsupported_loader = loader_problem(&pack, ornithe);
+    let unsupported_loader = loader_problem(&pack, legacy_fabric, ornithe);
     let skipped_parts = pack
         .components
         .iter()
-        .filter(|c| !known_component(&c.uid) && !c.uid.starts_with(LEGACY_FABRIC_GROUP))
+        .filter(|c| !known_component(&c.uid))
         .map(Component::display_name)
         .collect();
 

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::find_account;
 use crate::Output;
-use crate::output::{accent, bold, dim, good, table, when};
+use crate::output::{bold, dim, good, table, when};
 
 #[derive(Debug, Clone, Subcommand, Serialize, Deserialize)]
 pub enum AccountCommand {
@@ -83,28 +83,8 @@ pub(super) async fn run(
             Ok(())
         }
         AccountCommand::Login { offline: None } => {
-            let session = state
-                .auth
-                .begin_microsoft_login(oneclient_auth::LoginPageCopy {
-                    waiting_heading: "Signing you in".into(),
-                    waiting_body: "Finish signing in with Microsoft in this window.".into(),
-                    success_heading: "You're signed in!".into(),
-                    success_body: "You can close this tab and return to Snowball Client.".into(),
-                    failed_heading: "Sign-in failed".into(),
-                    failed_body:
-                        "Something went wrong. Close this tab and try again from Snowball Client."
-                            .into(),
-                })
-                .await?;
-            out.line(format!(
-                "To sign in, open {} and enter the code {}",
-                accent(&session.device.verification_uri),
-                bold(&session.device.user_code)
-            ));
-            out.line(dim(format!(
-                "On this computer you can also sign in at {}",
-                session.auth_url()
-            )));
+            let session = state.auth.begin_microsoft_login().await;
+            out.line("Sign in with Microsoft in the window that just opened.");
             let state_token = session.dedupe_key().to_string();
 
             let login = state.auth.finish_microsoft_login(session);

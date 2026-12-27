@@ -20,12 +20,12 @@ use crate::view::{
         },
         settings::{
             SettingsAccounts, SettingsApis, SettingsAppearance, SettingsChangelog,
-            SettingsDeveloper, SettingsJava, SettingsLanguage, SettingsLauncher, SettingsMinecraft,
+            SettingsDeveloper, SettingsJava, SettingsLauncher, SettingsMinecraft,
             SettingsStorage, SettingsThemeEditor,
         },
     },
     onboarding::{
-        OnboardingAccount, OnboardingBundlePicker, OnboardingBundles, OnboardingLanguage, OnboardingLocation,
+        OnboardingAccount, OnboardingBundlePicker, OnboardingBundles, OnboardingLocation,
         OnboardingMigration, OnboardingPreferences, OnboardingSummary, OnboardingTerms,
         OnboardingWelcome,
     },
@@ -49,8 +49,6 @@ pub enum Route {
             OnboardingTerms {},
             #[route("/onboarding/migration")]
             OnboardingMigration {},
-            #[route("/onboarding/language")]
-            OnboardingLanguage {},
             #[route("/onboarding/account")]
             OnboardingAccount {},
             #[route("/onboarding/preferences")]
@@ -127,8 +125,6 @@ pub enum Route {
                 SettingsStorage {},
                 #[route("/app/settings/apis")]
                 SettingsApis {},
-                #[route("/app/settings/language")]
-                SettingsLanguage {},
                 #[route("/app/settings/developer")]
                 SettingsDeveloper {},
                 #[route("/app/settings/changelog")]
@@ -151,7 +147,6 @@ impl Route {
             Route::OnboardingLocation { .. } => t("oneclient.routes.onboarding_location"),
             Route::OnboardingTerms { .. } => t("oneclient.routes.onboarding_terms"),
             Route::OnboardingMigration { .. } => t("oneclient.routes.onboarding_migration"),
-            Route::OnboardingLanguage { .. } => t("oneclient.routes.onboarding_language"),
             Route::OnboardingAccount { .. } => t("oneclient.routes.onboarding_account"),
             Route::OnboardingPreferences { .. } => t("oneclient.routes.onboarding_preferences"),
             Route::OnboardingBundlePicker { .. } => {
@@ -185,7 +180,6 @@ impl Route {
             Route::SettingsJava { .. } => t("oneclient.routes.settings_java"),
             Route::SettingsStorage { .. } => t("oneclient.routes.settings_storage"),
             Route::SettingsApis { .. } => t("oneclient.routes.settings_apis"),
-            Route::SettingsLanguage { .. } => t("oneclient.routes.settings_language"),
             Route::SettingsDeveloper { .. } => t("oneclient.routes.settings_developer"),
             Route::SettingsChangelog { .. } => t("oneclient.routes.settings_changelog"),
             // Route::SettingsFeedback { .. } => "Feedback".to_string(),

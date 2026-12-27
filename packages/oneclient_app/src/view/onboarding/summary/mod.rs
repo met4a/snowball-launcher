@@ -49,7 +49,6 @@ impl Component for OnboardingSummary {
         let ready = loaded.is_some();
         let items = loaded.unwrap_or_default();
         let selected = selected_state.read().clone();
-        let language = selection.language.read().clone();
         let reduce_motion = *selection.reduce_motion.read();
         let account_name = try_default_account(&account_query)
             .map(|account| account.username.clone())
@@ -103,7 +102,6 @@ impl Component for OnboardingSummary {
             SummaryView {
                 items: &items,
                 selected: &selected,
-                language: &language,
                 theme: theme_display_name(&settings.theme),
                 reduce_motion,
                 parallax: settings.dynamic_background_enabled,

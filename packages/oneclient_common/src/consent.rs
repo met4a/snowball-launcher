@@ -1,14 +1,10 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// Hosts that are out of bounds for someone who didn't accept TOS
-const GATED_DOMAINS: &[&str] = &["polyfrost.org", "sentry.io"];
+/// Services this launcher never talks to, whatever the terms or a leftover setting say
+const BLOCKED_DOMAINS: &[&str] = &["polyfrost.org"];
 
-/// Hosts that are allowed even if someone didn't accept TOS
-const ALLOWED_HOSTS: &[&str] = &[
-    "data-v2.polyfrost.org",
-    "meta.polyfrost.org",
-    "status.polyfrost.org",
-];
+/// Snowball's own online services, off limits for someone who didn't accept the terms
+const GATED_DOMAINS: &[&str] = &["snowball-mc.workers.dev", "sentry.io"];
 
 static DECLINED: AtomicBool = AtomicBool::new(false);
 
@@ -27,26 +23,25 @@ pub fn declined() -> bool {
 
 #[must_use]
 pub fn blocks_url(url: &str) -> bool {
-    declined() && is_gated_url(url)
+    match host_of(url) {
+        Some(host) => within(&host, BLOCKED_DOMAINS) || (declined() && within(&host, GATED_DOMAINS)),
+        None => declined(),
+    }
 }
 
+/// Whether declining the terms turns this address off
 #[must_use]
 pub fn is_gated_url(url: &str) -> bool {
-    url::Url::parse(url)
-        .ok()
-        .and_then(|parsed| parsed.host_str().map(is_gated_host))
-        .unwrap_or(true)
+    host_of(url).is_none_or(|host| within(&host, GATED_DOMAINS))
 }
 
-#[must_use]
-pub fn is_gated_host(host: &str) -> bool {
-    let host = host.trim_end_matches('.').to_ascii_lowercase();
+fn host_of(url: &str) -> Option<String> {
+    let parsed = url::Url::parse(url).ok()?;
+    Some(parsed.host_str()?.trim_end_matches('.').to_ascii_lowercase())
+}
 
-    if ALLOWED_HOSTS.contains(&host.as_str()) {
-        return false;
-    }
-
-    GATED_DOMAINS
+fn within(host: &str, domains: &[&str]) -> bool {
+    domains
         .iter()
         .any(|domain| host == *domain || host.ends_with(&format!(".{domain}")))
 }
@@ -56,66 +51,39 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gates_polyfrost_services_and_the_crash_reporter() {
-        for host in [
-            "polyfrost.org",
-            "plus.polyfrost.org",
-            "PLUS.POLYFROST.ORG",
-            "plus.polyfrost.org.",
-            "o4511714343124992.ingest.us.sentry.io",
+    fn blocked_services_stay_blocked_without_asking_about_the_terms() {
+        for url in [
+            "https://polyfrost.org/share/ABCD",
+            "https://plus.polyfrost.org/account/login",
+            "wss://PLUS.POLYFROST.ORG./websocket",
+            "https://data-v2.polyfrost.org/oneclient/tos.json",
+            "https://meta.polyfrost.org/fabric/v0/manifest.json",
+            "https://status.polyfrost.org/index.json",
         ] {
-            assert!(is_gated_host(host), "expected {host} to be gated");
+            assert!(blocks_url(url), "expected {url} to be blocked");
         }
     }
 
     #[test]
     fn leaves_everything_else_alone() {
-        for host in [
-            "api.modrinth.com",
-            "api.curseforge.com",
-            "sessionserver.mojang.com",
-            "api.minecraftservices.com",
-            "www.gstatic.com",
-            "github.com",
-            "notpolyfrost.org",
-            "polyfrost.org.attacker.com",
-            "evil-sentry.io.attacker.com",
-        ] {
-            assert!(!is_gated_host(host), "unexpected gate on {host}");
-        }
-    }
-
-    #[test]
-    fn lets_the_exempt_hosts_through() {
         for url in [
-            "https://data-v2.polyfrost.org/oneclient/bundles/stable/metadata.json",
-            "https://data-v2.polyfrost.org/oneclient/versions/art/Tricky_Trials.jpg",
-            "https://data-v2.polyfrost.org/oneclient/tos.json",
-            "https://meta.polyfrost.org/fabric/v2/manifest.json",
-            "https://status.polyfrost.org/index.json",
-            "https://META.POLYFROST.ORG./minecraft/v1/manifest.json",
+            "https://api.modrinth.com/v2/search",
+            "https://launcher-meta.modrinth.com/fabric/v0/manifest.json",
+            "https://sessionserver.mojang.com/session",
+            "https://notpolyfrost.org",
+            "https://polyfrost.org.attacker.com",
+            "https://evil-sentry.io.attacker.com",
         ] {
+            assert!(!blocks_url(url), "unexpected block on {url}");
             assert!(!is_gated_url(url), "unexpected gate on {url}");
         }
     }
 
     #[test]
-    fn the_exemption_is_the_exact_host_and_nothing_near_it() {
-        for host in [
-            "plus.polyfrost.org",
-            "evil.data-v2.polyfrost.org",
-            "meta.polyfrost.org.evil.polyfrost.org",
-            "status.polyfrost.org.evil.polyfrost.org",
-        ] {
-            assert!(is_gated_host(host), "expected {host} to stay gated");
-        }
-    }
-
-    #[test]
-    fn gates_urls_by_their_host() {
-        assert!(is_gated_url("https://plus.polyfrost.org/account/login"));
-        assert!(is_gated_url("wss://plus.polyfrost.org/websocket"));
-        assert!(!is_gated_url("https://api.modrinth.com/v2/search"));
+    fn the_terms_gate_snowballs_chat_and_the_crash_reporter() {
+        assert!(is_gated_url("https://snowball-chat.snowball-mc.workers.dev/stats"));
+        assert!(is_gated_url("wss://snowball-chat.snowball-mc.workers.dev/ws"));
+        assert!(is_gated_url("https://o4511714343124992.ingest.us.sentry.io/1"));
     }
 
     #[test]

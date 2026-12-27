@@ -1,0 +1,62 @@
+{
+  "clusters": [
+    {
+      "major_version": 26,
+      "name": "Chaos Cubed",
+      "art": "/oneclient/versions/art/Sunset.jpg",
+      "long_description": "The newest Minecraft that Snowball Client supports, with every Snowball feature and the full set of FPS mods.",
+      "tags": [
+        "Chaos Cubed"
+      ],
+      "entries": [
+        {
+          "minor_version": 2,
+          "loader": "fabric",
+          "long_description": "The newest Minecraft that Snowball Client supports, with every Snowball feature and the full set of FPS mods.",
+          "tags": [
+            "Chaos Cubed"
+          ]
+        }
+      ]
+    },
+    {
+      "major_version": 21,
+      "name": "Mounts of Mayhem",
+      "art": "/oneclient/versions/art/Moonrise.jpg",
+      "long_description": "Minecraft 1.21.11, the last of the 1.21 updates, with every Snowball feature and the full set of FPS mods.",
+      "tags": [
+        "Mounts of Mayhem"
+      ],
+      "entries": [
+        {
+          "minor_version": 11,
+          "loader": "fabric",
+          "long_description": "Minecraft 1.21.11, the last of the 1.21 updates, with every Snowball feature and the full set of FPS mods.",
+          "tags": [
+            "Mounts of Mayhem"
+          ]
+        }
+      ]
+    },
+    {
+      "major_version": 8,
+      "name": "Classic PvP",
+      "art": "/oneclient/versions/art/Village.jpg",
+      "long_description": "Minecraft 1.8.9, still the home of classic PvP, with Snowball's HUD, menus and FPS boost.",
+      "tags": [
+        "Classic PvP"
+      ],
+      "entries": [
+        {
+          "minor_version": 9,
+          "loader": "legacy-fabric",
+          "long_description": "Minecraft 1.8.9, still the home of classic PvP, with Snowball's HUD, menus and FPS boost.",
+          "tags": [
+            "Classic PvP"
+          ]
+        }
+      ]
+    }
+  ],
+  "migrations": []
+}

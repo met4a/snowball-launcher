@@ -850,17 +850,17 @@ async fn crafted_download_names_in_a_share_are_refused() {
 }
 
 #[tokio::test]
-async fn ornithe_exports_name_fabric_for_other_launchers() {
+async fn legacy_fabric_exports_name_fabric_for_other_launchers() {
     use oneclient_content::modpacks::ClusterShare;
 
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
     let global = state.settings.read().global_game_settings.clone();
     let mut options =
-        CreateClusterOptions::new("Legacy", "1.8.9", GameLoader::Ornithe).kind(ClusterKind::Modded);
+        CreateClusterOptions::new("Legacy", "1.8.9", GameLoader::LegacyFabric).kind(ClusterKind::Modded);
     options.mc_loader_version = Some("0.16.5".into());
     let source = state.clusters.create(&global, options).await.unwrap();
 
-    let scratch = polyio::testing::ScratchDir::new("cluster-share-ornithe");
+    let scratch = polyio::testing::ScratchDir::new("cluster-share-legacy-fabric");
     let dest = scratch.path().join("Legacy.mrpack");
     export_cluster(&state, source.id, &dest, ExportMode::OneClient, None)
         .await
@@ -881,15 +881,15 @@ async fn ornithe_exports_name_fabric_for_other_launchers() {
     };
     let index: serde_json::Value = serde_json::from_slice(&read("modrinth.index.json")).unwrap();
     assert_eq!(index["dependencies"]["fabric-loader"], "0.16.5");
-    assert!(index["dependencies"].get("ornithe").is_none());
+    assert!(index["dependencies"].get("legacy-fabric").is_none());
     let share: ClusterShare = serde_json::from_slice(&read("oneclient.cluster.json")).unwrap();
-    assert_eq!(share.mc_loader, GameLoader::Ornithe);
+    assert_eq!(share.mc_loader, GameLoader::LegacyFabric);
 
     let prepared = prepare_modpack(&state, &ModpackSource::File(dest), None)
         .await
         .unwrap();
     let cluster = create_modpack_instance(&state, &prepared).await.unwrap();
-    assert_eq!(cluster.mc_loader, GameLoader::Ornithe);
+    assert_eq!(cluster.mc_loader, GameLoader::LegacyFabric);
 }
 
 #[tokio::test]
