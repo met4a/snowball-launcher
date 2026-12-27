@@ -284,12 +284,30 @@ impl Limb {
 
         // From the top left of the picture, clockwise as seen from outside
         let faces = [
-            ([[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]], (u, v + d, d, h)),
-            ([[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]], (u + d, v + d, w, h)),
-            ([[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]], (u + d + w, v + d, d, h)),
-            ([[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]], (u + d + w + d, v + d, w, h)),
-            ([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], (u + d, v, w, d)),
-            ([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], (u + d + w, v, w, d)),
+            (
+                [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]],
+                (u, v + d, d, h),
+            ),
+            (
+                [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]],
+                (u + d, v + d, w, h),
+            ),
+            (
+                [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]],
+                (u + d + w, v + d, d, h),
+            ),
+            (
+                [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]],
+                (u + d + w + d, v + d, w, h),
+            ),
+            (
+                [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]],
+                (u + d, v, w, d),
+            ),
+            (
+                [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]],
+                (u + d + w, v, w, d),
+            ),
         ];
         let sources = faces.map(|(_, (x, y, w, h))| SkRect::from_xywh(x, y, w, h));
         let (sin, cos) = self.hang.2.sin_cos();
@@ -417,7 +435,11 @@ fn draw(canvas: &Canvas, camera: &Camera, textures: &Textures, slim: bool) {
 
     let mut faces: Vec<Face> = Vec::new();
     if textures.skin.is_some() {
-        faces.extend(limbs(slim, old).iter().flat_map(|limb| limb.faces(Sheet::Skin)));
+        faces.extend(
+            limbs(slim, old)
+                .iter()
+                .flat_map(|limb| limb.faces(Sheet::Skin)),
+        );
     }
     if textures.cape.is_some() {
         faces.extend(cape_faces());

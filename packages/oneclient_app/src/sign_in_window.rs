@@ -230,7 +230,12 @@ mod tests {
 
     #[test]
     fn pages_that_are_not_encrypted_never_open() {
-        for url in ["http://login.live.com/", "file:///C:/x.html", "ms-settings:", "javascript:1"] {
+        for url in [
+            "http://login.live.com/",
+            "file:///C:/x.html",
+            "ms-settings:",
+            "javascript:1",
+        ] {
             assert_eq!(step(url, REDIRECT), Step::Block, "{url}");
         }
     }

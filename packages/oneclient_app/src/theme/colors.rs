@@ -545,8 +545,16 @@ mod tests {
                 ("brand button hover", on_brand(), brand_hover()),
                 ("brand button pressed", on_brand(), brand_pressed()),
                 ("danger button", on_color(danger_fill()), danger_fill()),
-                ("danger button hover", on_color(danger_fill()), danger_hover()),
-                ("danger button pressed", on_color(danger_fill()), danger_pressed()),
+                (
+                    "danger button hover",
+                    on_color(danger_fill()),
+                    danger_hover(),
+                ),
+                (
+                    "danger button pressed",
+                    on_color(danger_fill()),
+                    danger_pressed(),
+                ),
             ];
             let pairs = on_panes
                 .into_iter()
@@ -555,7 +563,10 @@ mod tests {
             for (name, text, background) in pairs {
                 let ratio = contrast(rgb(text), rgb(background));
                 if ratio < MIN_TEXT_CONTRAST {
-                    weak.push(format!("{theme}: {name} on {} is {ratio:.2}", format_hex(background)));
+                    weak.push(format!(
+                        "{theme}: {name} on {} is {ratio:.2}",
+                        format_hex(background)
+                    ));
                 }
             }
         }

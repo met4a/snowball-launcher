@@ -5,12 +5,12 @@ use freya::router::{Outlet, use_route};
 
 use crate::Route;
 use crate::components::OnboardingNavbar;
-use crate::layout::app_shell::SetupBackground;
 use crate::hooks::{
     OnboardingSelectionState, has_migration_data, onboarding_bundles_items, use_launcher,
     use_migration, use_onboarding_bundles, use_provide_onboarding_selection, use_settings_snapshot,
 };
 use crate::i18n::t;
+use crate::layout::app_shell::SetupBackground;
 use crate::theme::{colors, text_size};
 use crate::view::onboarding::{
     default_selection, offers_extras, onboarding_step_index, onboarding_total,
@@ -100,11 +100,7 @@ impl Component for OnboardingShell {
                             .opacity(chrome)
                             .child(progress_bar(
                                 step_index,
-                                onboarding_total(
-                                    detected_migration,
-                                    choosing_location,
-                                    has_extras,
-                                ),
+                                onboarding_total(detected_migration, choosing_location, has_extras),
                             ))
                             .into_element()
                     }))

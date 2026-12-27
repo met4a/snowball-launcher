@@ -42,11 +42,9 @@ impl Component for ModScanDialog {
                 .child(Spinner::new(16.))
                 .child(text(t("oneclient.components.mod_scan.reading"), 13.5))
                 .into_element(),
-            Some(Err(err)) => text(
-                tf("oneclient.components.mod_scan.failed", &[err]),
-                13.5,
-            )
-            .into_element(),
+            Some(Err(err)) => {
+                text(tf("oneclient.components.mod_scan.failed", &[err]), 13.5).into_element()
+            }
             Some(Ok(report)) => results(report).into_element(),
         };
 
@@ -71,10 +69,7 @@ impl Component for ModScanDialog {
                             .border(border_all_color(1., colors::component_border()))
                             .child(
                                 label()
-                                    .text(tf(
-                                        "oneclient.components.mod_scan.title",
-                                        &[&self.name],
-                                    ))
+                                    .text(tf("oneclient.components.mod_scan.title", &[&self.name]))
                                     .font_size(text_size(18.))
                                     .font_weight(FontWeight::SEMI_BOLD)
                                     .color(colors::fg_strong()),
@@ -131,14 +126,18 @@ fn results(report: &ScanReport) -> impl IntoElement {
         .width(Size::fill())
         .spacing(12.)
         .child(text(summary(report), 13.5).color(colors::fg_primary()))
-        .maybe_child((!report.looked_up).then(|| {
-            text(t("oneclient.components.mod_scan.offline"), 12.5)
-        }))
+        .maybe_child(
+            (!report.looked_up).then(|| text(t("oneclient.components.mod_scan.offline"), 12.5)),
+        )
         .maybe_child((!listed.is_empty()).then(|| {
             ScrollArea::new()
                 .max_height(Size::px(LIST_HEIGHT_PX))
                 .spacing(14.)
-                .children(listed.into_iter().map(|scanned| row(scanned).into_element()))
+                .children(
+                    listed
+                        .into_iter()
+                        .map(|scanned| row(scanned).into_element()),
+                )
         }))
 }
 
@@ -197,11 +196,6 @@ fn row(scanned: &ScannedMod) -> impl IntoElement {
                         .child(text(finding.place.clone(), 11.5))
                         .into_element()
                 }))
-                .maybe_child(
-                    scanned
-                        .error
-                        .as_ref()
-                        .map(|err| text(err.clone(), 12.5)),
-                ),
+                .maybe_child(scanned.error.as_ref().map(|err| text(err.clone(), 12.5))),
         )
 }

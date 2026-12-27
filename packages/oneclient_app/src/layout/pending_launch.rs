@@ -4,9 +4,7 @@ use oneclient_core::LauncherState;
 
 use crate::Actions;
 use crate::components::IconType;
-use crate::hooks::{
-    use_dispatch, use_launcher, use_pending_launch, use_settings_snapshot,
-};
+use crate::hooks::{use_dispatch, use_launcher, use_pending_launch, use_settings_snapshot};
 use crate::i18n::{t, tf};
 use crate::launcher;
 use crate::layout::BackTrail;

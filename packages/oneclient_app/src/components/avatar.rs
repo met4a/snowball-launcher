@@ -33,7 +33,6 @@ impl Avatar {
         self.size = size;
         self
     }
-
 }
 
 impl LayoutExt for Avatar {

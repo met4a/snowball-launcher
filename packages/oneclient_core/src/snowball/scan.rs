@@ -88,7 +88,11 @@ const RULES: &[Rule] = &[
         title: "Runs other programs",
         detail: "The mod can start programs on your computer. Normal for a few tools, unusual for a client mod.",
         weight: 25,
-        needles: &["java/lang/Runtime", "getRuntime", "java/lang/ProcessBuilder"],
+        needles: &[
+            "java/lang/Runtime",
+            "getRuntime",
+            "java/lang/ProcessBuilder",
+        ],
     },
     Rule {
         title: "Uses the command line",
@@ -296,7 +300,9 @@ async fn mod_files(state: &LauncherState, cluster_id: ClusterId) -> LauncherResu
         .into_iter()
         .filter(|item| item.content_type == ContentType::Mod)
     {
-        if let Some(row) = artifact_dao::get_artifact_by_hash(&state.services.db, &item.hash).await? {
+        if let Some(row) =
+            artifact_dao::get_artifact_by_hash(&state.services.db, &item.hash).await?
+        {
             paths.push(PathBuf::from(row.path));
             names.insert(item.cluster_file_name.to_lowercase());
         }
@@ -430,8 +436,9 @@ fn find_in_entries(
     if !described && entries.iter().any(|(name, _)| name.ends_with(".class")) {
         findings.push(Finding {
             title: "Not a normal mod file".to_owned(),
-            detail: "The jar has code but no mod description, so no loader would load it on its own."
-                .to_owned(),
+            detail:
+                "The jar has code but no mod description, so no loader would load it on its own."
+                    .to_owned(),
             place: file_name.to_owned(),
             weight: 25,
         });
@@ -444,7 +451,10 @@ mod tests {
     use super::*;
 
     fn entry(name: &str, text: &str) -> (String, Vec<u8>) {
-        (name.to_owned(), [b"\xca\xfe\xba\xbe\xff", text.as_bytes()].concat())
+        (
+            name.to_owned(),
+            [b"\xca\xfe\xba\xbe\xff", text.as_bytes()].concat(),
+        )
     }
 
     fn verdict(findings: &[Finding]) -> Verdict {
@@ -487,7 +497,12 @@ mod tests {
 
     #[test]
     fn verdicts_sort_with_the_worst_first() {
-        let mut verdicts = [Verdict::Known, Verdict::Watch, Verdict::Dangerous, Verdict::Clean];
+        let mut verdicts = [
+            Verdict::Known,
+            Verdict::Watch,
+            Verdict::Dangerous,
+            Verdict::Clean,
+        ];
         verdicts.sort();
         assert_eq!(verdicts[0], Verdict::Dangerous);
         assert_eq!(verdicts[3], Verdict::Known);

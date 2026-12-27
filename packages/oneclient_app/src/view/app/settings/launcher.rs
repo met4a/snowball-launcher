@@ -14,8 +14,7 @@ use crate::components::{
 };
 use crate::hooks::{
     Actions, DiscardLeftoversKeys, mutation_error, mutation_is_running, try_leftovers,
-    use_discard_leftovers, use_dispatch, use_launcher, use_leftovers,
-    use_settings_snapshot,
+    use_discard_leftovers, use_dispatch, use_launcher, use_leftovers, use_settings_snapshot,
 };
 use crate::i18n::{t, tf};
 use crate::layout::{SearchItem, replace_route};
@@ -214,7 +213,11 @@ fn launch_behaviour_field(mut selected: State<LaunchBehaviour>) -> impl IntoElem
 fn close_behaviour_field(mut background: State<bool>) -> impl IntoElement {
     let exit = t("oneclient.settings.launcher.close_behaviour.exit");
     let to_background = t("oneclient.settings.launcher.close_behaviour.background");
-    let current = if *background.read() { to_background } else { exit };
+    let current = if *background.read() {
+        to_background
+    } else {
+        exit
+    };
 
     Dropdown::new(current, vec![exit.to_string(), to_background.to_string()])
         .width(Size::px(220.))

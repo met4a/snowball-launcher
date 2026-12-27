@@ -167,13 +167,9 @@ fn microsoft_dialog(
     guidance: Option<AuthErrorGuidance>,
 ) -> impl IntoElement {
     let close = handle.clone();
-    login_dialog(
-        handle.locked,
-        status,
-        error,
-        guidance,
-        move || close.cancel(),
-    )
+    login_dialog(handle.locked, status, error, guidance, move || {
+        close.cancel()
+    })
 }
 
 pub(crate) fn login_dialog(

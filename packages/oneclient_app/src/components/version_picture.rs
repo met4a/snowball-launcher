@@ -1,7 +1,5 @@
 use freya::elements::image::{AspectRatio, ImageCover, ImageHandle, image};
-use freya::engine::prelude::{
-    AlphaType, ColorType, ISize, ImageInfo, SkData, raster_from_data,
-};
+use freya::engine::prelude::{AlphaType, ColorType, ISize, ImageInfo, SkData, raster_from_data};
 use freya::prelude::*;
 
 use crate::hooks::{Picture, settled_or_loading, use_version_picture};

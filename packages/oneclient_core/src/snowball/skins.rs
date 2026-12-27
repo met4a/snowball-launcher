@@ -243,7 +243,9 @@ impl SkinLibrary {
         let mut damaged = false;
         let document = match polyio::read(self.dir.join(LIST_FILE)).await {
             Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
-                Ok(Value::Object(document)) if document.get("skins").is_some_and(Value::is_array) => {
+                Ok(Value::Object(document))
+                    if document.get("skins").is_some_and(Value::is_array) =>
+                {
                     document
                 }
                 _ => {
@@ -284,7 +286,9 @@ impl SkinLibrary {
     fn new_id(&self, taken: &HashSet<String>) -> String {
         loop {
             let bytes: [u8; 6] = rand::rng().random();
-            let id = bytes.iter().fold(String::new(), |id, b| id + &format!("{b:02x}"));
+            let id = bytes
+                .iter()
+                .fold(String::new(), |id, b| id + &format!("{b:02x}"));
             if !taken.contains(&id) && !self.picture_path(&id).exists() {
                 return id;
             }
@@ -490,7 +494,9 @@ pub fn library() -> SkinResult<&'static SkinLibrary> {
             .map(SkinLibrary::new)
             .map_err(|err| err.to_string())
     });
-    LIBRARY.as_ref().map_err(|err| SkinError::Folder(err.clone()))
+    LIBRARY
+        .as_ref()
+        .map_err(|err| SkinError::Folder(err.clone()))
 }
 
 /// Copies the skins kept by the previous Snowball launcher, once, when this folder is still new.
@@ -557,10 +563,14 @@ async fn remember(account: Uuid, profile: &MojangFullPlayerProfile) {
 }
 
 async fn token(state: &LauncherState, account: Uuid) -> SkinResult<String> {
-    let account = state.auth.account_for_launch(account).await.map_err(|err| {
-        tracing::warn!("could not renew the Minecraft login for a skin: {err}");
-        SkinError::Unreachable
-    })?;
+    let account = state
+        .auth
+        .account_for_launch(account)
+        .await
+        .map_err(|err| {
+            tracing::warn!("could not renew the Minecraft login for a skin: {err}");
+            SkinError::Unreachable
+        })?;
     if !account.is_microsoft() {
         return Err(SkinError::SignIn);
     }
@@ -691,17 +701,13 @@ pub async fn equip(state: &LauncherState, account: Uuid, id: &str) -> SkinResult
         .ok_or(SkinError::Gone)?;
     let png = library.picture(id).await?;
     let token = token(state, account).await?;
-    let profile = oneclient_mc::upload_skin(
-        &state.services.requester,
-        &token,
-        png,
-        skin.variant.clone(),
-    )
-    .await
-    .map_err(|err| {
-        profiles().remove(&account);
-        mojang(err)
-    })?;
+    let profile =
+        oneclient_mc::upload_skin(&state.services.requester, &token, png, skin.variant.clone())
+            .await
+            .map_err(|err| {
+                profiles().remove(&account);
+                mojang(err)
+            })?;
     remember(account, &profile).await;
     match worn_skin(&profile).and_then(|worn| texture_hash(&worn.url)) {
         Some(texture) => library.worn_as(id, &texture).await,
@@ -790,7 +796,11 @@ pub async fn add_from_link(state: &LauncherState, link: &str) -> SkinResult<Skin
         .path_segments()
         .and_then(|mut parts| parts.next_back())
         .unwrap_or_default();
-    let name = match last.len().checked_sub(4).and_then(|at| last.split_at_checked(at)) {
+    let name = match last
+        .len()
+        .checked_sub(4)
+        .and_then(|at| last.split_at_checked(at))
+    {
         Some((stem, ext)) if ext.eq_ignore_ascii_case(".png") => stem,
         _ => last,
     };
@@ -847,7 +857,10 @@ mod tests {
         assert_eq!(skin_height(&png(32, false)), Some(32));
         assert_eq!(skin_height(&png(128, false)), None);
         assert_eq!(skin_height(b"hello"), None);
-        assert_eq!(checked(&vec![0; MAX_SKIN_BYTES + 1]), Err(SkinError::TooBig));
+        assert_eq!(
+            checked(&vec![0; MAX_SKIN_BYTES + 1]),
+            Err(SkinError::TooBig)
+        );
     }
 
     #[test]
@@ -877,8 +890,14 @@ mod tests {
     #[tokio::test]
     async fn favourites_come_first_then_the_newest() {
         let library = library("order");
-        let first = library.add(&png(64, false), "First", "file", None, None).await.unwrap();
-        let second = library.add(&png(64, true), "Second", "file", None, None).await.unwrap();
+        let first = library
+            .add(&png(64, false), "First", "file", None, None)
+            .await
+            .unwrap();
+        let second = library
+            .add(&png(64, true), "Second", "file", None, None)
+            .await
+            .unwrap();
         let change = SkinChange {
             favourite: Some(true),
             name: Some("Best".into()),
@@ -901,12 +920,18 @@ mod tests {
     #[tokio::test]
     async fn what_the_game_wrote_stays() {
         let library = library("shared");
-        let skin = library.add(&png(64, false), "One", "file", None, None).await.unwrap();
+        let skin = library
+            .add(&png(64, false), "One", "file", None, None)
+            .await
+            .unwrap();
         let path = library.dir().join(LIST_FILE);
         let mut document: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         document["fromTheGame"] = json!(7);
         document["skins"][0]["wheelSlot"] = json!(3);
-        document["skins"].as_array_mut().unwrap().push(json!({"id": "broken"}));
+        document["skins"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"id": "broken"}));
         std::fs::write(&path, document.to_string()).unwrap();
 
         library.worn_as(&skin.id, "ab12").await.unwrap();
@@ -939,7 +964,10 @@ mod tests {
     #[tokio::test]
     async fn old_skins_are_copied_once() {
         let old = library("old");
-        let kept = old.add(&png(64, false), "Kept", "file", None, None).await.unwrap();
+        let kept = old
+            .add(&png(64, false), "Kept", "file", None, None)
+            .await
+            .unwrap();
         let new = library("new");
         copy_library(old.dir(), &new).await.unwrap();
         assert_eq!(new.list().await.unwrap(), std::slice::from_ref(&kept));
@@ -957,7 +985,10 @@ mod tests {
         let library = library("damaged");
         std::fs::create_dir_all(library.dir()).unwrap();
         std::fs::write(library.dir().join(LIST_FILE), "{oops").unwrap();
-        library.add(&png(64, false), "One", "file", None, None).await.unwrap();
+        library
+            .add(&png(64, false), "One", "file", None, None)
+            .await
+            .unwrap();
         assert_eq!(
             std::fs::read_to_string(library.dir().join("skins.json.damaged")).unwrap(),
             "{oops"

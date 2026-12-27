@@ -102,12 +102,10 @@ pub(super) fn summary_view(
                 .child(summary_section(
                     t("oneclient.onboarding.summary.general.title"),
                     None,
-                    vec![
-                        summary_line(
-                            t("oneclient.onboarding.summary.general.account"),
-                            &account_name,
-                        ),
-                    ],
+                    vec![summary_line(
+                        t("oneclient.onboarding.summary.general.account"),
+                        &account_name,
+                    )],
                 ))
                 .child(migration_section)
                 .child(summary_section(

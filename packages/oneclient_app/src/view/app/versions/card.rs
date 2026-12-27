@@ -56,7 +56,11 @@ impl Component for Card {
             .width(Size::fill())
             .height(Size::fill())
             // Above its neighbours and their words, so its glow falls on them and not under them
-            .layer(Layer::Relative(if lift > 0.02 { 2 * WORDS_LAYER } else { 1 }))
+            .layer(Layer::Relative(if lift > 0.02 {
+                2 * WORDS_LAYER
+            } else {
+                1
+            }))
             .corner_radius(rounded(RADIUS_PX))
             .scale((1. + LIFT * lift) * (1. - GIVE * press))
             .shadow(Shadow::from((

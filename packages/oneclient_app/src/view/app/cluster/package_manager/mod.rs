@@ -491,10 +491,7 @@ fn list_header(cluster: &Cluster) -> String {
         .mc_loader_version
         .as_deref()
         .map_or_else(String::new, |version| format!(" {version}"));
-    format!(
-        "Minecraft {}, {loader}{loader_version}",
-        cluster.mc_version
-    )
+    format!("Minecraft {}, {loader}{loader_version}", cluster.mc_version)
 }
 
 fn package_list_text(
@@ -1208,7 +1205,10 @@ mod tests {
             ),
             ((name(&declined), "held".to_string()), "removed".to_string()),
             ((name(&taken), "masked".to_string()), "enabled".to_string()),
-            (("Old".to_string(), "masked".to_string()), "removed".to_string()),
+            (
+                ("Old".to_string(), "masked".to_string()),
+                "removed".to_string(),
+            ),
         ]);
         let rows = bundle_packages(
             vec![

@@ -75,11 +75,7 @@ impl Component for EditInstanceModal {
 
         let description = state.description.read().trim().to_string();
         let subtitle = if description.is_empty() {
-            format!(
-                "{}, {}",
-                kind_label(self.facts.kind),
-                self.facts.mc_version
-            )
+            format!("{}, {}", kind_label(self.facts.kind), self.facts.mc_version)
         } else {
             description
         };

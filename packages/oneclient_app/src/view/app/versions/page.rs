@@ -6,8 +6,9 @@ use oneclient_core::clusters::Cluster;
 
 use super::card::Card;
 use super::dock::{self, Dock};
-use crate::components::{Button, Icon, IconType, ScrollArea, TabBar, TabItem, TextInput,
-    sidebar_width};
+use crate::components::{
+    Button, Icon, IconType, ScrollArea, TabBar, TabItem, TextInput, sidebar_width,
+};
 use crate::hooks::{
     game_versions, query_error, settled_or_loading, use_active_cluster_id, use_clusters,
     use_game_versions,
@@ -139,29 +140,22 @@ impl Component for Versions {
                 |_| blank_card(),
             )
         } else {
-            grid.lazy_grid(
-                shown.len(),
-                card_width * SHAPE,
-                GAP_PX,
-                1.,
-                columns,
-                {
-                    let shown = shown.clone();
-                    move |index| {
-                        let entry = &shown[index];
-                        Card {
-                            version: entry.version.clone(),
-                            name: entry.name,
-                            art: art_of(&entry.version),
-                            width: card_width,
-                            ready: entry.ready,
-                            selected: selected.as_deref() == Some(entry.version.as_str()),
-                            picked,
-                        }
-                        .into_element()
+            grid.lazy_grid(shown.len(), card_width * SHAPE, GAP_PX, 1., columns, {
+                let shown = shown.clone();
+                move |index| {
+                    let entry = &shown[index];
+                    Card {
+                        version: entry.version.clone(),
+                        name: entry.name,
+                        art: art_of(&entry.version),
+                        width: card_width,
+                        ready: entry.ready,
+                        selected: selected.as_deref() == Some(entry.version.as_str()),
+                        picked,
                     }
-                },
-            )
+                    .into_element()
+                }
+            })
         };
 
         let slide = use_tab_slide(usize::from(only_ready()));
@@ -352,9 +346,7 @@ fn search(query: State<String>) -> Element {
         .into_element()
 }
 
-fn offline_note(
-    on_press: impl Into<EventHandler<Event<PressEventData>>>,
-) -> impl IntoElement {
+fn offline_note(on_press: impl Into<EventHandler<Event<PressEventData>>>) -> impl IntoElement {
     rect()
         .horizontal()
         .width(Size::fill())

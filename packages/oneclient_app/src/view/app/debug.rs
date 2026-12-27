@@ -891,13 +891,7 @@ impl Component for AuthGuidancePreview {
                     (Some(s.message.clone()), s.guidance.clone())
                 }
             };
-            login_dialog(
-                false,
-                None,
-                error,
-                guidance,
-                move || open.set(false),
-            )
+            login_dialog(false, None, error, guidance, move || open.set(false))
         });
 
         rect()

@@ -81,10 +81,7 @@ impl Component for HeroCard {
             ),
             (
                 t("oneclient.app.home.facts.memory"),
-                tf(
-                    "oneclient.app.home.facts.gigabytes",
-                    &[&gigabytes(memory)],
-                ),
+                tf("oneclient.app.home.facts.gigabytes", &[&gigabytes(memory)]),
             ),
             (
                 t("oneclient.app.home.facts.last_played"),

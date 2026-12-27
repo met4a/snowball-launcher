@@ -46,7 +46,10 @@ pub async fn available_loader_update(
     state: &Arc<LauncherState>,
     cluster: &Cluster,
 ) -> LauncherResult<Option<String>> {
-    if !matches!(cluster.mc_loader, GameLoader::Fabric | GameLoader::LegacyFabric) {
+    if !matches!(
+        cluster.mc_loader,
+        GameLoader::Fabric | GameLoader::LegacyFabric
+    ) {
         return Ok(None);
     }
 
@@ -107,7 +110,10 @@ pub async fn set_loader_version(
         && state.clusters.get(cluster_id).await?.mc_loader_version == cluster.mc_loader_version;
     if skipped && no_newer {
         set_loader_update_policy(state, cluster_id, PackageUpdateMode::Automatic).await?;
-        if matches!(cluster.mc_loader, GameLoader::Fabric | GameLoader::LegacyFabric) {
+        if matches!(
+            cluster.mc_loader,
+            GameLoader::Fabric | GameLoader::LegacyFabric
+        ) {
             flag_dao::clear(db, cluster_id, ClusterFlag::LoaderPick).await?;
         }
     }

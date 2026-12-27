@@ -15,13 +15,13 @@ use crate::view::{
         browser::{Browser, BrowserPackage},
         cluster::{
             ClusterDataPacks, ClusterLitematica, ClusterLogs, ClusterMods, ClusterOverview,
-            ClusterScreenshots,
-            ClusterSettings, ClusterShaders, ClusterTextures, ClusterWorlds, ProcessLogs,
+            ClusterScreenshots, ClusterSettings, ClusterShaders, ClusterTextures, ClusterWorlds,
+            ProcessLogs,
         },
         settings::{
             SettingsAccounts, SettingsApis, SettingsAppearance, SettingsChangelog,
-            SettingsDeveloper, SettingsJava, SettingsLauncher, SettingsMinecraft,
-            SettingsStorage, SettingsThemeEditor,
+            SettingsDeveloper, SettingsJava, SettingsLauncher, SettingsMinecraft, SettingsStorage,
+            SettingsThemeEditor,
         },
     },
     onboarding::{
@@ -153,9 +153,7 @@ impl Route {
             Route::OnboardingMigration { .. } => t("oneclient.routes.onboarding_migration"),
             Route::OnboardingAccount { .. } => t("oneclient.routes.onboarding_account"),
             Route::OnboardingPreferences { .. } => t("oneclient.routes.onboarding_preferences"),
-            Route::OnboardingBundlePicker { .. } => {
-                t("oneclient.routes.onboarding_bundle_picker")
-            }
+            Route::OnboardingBundlePicker { .. } => t("oneclient.routes.onboarding_bundle_picker"),
             Route::OnboardingBundles { .. } => t("oneclient.routes.onboarding_bundles"),
             Route::OnboardingSummary { .. } => t("oneclient.routes.onboarding_summary"),
             Route::Home { .. } => t("oneclient.routes.home"),
@@ -207,4 +205,3 @@ pub fn push_from_global_task(router: &freya::router::RouterContext, route: &Rout
         let _ = router.push(freya::router::NavigationTarget::<String>::Internal(target));
     }
 }
-

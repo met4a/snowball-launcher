@@ -2127,7 +2127,10 @@ async fn skip_shadowed_bundle_mods(
     let shadowed = shadowed_bundle_hashes(
         services,
         cluster.id,
-        matches!(cluster.mc_loader, GameLoader::Fabric | GameLoader::LegacyFabric),
+        matches!(
+            cluster.mc_loader,
+            GameLoader::Fabric | GameLoader::LegacyFabric
+        ),
         &mods,
     )
     .await

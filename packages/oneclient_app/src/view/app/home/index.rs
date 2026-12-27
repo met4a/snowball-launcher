@@ -183,14 +183,14 @@ impl Component for Home {
                                 .into_element()
                             })),
                     )
-                    .append_children(
-                        announcement.map(|text| announcement_bar(text).into_element()),
-                    )
+                    .append_children(announcement.map(|text| announcement_bar(text).into_element()))
                     .child(body),
             )
-            .maybe_child(creating().then(|| {
-                CreateInstanceModal::new(move |()| creating.set(false)).into_element()
-            }))
+            .maybe_child(
+                creating().then(|| {
+                    CreateInstanceModal::new(move |()| creating.set(false)).into_element()
+                }),
+            )
     }
 }
 
@@ -200,7 +200,10 @@ fn instance_picker(
     mut on_pick: impl FnMut(i64) + 'static,
 ) -> impl IntoElement {
     let ids: Vec<i64> = clusters.iter().map(|cluster| cluster.id).collect();
-    let names: Vec<String> = clusters.iter().map(|cluster| cluster.name.clone()).collect();
+    let names: Vec<String> = clusters
+        .iter()
+        .map(|cluster| cluster.name.clone())
+        .collect();
     let picker = Dropdown::new(
         active
             .map(|cluster| cluster.name.clone())

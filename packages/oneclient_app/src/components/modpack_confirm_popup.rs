@@ -12,9 +12,7 @@ use crate::components::{
 };
 use crate::hooks::{use_cached_image, use_dispatch, use_notifications_snapshot};
 use crate::i18n::{t, tf};
-use crate::notifications::{
-    ExistingPackView, FlaggedChoice, ModpackConfirm, ModpackImportView,
-};
+use crate::notifications::{ExistingPackView, FlaggedChoice, ModpackConfirm, ModpackImportView};
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::border_all_color;
 use crate::utils::{count_label, format_size};

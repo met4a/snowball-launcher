@@ -403,7 +403,10 @@ async fn jar_mods_are_reported_and_unsupported_loaders_refused() {
         .iter()
         .find(|instance| instance.name == "Legacy")
         .unwrap();
-    assert_eq!(legacy.unsupported_loader.as_deref(), Some("Legacy Fabric on Quilt"));
+    assert_eq!(
+        legacy.unsupported_loader.as_deref(),
+        Some("Legacy Fabric on Quilt")
+    );
     let before = state.clusters.list().await.unwrap().len();
     let refused = import_external_instance(&state, legacy, &ImportChoices::default(), None)
         .await

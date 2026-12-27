@@ -609,7 +609,10 @@ mod tests {
     #[test]
     fn a_refused_message_shows_as_a_note() {
         let mut chat = ChatSnapshot::default();
-        apply(&mut chat, r#"{"type":"error","message":"Slow down a moment."}"#);
+        apply(
+            &mut chat,
+            r#"{"type":"error","message":"Slow down a moment."}"#,
+        );
         assert!(chat.messages[0].system);
     }
 

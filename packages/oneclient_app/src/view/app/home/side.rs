@@ -108,10 +108,19 @@ fn players(stats: Option<oneclient_core::snowball::PlayerStats>) -> impl IntoEle
             .unwrap_or_else(|| "-".to_string())
     };
     card(t("oneclient.app.home.players.title"))
-        .child(row(t("oneclient.app.home.players.now"), count(|s| s.online)))
-        .child(row(t("oneclient.app.home.players.today"), count(|s| s.today)))
+        .child(row(
+            t("oneclient.app.home.players.now"),
+            count(|s| s.online),
+        ))
+        .child(row(
+            t("oneclient.app.home.players.today"),
+            count(|s| s.today),
+        ))
         .child(row(t("oneclient.app.home.players.week"), count(|s| s.week)))
-        .child(row(t("oneclient.app.home.players.total"), count(|s| s.total)))
+        .child(row(
+            t("oneclient.app.home.players.total"),
+            count(|s| s.total),
+        ))
 }
 
 fn versions(cluster: Option<&Cluster>) -> impl IntoElement {
@@ -121,9 +130,10 @@ fn versions(cluster: Option<&Cluster>) -> impl IntoElement {
             t("oneclient.app.home.versions.launcher"),
             env!("CARGO_PKG_VERSION").to_string(),
         ))
-        .maybe_child(loader.map(|loader| {
-            row(t("oneclient.app.home.versions.loader"), loader).into_element()
-        }))
+        .maybe_child(
+            loader
+                .map(|loader| row(t("oneclient.app.home.versions.loader"), loader).into_element()),
+        )
         .child(
             action(
                 t("oneclient.app.home.versions.whats_new"),
@@ -147,8 +157,11 @@ impl Component for QuickActions {
         let Some(cluster) = &self.cluster else {
             return card(t("oneclient.app.home.actions.title"))
                 .child(
-                    action(t("oneclient.app.home.actions.instances"), IconType::LayoutGrid01)
-                        .on_press(|_| go(Route::Clusters {})),
+                    action(
+                        t("oneclient.app.home.actions.instances"),
+                        IconType::LayoutGrid01,
+                    )
+                    .on_press(|_| go(Route::Clusters {})),
                 )
                 .into_element();
         };
@@ -159,11 +172,12 @@ impl Component for QuickActions {
         card(t("oneclient.app.home.actions.title"))
             .spacing(2.)
             .maybe_child(folder.map(|folder| {
-                action(t("oneclient.app.home.actions.folder"), IconType::Folder)
-                    .on_press(move |_| {
+                action(t("oneclient.app.home.actions.folder"), IconType::Folder).on_press(
+                    move |_| {
                         std::fs::create_dir_all(&folder).ok();
                         crate::platform::open_path(&folder.to_string_lossy());
-                    })
+                    },
+                )
             }))
             .maybe_child(modded.then(|| {
                 action(t("oneclient.app.home.actions.mods"), IconType::Cube01)
@@ -174,8 +188,11 @@ impl Component for QuickActions {
                     .on_press(move |_| scanning.set(true))
             }))
             .child(
-                action(t("oneclient.app.home.actions.updates"), IconType::RefreshCw01)
-                    .on_press(move |_| dispatch.check_cluster_updates(id)),
+                action(
+                    t("oneclient.app.home.actions.updates"),
+                    IconType::RefreshCw01,
+                )
+                .on_press(move |_| dispatch.check_cluster_updates(id)),
             )
             .into_element()
     }

@@ -11,9 +11,7 @@ use oneclient_events::Level;
 
 use crate::{
     components::{Button, ButtonSize, Icon, IconType, TooltipPlacement, progress_track},
-    hooks::{
-        use_dispatch, use_link_confirm, use_notifications_snapshot,
-    },
+    hooks::{use_dispatch, use_link_confirm, use_notifications_snapshot},
     i18n::t,
     motion::use_animations_enabled,
     notifications::{InboxEntry, NotificationActionKind},

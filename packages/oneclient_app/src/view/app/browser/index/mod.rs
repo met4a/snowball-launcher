@@ -22,10 +22,11 @@ use crate::components::{
 use crate::hooks::{
     BROWSE_PAGE_SIZE, BrowserUiState, bundle_overrides_map, bundles_with_status_items,
     category_list, cluster_content_items, content_type_for_slug, pick_version_metadata,
-    query_error, search_items, search_pending, search_total, settled_or_loading, use_browser_compat,
-    use_browser_state_store, use_browser_type, use_bundle_overrides, use_bundles_with_status,
-    use_cluster_content, use_clusters, use_debounced, use_package_categories, use_package_search,
-    use_settings_snapshot, use_versions, use_view_state, versions_metadata,
+    query_error, search_items, search_pending, search_total, settled_or_loading,
+    use_browser_compat, use_browser_state_store, use_browser_type, use_bundle_overrides,
+    use_bundles_with_status, use_cluster_content, use_clusters, use_debounced,
+    use_package_categories, use_package_search, use_settings_snapshot, use_versions,
+    use_view_state, versions_metadata,
 };
 use crate::hooks::{SearchOverride, use_cluster};
 use crate::i18n::{t, tf};

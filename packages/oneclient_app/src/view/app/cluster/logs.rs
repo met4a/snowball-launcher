@@ -329,7 +329,11 @@ pub struct ThreadDumpButton {
 
 impl ThreadDumpButton {
     pub fn button(cluster_id: i64, on_dump: EventHandler<(PathBuf, bool)>) -> Element {
-        ThreadDumpButton { cluster_id, on_dump }.into_element()
+        ThreadDumpButton {
+            cluster_id,
+            on_dump,
+        }
+        .into_element()
     }
 }
 

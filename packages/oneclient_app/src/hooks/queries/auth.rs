@@ -154,10 +154,7 @@ impl MutationCapability for BeginMicrosoftLoginMutation {
     type Keys = ();
 
     async fn run(&self, _keys: &Self::Keys) -> Result<Self::Ok, Self::Err> {
-        Ok(crate::launcher::state()?
-            .auth
-            .begin_microsoft_login()
-            .await)
+        Ok(crate::launcher::state()?.auth.begin_microsoft_login().await)
     }
 }
 

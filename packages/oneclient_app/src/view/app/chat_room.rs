@@ -31,7 +31,9 @@ impl Component for Chat {
         let online = room.status == ChatStatus::Online;
 
         let status = match &room.status {
-            ChatStatus::Online if room.online == 1 => t("oneclient.app.chat.online.one").to_string(),
+            ChatStatus::Online if room.online == 1 => {
+                t("oneclient.app.chat.online.one").to_string()
+            }
             ChatStatus::Online => tf("oneclient.app.chat.online.other", &[&room.online]),
             ChatStatus::Connecting => t("oneclient.app.chat.connecting").to_string(),
             ChatStatus::Offline | ChatStatus::Failed(_) => {

@@ -93,11 +93,16 @@ impl Page {
 
     /// Every row, from the top down
     fn all() -> impl Iterator<Item = Page> {
-        Self::PLAY.into_iter().chain(Self::YOU).chain(Self::LAUNCHER)
+        Self::PLAY
+            .into_iter()
+            .chain(Self::YOU)
+            .chain(Self::LAUNCHER)
     }
 
     fn row(self) -> usize {
-        Self::all().position(|page| page == self).unwrap_or_default()
+        Self::all()
+            .position(|page| page == self)
+            .unwrap_or_default()
     }
 
     /// The page a route belongs to. An instance's Mods tab counts as Mods only for the instance
@@ -273,7 +278,13 @@ impl Component for Sidebar {
                     .corner_radius(rounded(PANE_RADIUS_PX))
                     .background(colors::glass())
                     .border(border_all_color(1., colors::glass_rim()))
-                    .shadow(Shadow::from((0., 10., 34., 0., Color::from_argb(70, 0, 0, 0))))
+                    .shadow(Shadow::from((
+                        0.,
+                        10.,
+                        34.,
+                        0.,
+                        Color::from_argb(70, 0, 0, 0),
+                    )))
                     .overflow(Overflow::Clip)
                     .padding(Gaps::new_all(PADDING_PX))
                     .spacing(if short { 8. } else { 14. })
@@ -461,17 +472,15 @@ impl Component for Bell {
         let dispatch = use_dispatch();
         let unread = use_notifications_snapshot().unread_count();
 
-        rect()
-            .width(Size::auto())
-            .child(
-                super::navbar_button(Some(colors::fg_secondary()))
-                    .width(Size::px(30.))
-                    .height(Size::px(28.))
-                    .overflow(Overflow::None)
-                    .tooltip(t("oneclient.components.navbar.notifications"))
-                    .on_press(move |_| dispatch.toggle_notification_center())
-                    .child(bell_icon(unread > 0)),
-            )
+        rect().width(Size::auto()).child(
+            super::navbar_button(Some(colors::fg_secondary()))
+                .width(Size::px(30.))
+                .height(Size::px(28.))
+                .overflow(Overflow::None)
+                .tooltip(t("oneclient.components.navbar.notifications"))
+                .on_press(move |_| dispatch.toggle_notification_center())
+                .child(bell_icon(unread > 0)),
+        )
     }
 }
 
@@ -551,7 +560,12 @@ impl Component for AccountRow {
                     let _ = RouterContext::get().push(Route::SettingsAccounts {});
                 }
             })
-            .child(Avatar::new(uuid).size(28.).width(Size::px(28.)).height(Size::px(28.)))
+            .child(
+                Avatar::new(uuid)
+                    .size(28.)
+                    .width(Size::px(28.))
+                    .height(Size::px(28.)),
+            )
             .maybe(!rail, |el| {
                 el.child(
                     label()

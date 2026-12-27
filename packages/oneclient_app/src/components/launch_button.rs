@@ -64,10 +64,7 @@ impl Component for LaunchButton {
         let (text, can_launch) = launch_button_state(&game, id, syncing, folder_taken);
 
         let mut hovering = use_state(|| false);
-        let glow = use_spring(
-            if hovering() && can_launch { 1. } else { 0. },
-            Spring::LIFT,
-        );
+        let glow = use_spring(if hovering() && can_launch { 1. } else { 0. }, Spring::LIFT);
         // A ring leaves the button when it is pressed
         let ring = use_animation(|_| {
             AnimNum::new(0., 1.)
@@ -245,9 +242,10 @@ type Stops = Vec<(Color, f32)>;
 /// Painted as gradients rather than as boxes that grow and move, so a launch only repaints the
 /// button and never lays anything out again
 fn across(stops: Stops) -> LinearGradient {
-    stops
-        .into_iter()
-        .fold(LinearGradient::new().angle(LEFT_TO_RIGHT), LinearGradient::stop)
+    stops.into_iter().fold(
+        LinearGradient::new().angle(LEFT_TO_RIGHT),
+        LinearGradient::stop,
+    )
 }
 
 /// A colour over the first `share` of the width
@@ -298,7 +296,11 @@ mod tests {
         for at in [-0.35, -0.1, 0.5, 1.1, 1.35] {
             let stops = sheen(at, Color::WHITE, 0.2);
             assert!(stops.is_sorted_by_key(|(_, offset)| *offset), "{stops:?}");
-            assert!(stops.iter().all(|(_, offset)| (0. ..=100.).contains(offset)));
+            assert!(
+                stops
+                    .iter()
+                    .all(|(_, offset)| (0. ..=100.).contains(offset))
+            );
         }
         assert_eq!(alphas(&sheen(-0.35, Color::WHITE, 0.2)), [0; 5]);
     }

@@ -155,8 +155,7 @@ impl Component for ExportInstanceModal {
         });
 
         let close = self.on_close.clone();
-        let fill =
-            !embeds_open && matches!(*step.read(), SaveStep::Format) && *picks.open.read();
+        let fill = !embeds_open && matches!(*step.read(), SaveStep::Format) && *picks.open.read();
         let (body, footer) = if embeds_open {
             embeds_view(cluster_id, picks)
         } else {

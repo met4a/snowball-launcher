@@ -205,7 +205,8 @@ async fn a_cached_jar_that_changed_on_disk_stays_out_of_the_modrinth_index() {
     let source = state.clusters.create(&global, options).await.unwrap();
 
     let claimed = polyio::sha1_bytes(&jar("original"));
-    common::link_modrinth_cached_jar(&state, source.id, "ChangedVer", &jar("changed"), &claimed).await;
+    common::link_modrinth_cached_jar(&state, source.id, "ChangedVer", &jar("changed"), &claimed)
+        .await;
 
     let scratch = polyio::testing::ScratchDir::new("cluster-share-changed");
     let dest = scratch.path().join("Changed.mrpack");
@@ -855,8 +856,8 @@ async fn legacy_fabric_exports_name_fabric_for_other_launchers() {
 
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
     let global = state.settings.read().global_game_settings.clone();
-    let mut options =
-        CreateClusterOptions::new("Legacy", "1.8.9", GameLoader::LegacyFabric).kind(ClusterKind::Modded);
+    let mut options = CreateClusterOptions::new("Legacy", "1.8.9", GameLoader::LegacyFabric)
+        .kind(ClusterKind::Modded);
     options.mc_loader_version = Some("0.16.5".into());
     let source = state.clusters.create(&global, options).await.unwrap();
 

@@ -45,7 +45,6 @@ impl SingleWindow {
     pub fn forget(&self) {
         *self.state() = WindowState::Closed;
     }
-
 }
 
 pub struct OpeningGuard(&'static SingleWindow);

@@ -58,7 +58,6 @@ impl ColorPicker {
             on_change: on_change.into(),
         }
     }
-
 }
 
 impl Component for ColorPicker {

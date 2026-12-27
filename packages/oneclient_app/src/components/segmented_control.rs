@@ -209,11 +209,10 @@ impl<T: Copy + PartialEq + 'static> Component for SegmentButton<T> {
                 el.border(border_all_color(1., colors::brand()))
             })
             .maybe(!disabled, |el| {
-                el.cursor(CursorIcon::Pointer)
-                    .on_press(move |_| {
-                        crate::sound::play(crate::sound::Sound::Click);
-                        *selected.write() = value;
-                    })
+                el.cursor(CursorIcon::Pointer).on_press(move |_| {
+                    crate::sound::play(crate::sound::Sound::Click);
+                    *selected.write() = value;
+                })
             })
             .maybe_child(self.icon.map(|icon| {
                 let mut ic = Icon::new(icon);

@@ -4,12 +4,9 @@ use std::sync::{Arc, RwLock};
 use regex::Regex;
 use serde::Deserialize;
 
-
 const BUNDLED: &str = include_str!("../../assets/crashes.json");
 
-
 const MIN_CAUSE_LEN: usize = 4;
-
 
 const MODULE_LIST_MARKERS: [&str; 2] = ["Dynamic libraries:", "Loaded modules:"];
 const MIN_ADDRESS_DIGITS: usize = 6;

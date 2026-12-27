@@ -228,12 +228,10 @@ impl Component for SettingsShell {
             .padding(Gaps::new(6., PAGE_PADDING_PX, 0., PAGE_PADDING_PX))
             .spacing(24.)
             // Java has its own place in the main sidebar
-            .maybe_child(
-                (active != SettingsTab::Java).then_some(SettingsList {
-                    active,
-                    changelog_unread,
-                }),
-            )
+            .maybe_child((active != SettingsTab::Java).then_some(SettingsList {
+                active,
+                changelog_unread,
+            }))
             .child(
                 rect()
                     .vertical()
@@ -511,7 +509,8 @@ fn settings_list(
                                     SidebarItem {
                                         tab: *tab,
                                         active: *tab == active,
-                                        has_dot: matches!(tab, SettingsTab::Changelog) && changelog_unread,
+                                        has_dot: matches!(tab, SettingsTab::Changelog)
+                                            && changelog_unread,
                                         places,
                                     }
                                     .into_element()
@@ -697,25 +696,25 @@ impl Component for SidebarItem {
         } else {
             colors::fg_secondary()
         }))
-            .child(
-                rect()
-                    .horizontal()
-                    .width(Size::flex(1.0))
-                    .cross_align(Alignment::Center)
-                    .spacing(6.)
-                    .child(
-                        label()
-                            .text(tab.label())
-                            .font_size(text_size(13.5))
-                            .font_weight(FontWeight::MEDIUM)
-                            .color(if active {
-                                colors::fg_strong()
-                            } else {
-                                colors::fg_primary()
-                            }),
-                    )
-                    .maybe_child(has_dot.then(notification_dot)),
-            )
+        .child(
+            rect()
+                .horizontal()
+                .width(Size::flex(1.0))
+                .cross_align(Alignment::Center)
+                .spacing(6.)
+                .child(
+                    label()
+                        .text(tab.label())
+                        .font_size(text_size(13.5))
+                        .font_weight(FontWeight::MEDIUM)
+                        .color(if active {
+                            colors::fg_strong()
+                        } else {
+                            colors::fg_primary()
+                        }),
+                )
+                .maybe_child(has_dot.then(notification_dot)),
+        )
     }
 }
 

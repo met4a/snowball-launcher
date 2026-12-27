@@ -114,7 +114,8 @@ impl Component for Gliding {
 
         // Each end is on a quick spring and a slow one. Taking the outermost of the two makes the
         // mark reach for where it is going and then pull the rest of itself along
-        let starts = [Spring::REACH, Spring::FOLLOW].map(|spring| use_spring(start / UNIT_PX, spring));
+        let starts =
+            [Spring::REACH, Spring::FOLLOW].map(|spring| use_spring(start / UNIT_PX, spring));
         let ends = [Spring::REACH, Spring::FOLLOW].map(|spring| use_spring(end / UNIT_PX, spring));
         let start = starts[0].min(starts[1]) * UNIT_PX;
         let end = ends[0].max(ends[1]) * UNIT_PX;

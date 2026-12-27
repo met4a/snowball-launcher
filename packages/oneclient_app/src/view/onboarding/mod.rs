@@ -13,8 +13,8 @@ pub(crate) mod test_support;
 mod welcome;
 
 pub(crate) use selection::{
-    UNCREATED_CLUSTER, bundle_plan, bundle_taken, default_selection,
-    is_default_bundle, is_default_file, pkg_key, set_archive_selected,
+    UNCREATED_CLUSTER, bundle_plan, bundle_taken, default_selection, is_default_bundle,
+    is_default_file, pkg_key, set_archive_selected,
 };
 
 pub use account::OnboardingAccount;
@@ -438,18 +438,15 @@ mod tests {
             routes.push(Route::OnboardingBundles {});
         }
 
-        routes.extend([
-            Route::OnboardingPreferences {},
-            Route::OnboardingSummary {},
-        ]);
+        routes.extend([Route::OnboardingPreferences {}, Route::OnboardingSummary {}]);
 
         routes
     }
 
     #[test]
     fn every_run_numbers_its_steps_one_after_another() {
-        for (has_migration, picks_location, has_extras) in (0..8)
-            .map(|run| (run & 1 != 0, run & 2 != 0, run & 4 != 0))
+        for (has_migration, picks_location, has_extras) in
+            (0..8).map(|run| (run & 1 != 0, run & 2 != 0, run & 4 != 0))
         {
             let run = format!(
                 "(migration: {has_migration}, folder: {picks_location}, extras: {has_extras})"

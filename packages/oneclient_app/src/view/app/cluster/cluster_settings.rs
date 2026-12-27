@@ -12,16 +12,15 @@ use oneclient_java::JavaRuntime;
 
 use crate::account_prompt::{load_account_prompt_skipped, save_account_prompt_skipped};
 use crate::components::{
-    Button, ContextMenu, Dropdown, Icon, IconType, OverlayPopup, ScrollArea,
-    SwitchSide, TextInput, kebab_button, memory_field, pill_switch, toggle,
-    toggle_controlled, validate_number,
+    Button, ContextMenu, Dropdown, Icon, IconType, OverlayPopup, ScrollArea, SwitchSide, TextInput,
+    kebab_button, memory_field, pill_switch, toggle, toggle_controlled, validate_number,
 };
 use crate::hooks::{
-    ClusterAction, available_bundles, java_runtimes, loader_versions, mutation_is_running, query_error, settled_or_loading,
-    try_game_profile, use_available_bundles, use_cluster_mutation, use_clusters,
-    use_dispatch, use_game_profile, use_game_snapshot, use_graphics_backend, use_has_game_options,
-    use_installs_snapshot, use_is_migration_source, use_java_runtimes, use_launcher,
-    use_loader_versions, use_migratable_routes, use_release_migration_checking,
+    ClusterAction, available_bundles, java_runtimes, loader_versions, mutation_is_running,
+    query_error, settled_or_loading, try_game_profile, use_available_bundles, use_cluster_mutation,
+    use_clusters, use_dispatch, use_game_profile, use_game_snapshot, use_graphics_backend,
+    use_has_game_options, use_installs_snapshot, use_is_migration_source, use_java_runtimes,
+    use_launcher, use_loader_versions, use_migratable_routes, use_release_migration_checking,
     use_settings_snapshot, use_shared_groups,
 };
 use crate::i18n::{t, tf};
@@ -2083,4 +2082,3 @@ impl Component for GameOptionField {
             .into_element()
     }
 }
-

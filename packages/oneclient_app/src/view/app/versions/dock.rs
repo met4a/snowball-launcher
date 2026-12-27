@@ -58,7 +58,13 @@ impl Component for Dock {
             // Solid, since cards slide under it
             .background(colors::page_elevated())
             .border(border_all_color(1., colors::glass_rim()))
-            .shadow(Shadow::from((0., 10., 34., 0., Color::from_argb(90, 0, 0, 0))))
+            .shadow(Shadow::from((
+                0.,
+                10.,
+                34.,
+                0.,
+                Color::from_argb(90, 0, 0, 0),
+            )))
             .child(
                 rect()
                     .width(Size::px(PICTURE_WIDTH_PX))
@@ -140,7 +146,10 @@ fn instance_menu(
     instances: &[Cluster],
     mut chosen: State<Option<i64>>,
 ) -> impl IntoElement {
-    let others: Vec<&Cluster> = instances.iter().filter(|other| other.id != current.id).collect();
+    let others: Vec<&Cluster> = instances
+        .iter()
+        .filter(|other| other.id != current.id)
+        .collect();
     let ids: Vec<i64> = others.iter().map(|other| other.id).collect();
     let label = |instance: &Cluster| {
         if instance.has_own_name() {

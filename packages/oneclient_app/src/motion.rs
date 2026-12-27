@@ -182,7 +182,11 @@ pub fn use_tab_slide(tab: usize) -> impl FnOnce(Rect) -> Rect {
     let mut last = use_state(|| tab);
     let mut from = use_state(|| 0.);
     if *last.peek() != tab {
-        from.set(if tab > *last.peek() { DISTANCE } else { -DISTANCE });
+        from.set(if tab > *last.peek() {
+            DISTANCE
+        } else {
+            -DISTANCE
+        });
         last.set(tab);
     }
     let from = *from.peek();
@@ -314,7 +318,10 @@ mod tests {
         let (rising, _) = run(Spring::LIFT, Moving::at(0.), 1., 0.08);
         assert!(rising.velocity > 1.);
         let next = Spring::LIFT.after(rising, 0., FRAME);
-        assert!(next.value > rising.value, "it should carry on up before turning");
+        assert!(
+            next.value > rising.value,
+            "it should carry on up before turning"
+        );
     }
 
     #[test]

@@ -84,8 +84,8 @@ pub use button::{
 };
 pub use charts::{BarChart, PieChart, ValueUnit, slice_color};
 pub use checkbox::checkbox_labeled;
-pub use cluster_menu::{ClusterContextMenu, ClusterMenuTarget};
 pub(crate) use cluster_menu::open_menu_at;
+pub use cluster_menu::{ClusterContextMenu, ClusterMenuTarget};
 pub use cluster_update_popup::ClusterUpdatePopup;
 pub use code_block::CodeBlock;
 pub use color_picker::ColorPicker;
@@ -116,16 +116,14 @@ pub use marker::{Marker, Places, use_places};
 pub use memory_field::memory_field;
 pub use microsoft_java_prompt::MicrosoftJavaPromptOverlay;
 pub(crate) use microsoft_login::login_dialog;
-pub use mod_scan::ModScanDialog;
 pub use microsoft_login::{MicrosoftLogin, use_microsoft_login};
+pub use mod_scan::ModScanDialog;
 pub use modpack_confirm_popup::ModpackConfirmPopup;
+pub use navbar::{OnboardingNavbar, Sidebar, beside_account_row, beside_bell, sidebar_width};
 pub(crate) use navbar::{row_of, sidebar_pane};
-pub use navbar::{
-    OnboardingNavbar, Sidebar, beside_account_row, beside_bell, sidebar_width,
-};
 pub use notifications::{ChevronToggle, NotificationCenter};
-pub(crate) use optional_mods_popup::OptionalModCard;
 pub use onedrive_warning::onedrive_warning;
+pub(crate) use optional_mods_popup::OptionalModCard;
 pub use optional_mods_popup::OptionalModsPopup;
 pub use overlay_popup::{
     OVERLAY_BASE_LEVEL, OVERLAY_MAX_LEVEL, OverlayPopup, overlay_is_topmost, popup_surface,
@@ -148,8 +146,8 @@ pub use player_model::{PlayerModel, cape_front};
 pub use progress_track::progress_track;
 pub use release_migration_popup::ReleaseMigrationPopup;
 pub use screenshot_viewer::{ScreenshotViewer, copy_screenshot, screenshot_context_menu};
-pub use scrollview::{LazySection, ScrollArea, ScrollAreaCtx};
 pub(crate) use scrollview::corrected_scroll;
+pub use scrollview::{LazySection, ScrollArea, ScrollAreaCtx};
 pub use segmented_control::{Segment, SegmentedControl};
 pub use settings_files::{FileChoice, file_choice_header, note, settings_file_picker};
 pub use spinner::{Spinner, centered_spinner};

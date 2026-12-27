@@ -142,7 +142,9 @@ mod tests {
 
     #[test]
     fn every_update_has_a_stand_in_and_a_line_in_the_readme() {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets").join(ART);
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("assets")
+            .join(ART);
         let readme = std::fs::read_to_string(folder.join("README.md")).unwrap();
         for update in &UPDATES {
             let stand_in = format!("{PLACEHOLDERS}/{}.jpg", update.first);
@@ -155,7 +157,8 @@ mod tests {
 
     #[test]
     fn pictures_are_upright_and_large_enough() {
-        for path in AppAssets::iter().filter(|path| path.starts_with(ART) && !path.ends_with(".md")) {
+        for path in AppAssets::iter().filter(|path| path.starts_with(ART) && !path.ends_with(".md"))
+        {
             let bytes = AppAssets::get_bytes(&path).unwrap();
             let (width, height) = image::ImageReader::new(std::io::Cursor::new(&bytes))
                 .with_guessed_format()

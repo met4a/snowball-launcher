@@ -81,14 +81,10 @@ impl Issue {
 }
 
 fn active_issues(c: &Conditions) -> Vec<Issue> {
-    [
-        Issue::NoInternet,
-        Issue::SignedOut,
-        Issue::McAuthDown,
-    ]
-    .into_iter()
-    .filter(|i| i.is_active(c))
-    .collect()
+    [Issue::NoInternet, Issue::SignedOut, Issue::McAuthDown]
+        .into_iter()
+        .filter(|i| i.is_active(c))
+        .collect()
 }
 
 #[derive(PartialEq)]

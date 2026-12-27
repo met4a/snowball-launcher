@@ -283,16 +283,11 @@ fn notice(text: String, bad: bool) -> Element {
         .corner_radius(rounded(12.))
         .background(colors::glass())
         .border(border_all_color(1., colors::glass_rim()))
-        .child(
-            label()
-                .text(text)
-                .font_size(text_size(13.5))
-                .color(if bad {
-                    colors::danger()
-                } else {
-                    colors::fg_primary()
-                }),
-        )
+        .child(label().text(text).font_size(text_size(13.5)).color(if bad {
+            colors::danger()
+        } else {
+            colors::fg_primary()
+        }))
         .into_element()
 }
 
@@ -412,10 +407,7 @@ impl Component for ShelfCard {
 }
 
 fn worn_picture(card: &SkinCard) -> (Bytes, bool) {
-    (
-        card.picture.clone(),
-        card.skin.variant == SkinVariant::Slim,
-    )
+    (card.picture.clone(), card.skin.variant == SkinVariant::Slim)
 }
 
 /// The skin being looked at, turnable, with everything that can be done to it
@@ -462,7 +454,11 @@ impl Component for Stage {
                 }),
                 ..Default::default()
             };
-            work.run(false, async move { skins::library()?.change(&id, change).await }, |_| {});
+            work.run(
+                false,
+                async move { skins::library()?.change(&id, change).await },
+                |_| {},
+            );
         });
 
         let pane = rect()
@@ -500,7 +496,12 @@ impl Component for Stage {
         )
         .child(match &*naming.read() {
             None => title(name, naming).into_element(),
-            Some(_) => Rename { id: id.clone(), naming, work }.into_element(),
+            Some(_) => Rename {
+                id: id.clone(),
+                naming,
+                work,
+            }
+            .into_element(),
         })
         .child(
             SegmentedControl::new(arms)
@@ -516,38 +517,36 @@ impl Component for Stage {
                 .content(Content::Flex)
                 .spacing(8.)
                 .child(
-                    rect()
-                        .width(Size::flex(1.0))
-                        .child(match self.account {
-                            Some(account) => Button::new()
-                                .primary()
-                                .width(Size::fill())
-                                .enabled(!busy && !self.worn)
-                                .on_press(move |_| {
-                                    let id = id.clone();
-                                    work.run(
-                                        true,
-                                        async move {
-                                            let state = crate::launcher::state()
-                                                .map_err(|_| skins::SkinError::Unreachable)?;
-                                            skins::equip(&state, account, &id).await
-                                        },
-                                        |_| {},
-                                    );
-                                })
-                                .text(if self.worn {
-                                    t("oneclient.app.skins.wearing")
-                                } else {
-                                    t("oneclient.app.skins.wear")
-                                }),
-                            None => Button::new()
-                                .primary()
-                                .width(Size::fill())
-                                .on_press(|_| {
-                                    let _ = RouterContext::get().push(Route::SettingsAccounts {});
-                                })
-                                .text(t("oneclient.app.skins.sign_in")),
-                        }),
+                    rect().width(Size::flex(1.0)).child(match self.account {
+                        Some(account) => Button::new()
+                            .primary()
+                            .width(Size::fill())
+                            .enabled(!busy && !self.worn)
+                            .on_press(move |_| {
+                                let id = id.clone();
+                                work.run(
+                                    true,
+                                    async move {
+                                        let state = crate::launcher::state()
+                                            .map_err(|_| skins::SkinError::Unreachable)?;
+                                        skins::equip(&state, account, &id).await
+                                    },
+                                    |_| {},
+                                );
+                            })
+                            .text(if self.worn {
+                                t("oneclient.app.skins.wearing")
+                            } else {
+                                t("oneclient.app.skins.wear")
+                            }),
+                        None => Button::new()
+                            .primary()
+                            .width(Size::fill())
+                            .on_press(|_| {
+                                let _ = RouterContext::get().push(Route::SettingsAccounts {});
+                            })
+                            .text(t("oneclient.app.skins.sign_in")),
+                    }),
                 )
                 .child(
                     Button::new()
@@ -580,7 +579,10 @@ impl Component for Stage {
                             .size(16.),
                         ),
                 )
-                .child(Delete { id: remove_id, work }),
+                .child(Delete {
+                    id: remove_id,
+                    work,
+                }),
         )
     }
 }
@@ -691,20 +693,32 @@ impl Component for Delete {
                     return;
                 }
                 let id = id.clone();
-                work.run(false, async move { skins::library()?.remove(&id).await }, |()| {});
+                work.run(
+                    false,
+                    async move { skins::library()?.remove(&id).await },
+                    |()| {},
+                );
             })
             .child(Icon::new(IconType::Trash01).size(16.));
-        if sure { button.danger() } else { button.secondary() }
+        if sure {
+            button.danger()
+        } else {
+            button.secondary()
+        }
     }
 }
 
-fn cape_row(account: Uuid, capes: Vec<MojangCape>, worn: Option<&MojangCape>, work: Work) -> Element {
+fn cape_row(
+    account: Uuid,
+    capes: Vec<MojangCape>,
+    worn: Option<&MojangCape>,
+    work: Work,
+) -> Element {
     let wear = move |cape: Option<String>| {
         work.run(
             true,
             async move {
-                let state =
-                    crate::launcher::state().map_err(|_| skins::SkinError::Unreachable)?;
+                let state = crate::launcher::state().map_err(|_| skins::SkinError::Unreachable)?;
                 skins::wear_cape(&state, account, cape.as_deref()).await
             },
             |_| {},
@@ -910,7 +924,9 @@ impl Component for AddSkin {
                                                 let picked = picked.clone();
                                                 spawn(async move {
                                                     let Some(file) = rfd::AsyncFileDialog::new()
-                                                        .set_title(t("oneclient.app.skins.add.file"))
+                                                        .set_title(t(
+                                                            "oneclient.app.skins.add.file",
+                                                        ))
                                                         .add_filter("PNG", &["png"])
                                                         .pick_file()
                                                         .await

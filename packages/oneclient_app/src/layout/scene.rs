@@ -1,7 +1,8 @@
 use bytes::Bytes;
 use freya::engine::prelude::{
-    BlendMode, Canvas, ClipOp, Color4f, Colors, FilterMode, Gradient, Interpolation, Matrix, MipmapMode,
-    Paint, SamplingOptions, Shader, SkColor, SkData, SkImage, SkPoint, SkRRect, SkRect, TileMode, shaders,
+    BlendMode, Canvas, ClipOp, Color4f, Colors, FilterMode, Gradient, Interpolation, Matrix,
+    MipmapMode, Paint, SamplingOptions, Shader, SkColor, SkData, SkImage, SkPoint, SkRRect, SkRect,
+    TileMode, shaders,
 };
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::sampling_options::CubicResampler;
@@ -104,7 +105,10 @@ impl Scene {
         const DOWN: SkPoint = SkPoint::new(0., 1.);
         const ACROSS: SkPoint = SkPoint::new(1., 0.);
         let shade = |alpha: u8| SkColor::from_argb(alpha, SHADE.0, SHADE.1, SHADE.2);
-        let down = gradient(DOWN, &SHADE_DOWN.map(|(at, alpha)| (at * height, shade(alpha))))?;
+        let down = gradient(
+            DOWN,
+            &SHADE_DOWN.map(|(at, alpha)| (at * height, shade(alpha))),
+        )?;
         let across = gradient(
             ACROSS,
             &SHADE_ACROSS.map(|(at, alpha)| (stage.left + at * width, shade(alpha))),
@@ -241,20 +245,32 @@ mod tests {
     }
 
     fn steepest(line: &[i32]) -> i32 {
-        line.windows(2).map(|pair| (pair[0] - pair[1]).abs()).max().unwrap()
+        line.windows(2)
+            .map(|pair| (pair[0] - pair[1]).abs())
+            .max()
+            .unwrap()
     }
 
     #[test]
     fn the_scene_melts_away_without_an_edge() {
         let at = painted(SkColor::WHITE, 1.);
         let down: Vec<i32> = (0..760).map(|y| i32::from(at(1000, y).r())).collect();
-        assert!(down[190] > 235, "as bright as the picture where it is shown off");
+        assert!(
+            down[190] > 235,
+            "as bright as the picture where it is shown off"
+        );
         assert_eq!(down[530], 0, "gone further down");
         assert!(steepest(&down) <= 4, "an edge shows: {}", steepest(&down));
 
         let across: Vec<i32> = (0..1280).map(|x| i32::from(at(x, 190).r())).collect();
-        assert!(across[..222].iter().all(|light| *light == 0), "the sidebar stays frosted");
-        assert!(steepest(&across[223..]) <= 2, "an edge shows beside the sidebar");
+        assert!(
+            across[..222].iter().all(|light| *light == 0),
+            "the sidebar stays frosted"
+        );
+        assert!(
+            steepest(&across[223..]) <= 2,
+            "an edge shows beside the sidebar"
+        );
         let above: Vec<i32> = (0..1280).map(|x| i32::from(at(x, 4).r())).collect();
         assert!(steepest(&above) <= 4, "an edge shows above the sidebar");
     }
@@ -278,7 +294,8 @@ mod tests {
         // Along the greeting, then along the instance's name. Both are large enough to need 3 to 1
         for (x, y) in [(260, 52), (520, 52), (260, 270), (480, 270)] {
             let color = at(x, y);
-            let light = 0.2126 * part(color.r()) + 0.7152 * part(color.g()) + 0.0722 * part(color.b());
+            let light =
+                0.2126 * part(color.r()) + 0.7152 * part(color.g()) + 0.0722 * part(color.b());
             let contrast = 1.05 / (light + 0.05);
             assert!(contrast >= 3., "{contrast:.2} at {x}, {y}");
         }

@@ -275,5 +275,4 @@ mod tests {
         assert!(!LauncherError::NotInitialized.indicates_missing_files());
         assert!(!LauncherError::Minecraft("bad manifest".into()).indicates_missing_files());
     }
-
 }

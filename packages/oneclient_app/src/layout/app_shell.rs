@@ -23,9 +23,10 @@ use oneclient_db::models::ClusterId;
 use crate::components::upload_mclogs::use_mclogs_feedback;
 use crate::hooks::{
     ActiveClusterState, BROWSER_COMPAT_DEFAULT, BrowserCompatState, BrowserStateStore,
-    BrowserTypeState, DataPackWorldState, use_active_cluster_id, use_clusters, use_dispatch, use_game_snapshot, use_launcher, use_provide_active_cluster,
-    use_provide_browser_compat, use_provide_browser_state, use_provide_browser_type,
-    use_provide_datapack_world, use_splash, use_upload_log,
+    BrowserTypeState, DataPackWorldState, use_active_cluster_id, use_clusters, use_dispatch,
+    use_game_snapshot, use_launcher, use_provide_active_cluster, use_provide_browser_compat,
+    use_provide_browser_state, use_provide_browser_type, use_provide_datapack_world, use_splash,
+    use_upload_log,
 };
 use crate::theme::{colors, rounded, text_size};
 use crate::utils::home_cluster;
@@ -405,7 +406,10 @@ impl Component for ParallaxArt {
         let mut shown = use_state(|| None::<(usize, Scene)>);
         let mut leaving = use_state(|| None::<Scene>);
         let source = self.art_bytes.as_ptr() as usize;
-        if shown.peek().as_ref().is_none_or(|(from, _)| *from != source)
+        if shown
+            .peek()
+            .as_ref()
+            .is_none_or(|(from, _)| *from != source)
             && let Some(scene) = Scene::decode(&self.art_bytes)
         {
             leaving.set(shown.peek().as_ref().map(|(_, scene)| scene.clone()));
@@ -438,7 +442,11 @@ impl Component for ParallaxArt {
             if size.0 <= 0. || size.1 <= 0. {
                 return;
             }
-            let pan = if parallax_enabled { current() } else { (0., 0.) };
+            let pan = if parallax_enabled {
+                current()
+            } else {
+                (0., 0.)
+            };
 
             let scenes = || {
                 let before = before.iter().map(|scene| (scene, 1.));
