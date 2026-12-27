@@ -3,7 +3,7 @@
 ### New
 
 - **Snowball packs.** Save an instance as a `.sc` file and send it to a friend: mods, resource packs, shaders and settings in one file. A double-click opens it in Snowball, or drop it on the window. Your friend gets it as an instance of its own.
-- **Your sign-ins stay with you.** Settings files with a sign-in, a password or a key in them never go into a pack. Waypoints and server lists stay out unless you tick them.
+- **Your sign-ins stay with you.** Settings files with a sign-in, a password or a key in them never go into a pack, and neither does the server you joined last. Waypoints and server lists stay out unless you tick them.
 - **A night sky behind everything.** The moonrise is the background on every page now. A picture you gave an instance still takes its place.
 - **A look of its own.** Instances, their pages, the tabs, the setup and the window for new instances are drawn anew, and the texts are in plain words.
 

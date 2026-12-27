@@ -39,6 +39,8 @@ const PERSONAL_MARKERS: &[&str] = &[
     "servers",
     "friend",
     "history",
+    "player-volumes",
+    "username-cache",
     "config/snowballclient/skins/",
     "config/snowballclient/cape-draft",
     "config/snowballclient/mod-requests",
@@ -120,6 +122,16 @@ pub fn is_setting_path(path: &str) -> bool {
 pub fn is_personal_setting(path: &str) -> bool {
     let lower = path.replace('\\', "/").to_ascii_lowercase();
     PERSONAL_MARKERS.iter().any(|marker| lower.contains(marker))
+}
+
+/// `options.txt` without the server someone joined last, which is nobody else's business
+pub(super) fn without_last_server(options: &[u8]) -> Vec<u8> {
+    options
+        .split_inclusive(|byte| *byte == b'\n')
+        .filter(|line| !line.starts_with(b"lastServer:"))
+        .flatten()
+        .copied()
+        .collect()
 }
 
 /// Whether a settings file has a sign-in, an API key or a password written in it
@@ -306,9 +318,21 @@ mod tests {
         assert!(is_personal_setting(
             "config/snowballclient/skins/library.json"
         ));
+        assert!(is_personal_setting(
+            "config/voicechat/player-volumes.properties"
+        ));
+        assert!(is_personal_setting("config/voicechat/username-cache.json"));
         assert!(!is_personal_setting("config/snowballclient/modules.json"));
         assert!(!is_personal_setting("config/snowballclient/keybinds.json"));
         assert!(!is_personal_setting("options.txt"));
+    }
+
+    #[test]
+    fn only_the_last_server_leaves_the_options() {
+        let options = b"fov:0.5\r\nlastServer:play.example.net\r\nlang:en_us\r\n";
+        assert_eq!(without_last_server(options), b"fov:0.5\r\nlang:en_us\r\n");
+        assert_eq!(without_last_server(b"lastServer:"), b"");
+        assert_eq!(without_last_server(b"fov:0.5"), b"fov:0.5");
     }
 
     #[tokio::test]

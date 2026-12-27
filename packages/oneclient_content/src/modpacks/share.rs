@@ -11,7 +11,7 @@ use oneclient_db::models::{ArtifactRow, ClusterKind, ClusterRow, OverrideType};
 use oneclient_events::{GroupedProgressChild, GroupedProgressSession, TaskCategory, TaskPhase};
 
 use super::install::install_loose_file;
-use super::settings::SettingsScan;
+use super::settings::{SettingsScan, without_last_server};
 use super::{
     LooseFile, MODPACK_BUNDLE_NAME, ModpackInstallReport, ModpackManifest, is_safe_relative_path,
     tracked_content_type, zip_entry,
@@ -937,6 +937,13 @@ async fn stream_entry(
 ) -> ContentResult<()> {
     use futures_lite::AsyncWriteExt;
     use tokio::io::AsyncReadExt;
+
+    if name.strip_prefix(OVERRIDES) == Some("options.txt") {
+        let options = polyio::read(source).await?;
+        meter.advance(options.len() as u64);
+        let options = without_last_server(&options);
+        return write_entry(writer, name, &options, async_zip::Compression::Deflate).await;
+    }
 
     let builder =
         async_zip::ZipEntryBuilder::new(name.to_string().into(), async_zip::Compression::Stored);

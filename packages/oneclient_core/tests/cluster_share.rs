@@ -147,7 +147,7 @@ async fn a_snowball_pack_brings_mods_and_settings_but_no_sign_ins() {
 
     let game = source.game_dir().unwrap();
     for (path, text) in [
-        ("options.txt", "fov:90"),
+        ("options.txt", "fov:90\nlastServer:play.example.net\n"),
         ("config/snowballclient/modules.json", r#"{"zoom":true}"#),
         ("config/snowballclient/waypoints.json", r#"{"base":[1,2]}"#),
         ("config/other.json", r#"{"accessToken":"abcdef123456"}"#),
@@ -200,7 +200,7 @@ async fn a_snowball_pack_brings_mods_and_settings_but_no_sign_ins() {
     let theirs = friend.game_dir().unwrap();
     assert_ne!(theirs, game);
     let read = |path: &str| std::fs::read_to_string(theirs.join(path)).ok();
-    assert_eq!(read("options.txt").as_deref(), Some("fov:90"));
+    assert_eq!(read("options.txt").as_deref(), Some("fov:90\n"));
     assert_eq!(
         read("config/snowballclient/modules.json").as_deref(),
         Some(r#"{"zoom":true}"#)
