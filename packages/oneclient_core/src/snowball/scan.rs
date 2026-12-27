@@ -225,9 +225,7 @@ pub async fn scan_cluster_mods(
     cluster_id: ClusterId,
 ) -> LauncherResult<ScanReport> {
     let paths = mod_files(state, cluster_id).await?;
-    let ours: HashSet<String> = oneclient_net::shipped_mods()
-        .map(|jar| polyio::sha1_bytes(&jar))
-        .collect();
+    let ours = oneclient_net::shipped_mod_hashes();
 
     let mut files = Vec::with_capacity(paths.len());
     for path in paths {

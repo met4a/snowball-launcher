@@ -39,8 +39,7 @@ pub async fn find_unlisted_mods(
     let mut candidates = downloaded_jars(manifest);
     candidates.extend(bundled_jars(archive_path, manifest).await?);
 
-    let mut seen = HashSet::new();
-    candidates.retain(|candidate| seen.insert(candidate.identity.sha1.clone()));
+    keep_mods_to_look_up(&mut candidates);
     if candidates.is_empty() {
         return Ok(UnlistedReport::default());
     }
@@ -67,6 +66,12 @@ pub async fn find_unlisted_mods(
         );
     }
     Ok(report)
+}
+
+/// Drops repeats and Snowball's own mod, which is on neither site and would come back as unknown
+fn keep_mods_to_look_up(candidates: &mut Vec<Candidate>) {
+    let mut seen = oneclient_net::shipped_mod_hashes();
+    candidates.retain(|candidate| seen.insert(candidate.identity.sha1.clone()));
 }
 
 fn report(candidates: Vec<Candidate>, known: &HashSet<String>, complete: bool) -> UnlistedReport {
@@ -344,6 +349,29 @@ mod tests {
         let partial = report(candidates(), &known, false);
         assert!(partial.unlisted.is_empty());
         assert_eq!(partial.unconfirmed, 2);
+    }
+
+    #[test]
+    fn snowballs_own_mod_is_not_looked_up() {
+        let shipped = oneclient_net::shipped_mod_hashes();
+        assert!(!shipped.is_empty());
+        let mut candidates: Vec<Candidate> = shipped
+            .iter()
+            .map(String::as_str)
+            .chain(["other", "other"])
+            .map(|sha1| Candidate {
+                name: "mod.jar".to_string(),
+                identity: FileIdentity::from_sha1(sha1),
+                bundled: true,
+            })
+            .collect();
+
+        keep_mods_to_look_up(&mut candidates);
+        let left: Vec<&str> = candidates
+            .iter()
+            .map(|candidate| candidate.identity.sha1.as_str())
+            .collect();
+        assert_eq!(left, ["other"]);
     }
 
     #[test]

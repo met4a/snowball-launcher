@@ -1,4 +1,4 @@
-use std::borrow::Cow;
+use std::collections::HashSet;
 
 use reqwest::header::{CONTENT_LENGTH, CONTENT_TYPE, ETAG, IF_NONE_MATCH};
 use reqwest::{Request, Response, ResponseBuilderExt, StatusCode};
@@ -15,12 +15,14 @@ use oneclient_common::constants::META_URL_BASE;
 #[folder = "catalog/"]
 struct Catalog;
 
-/// The Snowball mod jars that ship inside the launcher
-pub fn shipped_mods() -> impl Iterator<Item = Cow<'static, [u8]>> {
+/// SHA-1 of the Snowball mod jars that ship inside the launcher
+#[must_use]
+pub fn shipped_mod_hashes() -> HashSet<String> {
     Catalog::iter()
         .filter(|path| path.starts_with("snowball/mods/"))
         .filter_map(|path| Catalog::get(&path))
-        .map(|file| file.data)
+        .map(|file| polyio::sha1_bytes(&file.data))
+        .collect()
 }
 
 pub(crate) fn respond(request: &Request) -> Option<Response> {
