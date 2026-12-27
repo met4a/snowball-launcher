@@ -622,15 +622,7 @@ async fn start(
         jvm_args.push(arg);
     }
 
-    jvm_args.push("-Doneclient.discordDetect=net.minecraft.client.main.Main".to_owned());
-    jvm_args.push(format!(
-        "-Doneclient.bundles={}",
-        if cluster.uses_bundles() {
-            "launcher"
-        } else {
-            "mod"
-        }
-    ));
+    jvm_args.extend(crate::snowball::launch_properties());
     #[cfg(target_os = "linux")]
     jvm_args.extend(wayland_only_jvm_args(
         std::env::var_os("DISPLAY"),

@@ -2,17 +2,15 @@ use freya::animation::*;
 use freya::prelude::*;
 use freya::router::*;
 
-use super::app_shell::{appshell_overlay, back_button, hides_overlay, navigate_back};
+use super::app_shell::{back_button, navigate_back};
 use crate::Route;
 use crate::hooks::{use_overlay_claims, use_search_targets};
 use crate::keyboard_shortcuts::{AppShortcut, app_shortcut};
-use crate::theme;
 use crate::ui::entrance_motion_layer;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Enter {
     None,
-    Up,
     Fade,
 }
 
@@ -160,11 +158,49 @@ fn enter_kind(from: &Route, to: &Route) -> Enter {
         || (matches!(from, Route::Browser { .. }) && matches!(to, Route::Browser { .. }))
     {
         Enter::None
-    } else if hides_overlay(from) {
-        Enter::Up
     } else {
         Enter::Fade
     }
+}
+
+const TOP_STRIP_PX: f32 = 28.;
+const TOP_STRIP_NESTED_PX: f32 = 46.;
+
+/// Pages that are not a row in the sidebar get a way back to where they were opened from
+fn is_nested(route: &Route) -> bool {
+    is_cluster_route(route)
+        || matches!(
+            route,
+            Route::BrowserPackage { .. }
+                | Route::Browser {
+                    pick_cluster: false,
+                    ..
+                }
+                | Route::Stats {}
+                | Route::Debug {}
+        )
+}
+
+/// The empty strip above a page: it moves the window, and holds the back button
+fn top_strip(back_to: Option<&str>) -> impl IntoElement {
+    rect()
+        .horizontal()
+        .width(Size::fill())
+        .height(Size::px(if back_to.is_some() {
+            TOP_STRIP_NESTED_PX
+        } else {
+            TOP_STRIP_PX
+        }))
+        .content(Content::Flex)
+        .cross_align(Alignment::End)
+        .padding(Gaps::new(0., 0., 0., crate::theme::PAGE_PADDING_PX - 8.))
+        .maybe_child(back_to.map(|title| back_button(title).into_element()))
+        .child(
+            rect()
+                .window_drag()
+                .width(Size::flex(1.0))
+                .height(Size::fill()),
+        )
 }
 
 #[derive(PartialEq)]
@@ -173,7 +209,6 @@ pub struct AnimatedAppOutlet;
 impl Component for AnimatedAppOutlet {
     fn render(&self) -> impl IntoElement {
         let mut router = use_animated_router::<Route>();
-        let home_stack = crate::components::use_home_stack();
 
         let route = use_route::<Route>();
         let at_home = matches!(&route, Route::Home {});
@@ -315,8 +350,7 @@ impl Component for AnimatedAppOutlet {
             AnimatedRouterContext::In(_) => Enter::None,
         };
 
-        let is_home = matches!(to, Route::Home {});
-        let show_overlay = !hides_overlay(&to);
+        let nested = is_nested(&to);
 
         let p = if anim_finished {
             1.0
@@ -324,40 +358,23 @@ impl Component for AnimatedAppOutlet {
             anim.get().value()
         };
 
-        let chrome_opacity = if kind == Enter::Up { p } else { 1.0 };
-
         let (content_dy, content_opacity) = if anim_finished || matches!(kind, Enter::None) {
             (0., 1.)
         } else {
             match kind {
                 Enter::None => (0., 1.),
-                Enter::Up => ((1. - p) * 48., p),
-                Enter::Fade => ((1. - p) * 22., p),
+                Enter::Fade => ((1. - p) * 14., p),
             }
         };
-
-        // Home's scroll stack fades the regular page backdrop in as the versions page rises
-        let overlay = if is_home {
-            let stacked = home_stack.map_or(0., |stack| *stack.progress.read());
-            (stacked > 0.001).then(|| appshell_overlay(stacked))
-        } else {
-            show_overlay.then(|| appshell_overlay(chrome_opacity))
-        };
-
-        let back = (!is_home).then(|| {
-            rect()
-                .opacity(chrome_opacity)
-                .child(back_button(&back_title))
-        });
 
         let column = rect()
             .vertical()
             .width(Size::fill())
             .height(Size::fill())
-            .margin(Gaps::new(theme::NAVBAR_HEIGHT_PX, 0., 0., 0.))
+            .content(Content::Flex)
             .overflow(Overflow::Clip)
             .layer(Layer::Relative(3))
-            .maybe_child(back)
+            .child(top_strip(nested.then_some(back_title.as_str())))
             .child(
                 rect()
                     .width(Size::fill())
@@ -377,9 +394,6 @@ impl Component for AnimatedAppOutlet {
             .overflow(Overflow::Clip)
             .on_global_key_down(on_global_key)
             .on_global_pointer_up(on_global_pointer)
-            // Always occupy the slot: inserting the overlay ahead of `column` shifts its
-            // index and remounts the page, which resets Home's scroll stack mid-scroll
-            .child(overlay.map_or_else(|| rect().into_element(), IntoElement::into_element))
             .child(column)
     }
 }

@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use reqwest::header::{CONTENT_LENGTH, CONTENT_TYPE, ETAG, IF_NONE_MATCH};
 use reqwest::{Request, Response, ResponseBuilderExt, StatusCode};
 use rust_embed::RustEmbed;
@@ -12,6 +14,14 @@ use oneclient_common::constants::META_URL_BASE;
 #[derive(RustEmbed)]
 #[folder = "catalog/"]
 struct Catalog;
+
+/// The Snowball mod jars that ship inside the launcher
+pub fn shipped_mods() -> impl Iterator<Item = Cow<'static, [u8]>> {
+    Catalog::iter()
+        .filter(|path| path.starts_with("snowball/mods/"))
+        .filter_map(|path| Catalog::get(&path))
+        .map(|file| file.data)
+}
 
 pub(crate) fn respond(request: &Request) -> Option<Response> {
     let url = request.url();

@@ -27,7 +27,7 @@ const TRAVEL: f32 = 320.;
 const TTL_MS: f32 = crate::notifications::MESSAGE_TOAST_TTL.as_millis() as f32;
 const TTL_STEP: std::time::Duration = std::time::Duration::from_millis(100);
 /// Below the navbar a smaller offset let the startup progress toast cover the nav links
-const TOP_PX: f32 = crate::theme::NAVBAR_HEIGHT_PX + 12.;
+const TOP_PX: f32 = 24.;
 const RIGHT_PX: f32 = 24.;
 const DOCKED_GAP_PX: f32 = 12.;
 const LAYER_LEVEL: u8 = 2;

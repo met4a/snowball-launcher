@@ -1,6 +1,7 @@
 mod actions;
 mod active_cluster;
 mod chat;
+mod chat_room;
 mod debounce;
 mod hold_countdown;
 mod overlay_claims;
@@ -29,6 +30,7 @@ pub use search_targets::{
 pub use selection::{Selection, use_selection};
 pub use view_state::{PersistedView, use_view_state};
 
+pub use chat_room::{join_chat, rejoin_chat, use_chat_room};
 pub use active_cluster::{
     ActiveClusterState, BROWSER_COMPAT_DEFAULT, BrowserCompatState, BrowserStateStore,
     BrowserTypeState, BrowserUiState, DataPackWorldState, DisableConfirmState, EssentialGuardKind,
@@ -55,6 +57,7 @@ pub use actions::{
 };
 pub use queries::ALL_VERSIONS;
 pub use queries::PackageUpdatesQuery;
+pub use queries::use_player_stats;
 pub(crate) use queries::{take_bundles, turn_on_bundles};
 pub(crate) use queries::use_folder_watch;
 pub use queries::wardrobe;

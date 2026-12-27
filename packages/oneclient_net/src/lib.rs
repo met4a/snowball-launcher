@@ -9,6 +9,7 @@ mod service;
 
 pub mod status;
 
+pub use catalog::shipped_mods;
 pub use cache::{EtagPolicy, Fetched, commit_etag, fetch_cached};
 pub use config::NetConfig;
 pub use download::{

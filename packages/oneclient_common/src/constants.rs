@@ -25,6 +25,9 @@ pub const TOS_URL: &str = "https://snowball.krakensmp.xyz/terms.html";
 pub const PRIVACY_URL: &str = "https://snowball.krakensmp.xyz/privacy.html";
 pub const PLUS_BACKEND_URL: &str = "https://plus.polyfrost.org";
 
+/// Global chat, player counts, ranks and capes
+pub const SNOWBALL_CHAT_URL: &str = "https://snowball-chat.snowball-mc.workers.dev";
+
 pub const SUPPORT_URL: &str = "https://github.com/met4a/snowball-client/issues/new";
 
 pub const SENTRY_DSN: &str = match option_env!("ONECLIENT_SENTRY_DSN") {

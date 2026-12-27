@@ -14,7 +14,8 @@ use colors::Palette;
 pub mod colors;
 
 pub const NAVBAR_HEIGHT_PX: f32 = 80.;
-pub const HOME_PADDING_PX: f32 = 48.;
+/// Space between a page and the sides of its column
+pub const PAGE_PADDING_PX: f32 = 28.;
 pub const DEFAULT_FONT: &str = "Inter";
 pub const MONO_FONT: &str = "JetBrains Mono";
 pub const MINECRAFT_FONT: &str = "Minecraft";
@@ -411,7 +412,7 @@ fn fill_missing_variants(themes: &mut Vec<Theme>) {
     }
 }
 
-/// The first built-in palette for the light or dark side (PolyGlass)
+/// The first built-in palette for the light or dark side (Snowball)
 fn builtin_colors<'a>(mut themes: impl Iterator<Item = &'a Theme>, light: bool) -> Palette {
     themes
         .find(|theme| theme.is_builtin() && theme.colors.light == light)

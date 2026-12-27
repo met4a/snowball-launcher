@@ -22,6 +22,7 @@ pub mod reporting;
 pub mod settings;
 pub mod sharing;
 pub mod simulate;
+pub mod snowball;
 mod state;
 pub mod storage;
 pub mod sync;

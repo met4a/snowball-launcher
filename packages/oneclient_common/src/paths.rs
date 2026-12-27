@@ -256,6 +256,11 @@ pub fn local_image_path(reference: &str) -> Option<PathBuf> {
     Some(local_icons_dir().ok()?.join(name))
 }
 
+/// The skin library the launcher and the Snowball mod share
+pub fn skins_dir() -> PathsResult<PathBuf> {
+    Ok(data_dir()?.join("skins"))
+}
+
 pub fn profiles_cache_dir() -> PathsResult<PathBuf> {
     Ok(caches_dir()?.join("profiles"))
 }

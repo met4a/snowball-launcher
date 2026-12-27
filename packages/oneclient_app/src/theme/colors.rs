@@ -250,8 +250,8 @@ pub fn shade() -> Color {
     if is_light() { page() } else { Color::BLACK }
 }
 
-const ON_LIGHT_BG: Rgb = (22, 30, 54);
-const ON_DARK_BG: Rgb = (213, 219, 255);
+const ON_LIGHT_BG: Rgb = (19, 32, 44);
+const ON_DARK_BG: Rgb = (242, 246, 250);
 
 const MIN_LIGHT_TEXT_CONTRAST: f32 = 3.;
 
@@ -369,6 +369,21 @@ pub fn component_bg_pressed() -> Color {
 pub fn component_bg_disabled() -> Color {
     let palette = palette();
     color(mix(palette.component.rgb(), palette.page.rgb(), 0.5))
+}
+
+/// A pane laid over the frosted scene. The scene is already blurred, so panes only tint it
+pub fn glass() -> Color {
+    let (r, g, b) = palette().page_elevated.rgb();
+    Color::from_argb(if is_light() { 178 } else { 168 }, r, g, b)
+}
+
+/// The bright line light leaves around the edge of a pane
+pub fn glass_rim() -> Color {
+    if is_light() {
+        Color::from_argb(190, 255, 255, 255)
+    } else {
+        palette().border.0
+    }
 }
 
 pub fn with_alpha(color: Color, alpha: u8) -> Color {

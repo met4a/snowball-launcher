@@ -10,8 +10,8 @@ use skia_safe::sampling_options::CubicResampler;
 use crate::Route;
 use crate::components::Button;
 use crate::components::{
-    ART_PREVIEW_EDGE, AppNavbar, CodeBlock, CrashDialog, DynamicArt, FileDropOverlay, Icon,
-    IconType, OverlayPopup, accept_drop, copy_button, use_provide_home_stack,
+    ART_PREVIEW_EDGE, CodeBlock, CrashDialog, DynamicArt, FileDropOverlay, Icon, IconType,
+    OverlayPopup, Sidebar, accept_drop, copy_button,
 };
 use crate::i18n::{t, tf};
 use crate::layout::AnimatedAppOutlet;
@@ -35,14 +35,37 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use tokio::sync::Notify;
 
+/// Opens whatever page the file named by `SNOWBALL_DEV_ROUTE` holds, so screens can be checked
+/// without clicking through them
+#[cfg(debug_assertions)]
+fn follow_dev_route() {
+    let Some(file) = std::env::var_os("SNOWBALL_DEV_ROUTE") else {
+        return;
+    };
+    let router = RouterContext::get();
+    spawn(async move {
+        let mut last = String::new();
+        loop {
+            if let Ok(route) = std::fs::read_to_string(&file)
+                && route.trim() != last
+            {
+                last = route.trim().to_owned();
+                let _ = router.push(last.clone());
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        }
+    });
+}
+
 #[derive(PartialEq)]
 pub struct AppShell;
 
 impl Component for AppShell {
     fn render(&self) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        use_hook(follow_dev_route);
         let active_cluster = use_state(|| None::<ClusterId>);
         use_provide_active_cluster(ActiveClusterState(active_cluster));
-        use_provide_home_stack();
 
         let browser_compat = use_state(|| BROWSER_COMPAT_DEFAULT);
         use_provide_browser_compat(BrowserCompatState(browser_compat));
@@ -105,13 +128,21 @@ impl Component for AppShell {
                 drop_hovering.set(false);
                 accept_drop(&e.file_paths, drop_pending, dropped_modpacks);
             })
-            .child(AppNavbar)
             .child(AppHomeBackground)
             .child(
                 rect()
+                    .horizontal()
                     .width(Size::fill())
                     .height(Size::fill())
-                    .child(AnimatedRouter::<Route>::new(AnimatedAppOutlet)),
+                    .content(Content::Flex)
+                    .child(Sidebar)
+                    .child(
+                        rect()
+                            .width(Size::flex(1.0))
+                            .height(Size::fill())
+                            .overflow(Overflow::Clip)
+                            .child(AnimatedRouter::<Route>::new(AnimatedAppOutlet)),
+                    ),
             )
             .child(FileDropOverlay {
                 hovering: drop_hovering,
@@ -130,10 +161,6 @@ impl Component for AppShell {
             )
             .maybe_child(mclogs_feedback)
     }
-}
-
-pub fn hides_overlay(route: &Route) -> bool {
-    matches!(route, Route::Home {})
 }
 
 #[derive(PartialEq)]
@@ -215,35 +242,6 @@ impl Component for LaunchErrorDialog {
                     ),
             )
     }
-}
-
-pub(crate) fn appshell_overlay(alpha: f32) -> Rect {
-    let alpha = alpha.clamp(0., 1.);
-    let scale = |a: u8| (f32::from(a) * alpha).round() as u8;
-    let top = if colors::is_light() { 215 } else { 100 };
-
-    rect()
-        .width(Size::fill())
-        .height(Size::fill())
-        .position(Position::new_absolute())
-        .interactive(false)
-        .layer(Layer::Relative(2))
-        .child(
-            rect()
-                .height(Size::px(200.))
-                .width(Size::fill())
-                .background(
-                    LinearGradient::new()
-                        .stop((colors::shade().with_a(scale(top)), 0.))
-                        .stop((colors::page().with_a(scale(255)), 95.0)),
-                ),
-        )
-        .child(
-            rect()
-                .height(Size::fill())
-                .width(Size::fill())
-                .background(colors::page().with_a(scale(255))),
-        )
 }
 
 pub const HOME_BACKGROUND_ASSET: &str = "backgrounds/Sunset.jpg";
@@ -401,7 +399,8 @@ impl Component for ParallaxArt {
         let image = match cached {
             Some((ptr, img)) if ptr == src_ptr => Some(img),
             _ => {
-                let decoded = decode_background_image(&self.art_bytes);
+                let decoded = decode_background_image(&self.art_bytes)
+                    .map(|image| frosted(&image).unwrap_or(image));
                 if let Some(img) = &decoded {
                     img_cache.set(Some((src_ptr, img.clone())));
                 }
@@ -505,7 +504,7 @@ impl Component for ParallaxArt {
                     .expanded()
                     .position(Position::new_absolute())
                     .layer(Layer::Relative(1))
-                    .child(gradient_overlay_radial()),
+                    .child(night_tint()),
             )
             .child(
                 rect()
@@ -531,70 +530,53 @@ fn decode_background_image(bytes: &Bytes) -> Option<SkImage> {
     Some(img.make_raster_image(None, None).unwrap_or(img))
 }
 
-const VIGNETTE_SPOTLIGHT_SHADER: &str = r#"
-uniform float2 iResolution;
+const FROST_WIDTH_PX: f32 = 200.;
+const FROST_SIGMA: f32 = 5.;
 
-half4 main(float2 fragCoord) {
-    float2 uv = fragCoord / iResolution;
-
-    float2 center = float2(0.80, 0.45);
-    float2 distVec = uv - center;
-
-    float2 dir = normalize(distVec + float2(0.00001));
-
-    float leftScale = 1.8;
-    float rightScale = 4.5;
-    float scaleX = mix(leftScale, rightScale, smoothstep(-1.0, 1.0, dir.x));
-
-    float topScale = 2.2;
-    float bottomScale = 2.2;
-    float scaleY = mix(topScale, bottomScale, smoothstep(-1.0, 1.0, dir.y));
-
-    distVec.x *= scaleX;
-    distVec.y *= scaleY;
-
-    float dist = length(distVec);
-
-    float vignette = smoothstep(0.0, 1.2, dist);
-    vignette = pow(vignette, 1.3);
-
-    float maxDarkness = 0.8;
-    float alpha = vignette * maxDarkness;
-
-    return half4(0.0, 0.0, 0.0, alpha);
+/// The scene as it looks through frosted glass. It is blurred once, small, and stretched to the
+/// window when it is drawn, so the blur costs nothing per frame
+fn frosted(image: &SkImage) -> Option<SkImage> {
+    let (iw, ih) = (image.width() as f32, image.height() as f32);
+    if iw <= 0. || ih <= 0. {
+        return None;
+    }
+    let (w, h) = (FROST_WIDTH_PX, (FROST_WIDTH_PX * ih / iw).max(1.));
+    let mut surface = skia_safe::surfaces::raster_n32_premul((w as i32, h as i32))?;
+    let mut paint = Paint::default();
+    paint.set_image_filter(skia_safe::image_filters::blur(
+        (FROST_SIGMA, FROST_SIGMA),
+        skia_safe::TileMode::Clamp,
+        None,
+        None,
+    ));
+    surface.canvas().draw_image_rect_with_sampling_options(
+        image,
+        None,
+        SkRect::new(0., 0., w, h),
+        SamplingOptions::new(
+            skia_safe::FilterMode::Linear,
+            skia_safe::MipmapMode::Linear,
+        ),
+        &paint,
+    );
+    Some(surface.image_snapshot())
 }
-"#;
 
-fn gradient_overlay_radial() -> impl IntoElement {
-    let effect = use_hook(|| {
-        freya::engine::prelude::RuntimeEffect::make_for_shader(VIGNETTE_SPOTLIGHT_SHADER, None)
-            .expect("Failed to compile vignette shader")
-    });
-
+/// Darkens the scene (or fades it, in a light theme) until text on it is easy to read
+fn night_tint() -> impl IntoElement {
+    let (top, bottom) = if colors::is_light() {
+        (150, 205)
+    } else {
+        (112, 190)
+    };
     rect()
         .width(Size::fill())
         .height(Size::fill())
-        .position(Position::new_absolute())
-        .background(ShaderFill::new(
-            VIGNETTE_SPOTLIGHT_SHADER,
-            effect,
-            move |effect, bounds| {
-                let w = bounds.width();
-                let h = bounds.height();
-
-                #[rustfmt::skip]
-                let uniforms: [f32; 2] = [w, h];
-
-                let bytes = unsafe {
-                    std::slice::from_raw_parts(
-                        uniforms.as_ptr() as *const u8,
-                        std::mem::size_of_val(&uniforms),
-                    )
-                };
-
-                effect.make_shader(freya::engine::prelude::Data::new_copy(bytes), &[], None)
-            },
-        ))
+        .background(
+            LinearGradient::new()
+                .stop((colors::page().with_a(top), 0.))
+                .stop((colors::page().with_a(bottom), 100.)),
+        )
 }
 
 pub(crate) fn navigate_back(at_home: bool) {
@@ -614,7 +596,6 @@ pub(crate) fn back_button(destination: &str) -> impl IntoElement {
             // Only rendered off home so the history-empty fallback is reachable
             navigate_back(false);
         })
-        .margin(Gaps::new(0., 0., 0., 32.))
         .child(Icon::new(IconType::ArrowLeft).size(12.))
         .text(tf("oneclient.layout.back_to", &[&destination]))
 }

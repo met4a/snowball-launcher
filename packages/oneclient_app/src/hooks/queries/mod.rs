@@ -32,6 +32,7 @@ mod schematics;
 mod screenshots;
 mod settings_profiles;
 mod skin;
+mod snowball;
 mod state;
 mod storage;
 mod tos;
@@ -55,6 +56,7 @@ pub use auth::{
     use_default_account, use_finish_microsoft_login, use_refresh_account, use_refresh_all_accounts,
     use_remove_account, use_set_default_account,
 };
+pub use snowball::use_player_stats;
 pub use bisect::{BisectAction, BisectMutation, bisect_report, use_bisect, use_bisect_mutation};
 pub use bundles::{
     AvailableBundlesQuery, ClusterBundles, OnboardingBundlesQuery, available_bundles,

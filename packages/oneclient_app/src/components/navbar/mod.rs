@@ -1,8 +1,8 @@
-mod app_navbar;
 mod onboarding_navbar;
+mod sidebar;
 
-pub use app_navbar::Navbar as AppNavbar;
 pub use onboarding_navbar::OnboardingNavbar;
+pub use sidebar::{Sidebar, beside_account_row, beside_bell, sidebar_width};
 
 use freya::prelude::*;
 
@@ -151,6 +151,3 @@ impl Component for WindowButton {
         )
     }
 }
-
-#[cfg(test)]
-mod zz_render;
