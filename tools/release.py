@@ -80,7 +80,7 @@ def main():
     (DIST / "latest.json").write_text(json.dumps(latest, indent=2), "utf-8")
     (DIST / "changelog.json").write_text(json.dumps(entries, indent=2, ensure_ascii=False), "utf-8")
     digest = hashlib.sha256(setup.read_bytes()).hexdigest()
-    (DIST / "SHA256SUMS.txt").write_text(f"{digest}  {setup.name}\n", "utf-8")
+    (DIST / "SHA256SUMS.txt").write_text(f"{digest}  {setup.name}\n", "utf-8", newline="\n")
     print(f"{setup.name}: {setup.stat().st_size / 1e6:.0f} MB, sha256 {digest}")
 
 
