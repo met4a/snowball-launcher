@@ -52,12 +52,10 @@ impl Component for OnboardingMigration {
         let mut import_folder = selection.import_folder;
         let import_dedicated = selection.import_dedicated;
 
-        // The shell only routes here when a source was detected so this is transient
+        // The shell only routes here when a source was detected so this is transient. It is still a
+        // slide, whose hooks have to be there from the first render on
         let Some(detection) = migration_detection(&migration_query) else {
-            return rect()
-                .width(Size::fill())
-                .height(Size::fill())
-                .into_element();
+            return onboarding_slide(rect()).into_element();
         };
         let source_name = detection.source.display_name();
         let is_vanilla = detection.source == MigrationSource::Vanilla;
@@ -83,6 +81,8 @@ impl Component for OnboardingMigration {
         let content = rect()
             .vertical()
             .width(Size::fill())
+            // Clear of the scrollbar, which a long list of instances brings up
+            .padding(Gaps::new(0., 16., 0., 0.))
             .spacing(16.)
             .child(heading)
             // "Don't import files" is the default choice pinned above the list
@@ -227,11 +227,6 @@ fn version_card(
     let importable = instance.has_game_dir;
     let mut on_select = on_select;
 
-    let categories = if instance.categories.is_empty() {
-        t("oneclient.onboarding.migration.no_categories").to_string()
-    } else {
-        instance.categories.join(", ")
-    };
     let subtitle = format!("{}, {}", instance.mc_version, instance.mc_loader);
 
     let (bg, border_color) = if selected {
@@ -272,16 +267,16 @@ fn version_card(
                             colors::fg_secondary()
                         }),
                 )
-                .child(
+                .maybe_child((!instance.categories.is_empty()).then(|| {
                     label()
-                        .text(categories)
+                        .text(instance.categories.join(", "))
                         .font_size(text_size(11.))
                         .color(if selected {
                             colors::on_brand()
                         } else {
                             colors::fg_secondary()
-                        }),
-                ),
+                        })
+                })),
         )
         // Selection affordance only when the instance actually has files
         .maybe_child(importable.then(|| {

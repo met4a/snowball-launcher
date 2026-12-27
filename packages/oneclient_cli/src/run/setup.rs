@@ -454,7 +454,7 @@ pub(super) async fn import_command(
         }
         ImportCommand::Run { folder, dedicated } => {
             let Some(detection) = oneclient_core::detect_migration().await? else {
-                out.line("No old OneClient or vanilla launcher game folders were found");
+                out.line("No old Snowball or vanilla launcher game folders were found");
                 return Ok(());
             };
             let instance = detection
