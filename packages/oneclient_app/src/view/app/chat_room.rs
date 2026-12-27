@@ -221,7 +221,7 @@ fn name_color(message: &ChatMessage) -> Color {
     }
 }
 
-fn rank_color(rank: Rank) -> Color {
+pub(super) fn rank_color(rank: Rank) -> Color {
     match rank {
         Rank::Snowball => colors::fg_secondary(),
         Rank::Plus => Color::from_rgb(0x4d, 0xa8, 0xe8),

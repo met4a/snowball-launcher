@@ -1,3 +1,4 @@
+mod admin;
 mod analytics;
 mod chat_room;
 mod clusters;
@@ -120,6 +121,7 @@ pub fn launch_syncing(launcher: &LauncherInit, uses_bundles: bool) -> bool {
     launcher.fetching || (uses_bundles && launcher.syncing_bundles)
 }
 
+pub use admin::Admin;
 pub(crate) use analytics::{analytics_body, analytics_placeholder};
 pub use chat_room::Chat;
 pub(crate) use clusters::{

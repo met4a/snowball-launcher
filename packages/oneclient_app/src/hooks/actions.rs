@@ -293,6 +293,31 @@ impl Actions {
         }
     }
 
+    /// What the chat server last said about an account, `None` before it was ever asked
+    pub fn has_staff_tools(&self, account: uuid::Uuid) -> Option<bool> {
+        self.station()
+            .peek()
+            .settings
+            .settings
+            .staff_accounts
+            .get(&account.simple().to_string())
+            .copied()
+    }
+
+    pub fn remember_staff_tools(&self, account: uuid::Uuid, tools: bool) {
+        if self.has_staff_tools(account) != Some(tools)
+            && self
+                .mutate_settings(|settings| {
+                    settings
+                        .staff_accounts
+                        .insert(account.simple().to_string(), tools);
+                })
+                .is_some()
+        {
+            self.persist();
+        }
+    }
+
     pub fn skip_microsoft_java(&self) {
         if self
             .mutate_settings(|settings| settings.skip_microsoft_java = true)

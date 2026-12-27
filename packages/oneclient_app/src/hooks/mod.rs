@@ -35,7 +35,7 @@ pub use active_cluster::{
     use_provide_link_confirm, use_provide_onboarding_selection, use_provide_splash,
     use_provide_start_maximized, use_splash, use_start_maximized,
 };
-pub use chat_room::{join_chat, rejoin_chat, use_chat_room};
+pub use chat_room::{join_chat, rejoin_chat, use_chat_room, use_staff_tools};
 
 pub(crate) use actions::listed;
 pub use actions::{

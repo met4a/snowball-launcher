@@ -6,7 +6,7 @@ use crate::components::tooltip::{TooltipPlacement, use_tooltip_anchor};
 use crate::components::{Avatar, Icon, IconType, Marker, Places, use_places};
 use crate::hooks::{
     settled_or_loading, try_default_account, use_active_cluster_id, use_browser_type, use_clusters,
-    use_current_account, use_dispatch, use_notifications_snapshot,
+    use_current_account, use_dispatch, use_notifications_snapshot, use_staff_tools,
 };
 use crate::i18n::t;
 use crate::sound::{self, Sound};
@@ -76,6 +76,7 @@ enum Page {
     Browse,
     Skins,
     Chat,
+    Admin,
     Java,
     Settings,
 }
@@ -88,7 +89,7 @@ impl Page {
         Page::Mods,
         Page::Browse,
     ];
-    const YOU: [Page; 2] = [Page::Skins, Page::Chat];
+    const YOU: [Page; 3] = [Page::Skins, Page::Chat, Page::Admin];
     const LAUNCHER: [Page; 2] = [Page::Java, Page::Settings];
 
     /// Every row, from the top down
@@ -127,6 +128,7 @@ impl Page {
             Route::Browser { .. } | Route::BrowserPackage { .. } => Page::Browse,
             Route::Skins {} => Page::Skins,
             Route::Chat {} => Page::Chat,
+            Route::Admin {} => Page::Admin,
             Route::SettingsJava {} => Page::Java,
             Route::SettingsAppearance {}
             | Route::SettingsThemeEditor { .. }
@@ -150,6 +152,7 @@ impl Page {
             Page::Browse => IconType::SearchMd,
             Page::Skins => IconType::Shirt,
             Page::Chat => IconType::MessageTextSquare01,
+            Page::Admin => IconType::ShieldTick,
             Page::Java => IconType::Coffee,
             Page::Settings => IconType::Settings02,
         }
@@ -164,6 +167,7 @@ impl Page {
             Page::Browse => t("oneclient.components.sidebar.browse"),
             Page::Skins => t("oneclient.components.sidebar.skins"),
             Page::Chat => t("oneclient.components.sidebar.chat"),
+            Page::Admin => t("oneclient.components.sidebar.admin"),
             Page::Java => t("oneclient.components.sidebar.java"),
             Page::Settings => t("oneclient.components.sidebar.settings"),
         }
@@ -228,6 +232,7 @@ impl Component for Sidebar {
         let current = Page::of(&route, active);
         let targets = use_targets();
         let places = use_places();
+        let staff = *use_staff_tools().read();
 
         let row = |page: Page| {
             let target = match page {
@@ -238,6 +243,7 @@ impl Component for Sidebar {
                 Page::Browse => targets.browse.clone(),
                 Page::Skins => Route::Skins {},
                 Page::Chat => Route::Chat {},
+                Page::Admin => Route::Admin {},
                 Page::Java => Route::SettingsJava {},
                 Page::Settings => Route::SettingsLauncher {},
             };
@@ -252,11 +258,13 @@ impl Component for Sidebar {
             .into_element()
         };
         let group = |pages: &[Page]| {
-            rect()
-                .vertical()
-                .width(Size::fill())
-                .spacing(2.)
-                .children(pages.iter().copied().map(&row))
+            rect().vertical().width(Size::fill()).spacing(2.).children(
+                pages
+                    .iter()
+                    .copied()
+                    .filter(|page| staff || *page != Page::Admin)
+                    .map(&row),
+            )
         };
 
         rect()

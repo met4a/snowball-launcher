@@ -87,7 +87,10 @@ pub fn fmt_local_datetime(ts: chrono::DateTime<chrono::FixedOffset>) -> String {
 /// Shortest band is a minute nothing re-renders on a timer so a seconds counter
 /// would freeze at whatever it read when the row was drawn
 pub fn relative_time(created_at: Instant) -> String {
-    let secs = created_at.elapsed().as_secs();
+    relative_secs(created_at.elapsed().as_secs())
+}
+
+pub fn relative_secs(secs: u64) -> String {
     match secs {
         0..=59 => t("oneclient.ui.relative_time.just_now").to_string(),
         60..=3599 => tf("oneclient.ui.relative_time.minutes", &[&(secs / 60)]),

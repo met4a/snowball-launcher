@@ -1,5 +1,6 @@
 //! What Snowball adds on top of a plain launcher: global chat, player counts and the mod check
 
+pub mod admin;
 pub mod chat;
 mod moderation;
 pub mod scan;

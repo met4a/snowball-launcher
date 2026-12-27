@@ -4,6 +4,7 @@
 //! one-time id with it, which proves the account without the Minecraft token ever leaving for
 //! anyone but Mojang
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -17,11 +18,15 @@ use parking_lot::Mutex;
 use reqwest::{Method, StatusCode};
 use reqwest_websocket::{Message, Upgrade};
 use ring::signature::{RSA_PKCS1_SHA256, RsaKeyPair};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize, Serializer};
 use serde_json::json;
 use tokio::sync::{mpsc, watch};
 use uuid::Uuid;
 
+use super::admin::{
+    AdminAction, AdminDesk, BugReport, CapeRequest, GivenRank, Lookup, MAX_ANNOUNCEMENT_LENGTH,
+    Person, RankHolder,
+};
 use super::moderation::{RateLimit, moderate};
 use crate::state::LauncherState;
 
@@ -57,8 +62,14 @@ impl From<String> for Rank {
     }
 }
 
+impl Serialize for Rank {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.id())
+    }
+}
+
 impl Rank {
-    const ALL: [Self; 8] = [
+    pub const ALL: [Self; 8] = [
         Self::Snowball,
         Self::Plus,
         Self::Tester,
@@ -142,6 +153,7 @@ pub struct ChatSnapshot {
     pub announcement: Option<String>,
     pub rank: Rank,
     pub messages: Arc<Vec<ChatMessage>>,
+    pub admin: AdminDesk,
 }
 
 pub struct ChatRoom {
@@ -205,7 +217,7 @@ impl ChatRoom {
     /// Leaves and joins again, for when another account was picked
     pub fn rejoin(&'static self, state: Arc<LauncherState>) {
         self.leave();
-        self.state.send_modify(|chat| chat.rank = Rank::default());
+        self.state.send_modify(forget_account);
         self.join(state);
     }
 
@@ -236,6 +248,28 @@ impl ChatRoom {
             "detail": detail,
             "snowball": env!("CARGO_PKG_VERSION"),
         }))
+    }
+
+    /// Asks the server for something only staff may do. The answer arrives in the snapshot
+    pub fn admin(&self, action: &AdminAction) -> Result<(), String> {
+        let mut payload = json!(action);
+        payload["type"] = "admin".into();
+        self.send_raw(payload)
+    }
+
+    /// Shows a text to everyone, or takes it down again without one
+    pub fn announce(&self, text: Option<&str>) -> Result<(), String> {
+        let text = text.map(str::trim);
+        if text.is_some_and(str::is_empty) {
+            return Err("Type an announcement first.".into());
+        }
+        if text.is_some_and(|text| text.encode_utf16().count() > MAX_ANNOUNCEMENT_LENGTH) {
+            return Err(format!(
+                "An announcement has at most {MAX_ANNOUNCEMENT_LENGTH} letters."
+            ));
+        }
+        self.state.send_modify(|chat| chat.admin.announcing = true);
+        self.send_raw(json!({ "type": "announce", "text": text }))
     }
 
     fn send_raw(&self, payload: serde_json::Value) -> Result<(), String> {
@@ -273,6 +307,7 @@ impl ChatRoom {
                 }
                 Err(Failure::Final(reason)) => {
                     tracing::info!("cannot join chat: {reason}");
+                    self.state.send_modify(forget_account);
                     self.set_status(ChatStatus::Failed(reason));
                     return;
                 }
@@ -325,6 +360,7 @@ impl ChatRoom {
         self.state.send_modify(|chat| {
             chat.status = ChatStatus::Online;
             chat.online = chat.online.max(1);
+            chat.admin.account = Some(account.id);
         });
 
         let mut ping = tokio::time::interval(PING_EVERY);
@@ -333,7 +369,7 @@ impl ChatRoom {
             tokio::select! {
                 _ = ping.tick() => {
                     if account_changed(state, account.id).await {
-                        self.state.send_modify(|chat| chat.rank = Rank::default());
+                        self.state.send_modify(forget_account);
                         return Ok(());
                     }
                     socket.send(Message::Ping(bytes::Bytes::new())).await.map_err(Failure::retry)?;
@@ -354,11 +390,43 @@ impl ChatRoom {
 
     fn receive(&self, text: &str) {
         match serde_json::from_str::<Incoming>(text) {
-            Ok(incoming) => self
-                .state
-                .send_modify(|chat| apply_incoming(chat, incoming)),
+            Ok(incoming) => {
+                let stale = outdated_lists(&incoming);
+                self.state
+                    .send_modify(|chat| apply_incoming(chat, incoming));
+                let desk = self.snapshot().admin;
+                for list in stale {
+                    let on_screen = match list {
+                        AdminAction::People => desk.people.is_some(),
+                        AdminAction::Ranked => desk.ranked.is_some(),
+                        _ => false,
+                    };
+                    if on_screen {
+                        let _ = self.admin(list);
+                    }
+                }
+            }
             Err(err) => tracing::debug!("chat sent something unreadable: {err}"),
         }
+    }
+}
+
+fn forget_account(chat: &mut ChatSnapshot) {
+    chat.rank = Rank::default();
+    chat.admin = AdminDesk::default();
+}
+
+/// The lists an answer makes out of date
+fn outdated_lists(incoming: &Incoming) -> &'static [AdminAction] {
+    match incoming {
+        Incoming::AdminResult {
+            ok: true, action, ..
+        } => match action.as_str() {
+            "rank-set" => &[AdminAction::People, AdminAction::Ranked],
+            "mute" | "unmute" => &[AdminAction::People],
+            _ => &[],
+        },
+        _ => &[],
     }
 }
 
@@ -378,6 +446,46 @@ enum Incoming {
     You {
         #[serde(default)]
         rank: Rank,
+        #[serde(default)]
+        permissions: Vec<String>,
+        #[serde(default)]
+        flags: BTreeMap<String, bool>,
+    },
+    Flags {
+        #[serde(default)]
+        flags: BTreeMap<String, bool>,
+    },
+    People {
+        #[serde(default)]
+        people: Vec<Person>,
+    },
+    Ranked {
+        #[serde(default)]
+        people: Vec<RankHolder>,
+    },
+    Bugs {
+        #[serde(default)]
+        bugs: Vec<BugReport>,
+    },
+    Capes {
+        #[serde(default)]
+        capes: Vec<CapeRequest>,
+    },
+    Lookup(Lookup),
+    RankSet {
+        uuid: String,
+        #[serde(default)]
+        rank: Rank,
+        #[serde(default)]
+        history: Vec<GivenRank>,
+    },
+    AdminResult {
+        #[serde(default)]
+        action: String,
+        #[serde(default)]
+        ok: bool,
+        #[serde(default)]
+        message: String,
     },
     Presence {
         #[serde(default)]
@@ -411,10 +519,43 @@ fn apply_incoming(chat: &mut ChatSnapshot, incoming: Incoming) {
             messages: Some(messages),
         } => chat.messages = Arc::new(messages),
         Incoming::History { messages: None } | Incoming::Other => {}
-        Incoming::You { rank } => chat.rank = rank,
+        Incoming::You {
+            rank,
+            permissions,
+            flags,
+        } => {
+            chat.rank = rank;
+            chat.admin.permissions = permissions;
+            chat.admin.flags = flags;
+        }
+        Incoming::Flags { flags } => chat.admin.flags = flags,
+        Incoming::People { people } => chat.admin.people = Some(Arc::new(people)),
+        Incoming::Ranked { people } => chat.admin.ranked = Some(Arc::new(people)),
+        Incoming::Bugs { bugs } => chat.admin.bugs = Some(Arc::new(bugs)),
+        Incoming::Capes { capes } => chat.admin.capes = Some(Arc::new(capes)),
+        Incoming::Lookup(lookup) => {
+            chat.admin.lookup = Some(Arc::new(lookup));
+            chat.admin.answered(true, "");
+        }
+        Incoming::RankSet {
+            uuid,
+            rank,
+            history,
+        } => chat.admin.rank_changed(&uuid, rank, history),
+        Incoming::AdminResult { ok, message, .. } => chat.admin.answered(ok, message),
         Incoming::Presence { online } => chat.online = online,
         Incoming::Announce { text } => {
             chat.announcement = text.filter(|text| !text.trim().is_empty());
+            if std::mem::take(&mut chat.admin.announcing) {
+                chat.admin.answered(
+                    true,
+                    if chat.announcement.is_some() {
+                        "Everyone sees your announcement now."
+                    } else {
+                        "The announcement is down."
+                    },
+                );
+            }
         }
     }
 }
@@ -600,10 +741,85 @@ mod tests {
     #[test]
     fn unknown_messages_and_ranks_change_nothing() {
         let mut chat = ChatSnapshot::default();
-        apply(&mut chat, r#"{"type":"capes","capes":[]}"#);
+        apply(&mut chat, r#"{"type":"confetti","amount":3}"#);
         apply(&mut chat, r#"{"type":"history","uuid":"u","history":[]}"#);
         apply(&mut chat, r#"{"type":"you","rank":"emperor"}"#);
         assert_eq!(chat, ChatSnapshot::default());
+    }
+
+    #[test]
+    fn staff_get_their_lists_and_an_answer_to_every_action() {
+        let mut chat = ChatSnapshot::default();
+        apply(
+            &mut chat,
+            r#"{"type":"you","rank":"owner","permissions":["base","everything"],"owner":true,"flags":{"chat":true,"beta":false}}"#,
+        );
+        assert!(chat.admin.has_tools());
+        assert_eq!(chat.admin.flags.get("beta"), Some(&false));
+        assert_eq!(chat.admin.people, None);
+
+        apply(
+            &mut chat,
+            r#"{"type":"people","people":[{"uuid":"a","name":"Ann","rank":"plus","last":1766800000000,"muted":true,"first":1}],"stats":{}}"#,
+        );
+        assert!(chat.admin.people.as_ref().unwrap()[0].muted);
+        apply(
+            &mut chat,
+            r#"{"type":"bugs","bugs":[{"id":"1","title":"T","detail":"D","status":"investigating","at":"2026-01-01T00:00:00Z","logs":""}]}"#,
+        );
+        assert_eq!(
+            chat.admin.bugs.as_ref().unwrap()[0].status,
+            super::super::admin::BugStatus::Investigating
+        );
+
+        apply(
+            &mut chat,
+            r#"{"type":"lookup","found":true,"name":"Ann","uuid":"a","rank":"plus","given":null,"history":[],"seen":null}"#,
+        );
+        apply(
+            &mut chat,
+            r#"{"type":"rank-set","uuid":"a","rank":"staff","history":[{"rank":"staff","byName":"Me","at":5}]}"#,
+        );
+        let lookup = chat.admin.lookup.clone().unwrap();
+        assert_eq!(lookup.rank, Rank::Staff);
+        assert_eq!(lookup.given.as_ref().unwrap().by_name, "Me");
+
+        let refused = r#"{"type":"admin-result","action":"mute","ok":false,"message":"No."}"#;
+        apply(&mut chat, refused);
+        apply(&mut chat, refused);
+        assert_eq!(chat.admin.answer.number, 2);
+        assert!(!chat.admin.answer.ok);
+
+        forget_account(&mut chat);
+        assert_eq!(chat.admin, AdminDesk::default());
+    }
+
+    #[test]
+    fn a_rank_or_a_mute_brings_the_lists_up_to_date() {
+        let stale = |text: &str| outdated_lists(&serde_json::from_str(text).unwrap()).len();
+        assert_eq!(
+            stale(r#"{"type":"admin-result","action":"rank-set","ok":true}"#),
+            2
+        );
+        assert_eq!(
+            stale(r#"{"type":"admin-result","action":"mute","ok":true}"#),
+            1
+        );
+        assert_eq!(
+            stale(r#"{"type":"admin-result","action":"mute","ok":false}"#),
+            0
+        );
+    }
+
+    #[test]
+    fn only_the_own_announcement_gets_an_answer() {
+        let mut chat = ChatSnapshot::default();
+        apply(&mut chat, r#"{"type":"announce","text":"Hello"}"#);
+        assert_eq!(chat.admin.answer.number, 0);
+        chat.admin.announcing = true;
+        apply(&mut chat, r#"{"type":"announce","text":null}"#);
+        assert_eq!(chat.admin.answer.number, 1);
+        assert_eq!(chat.announcement, None);
     }
 
     #[test]
