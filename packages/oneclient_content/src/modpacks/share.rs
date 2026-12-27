@@ -70,6 +70,9 @@ pub struct ClusterShare {
     pub java: Option<SharedJava>,
     #[serde(default)]
     pub modpack: Option<SharedModpack>,
+    /// Snowball's own mod comes from the launcher that opens the pack, so it stays up to date there
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub takes_bundles: bool,
     #[serde(default)]
     pub bundles: Vec<SharedBundleChoice>,
     #[serde(default)]
@@ -1370,6 +1373,7 @@ mod tests {
                 vendor: Some("Temurin".into()),
             }),
             modpack: None,
+            takes_bundles: true,
             bundles: Vec::new(),
             overrides: Vec::new(),
             disabled: Vec::new(),

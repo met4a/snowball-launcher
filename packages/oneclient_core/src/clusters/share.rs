@@ -87,7 +87,8 @@ pub(super) async fn planned_bundle_content(
     state: &Arc<LauncherState>,
     share: &ClusterShare,
 ) -> Vec<(ContentType, u64)> {
-    if share.kind != ClusterKind::OneClient || share.modpack.is_some() {
+    let own_version = share.kind == ClusterKind::OneClient && share.modpack.is_none();
+    if !own_version && !share.takes_bundles {
         return Vec::new();
     }
     let archives = match state
@@ -379,7 +380,7 @@ async fn share_scope(
         None => None,
     };
     let scope = ShareScope {
-        skip_bundles: cluster.kind == ClusterKind::OneClient && !compatible,
+        skip_bundles: cluster.uses_bundles() && !compatible,
         skip_modpack: modpack.is_some(),
         skip_types,
     };
@@ -442,6 +443,7 @@ pub async fn export_cluster_with(
         dedicated_dir: cluster.uses_dedicated_dir() || kind.is_isolated() || with_settings,
         java: exported_java(state, &cluster).await,
         modpack,
+        takes_bundles: cluster.takes_bundles && !compatible,
         bundles: Vec::new(),
         overrides: Vec::new(),
         disabled: Vec::new(),
@@ -742,7 +744,7 @@ pub(super) async fn install_shared_instance(
         link_project_details(state, cluster_id, &prepared.artifact_hash).await;
     }
 
-    let cluster = state.clusters.get(cluster_id).await?;
+    let mut cluster = state.clusters.get(cluster_id).await?;
     if cluster.uses_bundles() {
         report
             .failed
@@ -761,6 +763,15 @@ pub(super) async fn install_shared_instance(
     report.installed += extra.installed;
     report.failed.extend(extra.failed);
     report.blocked.extend(extra.blocked);
+
+    if share.takes_bundles {
+        // On top of the pack's own mods, the way the instance was made
+        cluster = state.clusters.set_takes_bundles(cluster_id).await?;
+        report
+            .failed
+            .extend(install_shared_bundles(state, &cluster, share, progress).await);
+        modpacks::recheck_duplicates(cluster_id, modpacks::MODPACK_BUNDLE_NAME, &content).await;
+    }
 
     report
         .failed

@@ -210,6 +210,146 @@ async fn a_snowball_pack_brings_mods_and_settings_but_no_sign_ins() {
 }
 
 #[tokio::test]
+async fn a_shared_instance_leaves_snowballs_mod_to_the_friends_launcher() {
+    use oneclient_db::dao::cluster_bundle as bundle_dao;
+
+    let state = oneclient_core::dev::ephemeral_state().await.unwrap();
+    let global = state.settings.read().global_game_settings.clone();
+    let ctx = state.services.content();
+    let mut options = CreateClusterOptions::new("Linked", "1.21.1", GameLoader::Fabric)
+        .kind(ClusterKind::Modded)
+        .user_created(true);
+    options.mc_loader_version = Some("0.16.5".into());
+    let source = state.clusters.create(&global, options).await.unwrap();
+    state.clusters.set_takes_bundles(source.id).await.unwrap();
+
+    let scratch = polyio::testing::ScratchDir::new("cluster-share-takes-bundles");
+    let snowball = scratch.path().join("snowball.jar");
+    let own = scratch.path().join("own.jar");
+    std::fs::write(&snowball, jar("snowball")).unwrap();
+    std::fs::write(&own, jar("own")).unwrap();
+    let imported = PackageStore::import_local_files(
+        &[(snowball, ContentType::Mod), (own, ContentType::Mod)],
+        source.id,
+        &ctx,
+    )
+    .await
+    .unwrap();
+    let hash = &imported
+        .imported
+        .iter()
+        .find(|row| row.file_name == "snowball.jar")
+        .unwrap()
+        .hash;
+    let db = &state.services.db;
+    bundle_dao::track_bundle_artifact(db, source.id, hash, "Snowball", "v1", "pkg")
+        .await
+        .unwrap();
+    bundle_dao::save_bundle_choices(db, source.id, &[("Snowball".into(), true)])
+        .await
+        .unwrap();
+
+    let flat = scratch.path().join("flat.mrpack");
+    let report = export_cluster(&state, source.id, &flat, ExportMode::Compatibility, None)
+        .await
+        .unwrap();
+    assert_eq!(report.embedded, ["mods/own.jar", "mods/snowball.jar"]);
+    let prepared = prepare_modpack(&state, &ModpackSource::File(flat), None)
+        .await
+        .unwrap();
+    assert!(!prepared.share.as_ref().unwrap().share.takes_bundles);
+
+    let pack = scratch.path().join("linked.sc");
+    let report = export_cluster(&state, source.id, &pack, ExportMode::OneClient, None)
+        .await
+        .unwrap();
+    assert_eq!(report.embedded, ["mods/own.jar"]);
+    let prepared = prepare_modpack(&state, &ModpackSource::File(pack), None)
+        .await
+        .unwrap();
+    let cluster = create_modpack_instance(&state, &prepared).await.unwrap();
+    let friend = install_modpack_instance(&state, cluster.id, &prepared, None)
+        .await
+        .unwrap()
+        .cluster;
+    assert!(friend.takes_bundles);
+    assert_eq!(
+        bundle_dao::list_bundle_choices(db, friend.id)
+            .await
+            .unwrap(),
+        [("Snowball".to_string(), true)]
+    );
+}
+
+#[tokio::test]
+#[ignore = "requires network"]
+async fn a_friend_gets_the_snowball_mod_of_their_own_launcher() {
+    use oneclient_core::clusters::{set_up_bundles, snowball_alone};
+    use oneclient_db::dao::cluster_bundle as bundle_dao;
+    use oneclient_events::GroupedProgressSession;
+
+    let state = oneclient_core::dev::ephemeral_state().await.unwrap();
+    let global = state.settings.read().global_game_settings.clone();
+    let ctx = state.services.content();
+    state.bundles.sync(&ctx).await.unwrap();
+    let options = CreateClusterOptions::new("Real", "26.2", GameLoader::Fabric)
+        .kind(ClusterKind::Modded)
+        .user_created(true);
+    let source = state.clusters.create(&global, options).await.unwrap();
+    let source = state.clusters.set_takes_bundles(source.id).await.unwrap();
+    let chosen = snowball_alone(&state, "26.2", GameLoader::Fabric)
+        .await
+        .unwrap()
+        .into_iter()
+        .collect();
+    let session = GroupedProgressSession::start(&state.services.events, "test".to_string());
+    let failure = set_up_bundles(&state, &source, Some(&chosen), &session).await;
+    assert_eq!(failure, None);
+
+    let scratch = polyio::testing::ScratchDir::new("cluster-share-real");
+    let pack = scratch.path().join("real.sc");
+    let report = export_cluster(&state, source.id, &pack, ExportMode::OneClient, None)
+        .await
+        .unwrap();
+    assert!(report.embedded.is_empty(), "{:?}", report.embedded);
+    let prepared = prepare_modpack(&state, &ModpackSource::File(pack), None)
+        .await
+        .unwrap();
+    assert!(prepared.unlisted.is_empty());
+    assert_eq!(prepared.mods_unconfirmed, 0);
+    let count = prepared.summary().mods;
+    let cluster = create_modpack_instance(&state, &prepared).await.unwrap();
+    let friend = install_modpack_instance(&state, cluster.id, &prepared, None)
+        .await
+        .unwrap();
+    assert!(
+        friend.report.failed.is_empty(),
+        "{:?}",
+        friend.report.failed
+    );
+
+    let files = |id| {
+        let db = state.services.db.clone();
+        async move {
+            let mut files: Vec<(String, Option<String>)> = bundle_dao::list_bundle_tracked(&db, id)
+                .await
+                .unwrap()
+                .into_iter()
+                .map(|row| (row.cluster_file_name, row.bundle_name))
+                .collect();
+            files.sort();
+            files
+        }
+    };
+    let theirs = files(friend.cluster.id).await;
+    println!("{count} mods announced, {theirs:?}");
+    assert_eq!(theirs, files(source.id).await);
+    assert!(theirs.iter().any(|(file, bundle)| {
+        file.starts_with("snowball-client-") && bundle.as_deref().is_some()
+    }));
+}
+
+#[tokio::test]
 #[ignore = "requires network"]
 async fn a_cached_modrinth_mod_is_exported_as_a_link() {
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
