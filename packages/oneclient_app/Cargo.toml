@@ -80,6 +80,7 @@ freya-testing.workspace = true
 
 # Shows Microsoft's sign-in page
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+rodio.workspace = true
 wry.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]

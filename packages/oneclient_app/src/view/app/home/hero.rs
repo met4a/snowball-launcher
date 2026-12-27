@@ -3,27 +3,26 @@ use oneclient_common::domain::GameLoader;
 use oneclient_content::packages::ContentType;
 use oneclient_core::clusters::Cluster;
 
-use super::index::go;
-use crate::components::{Button, DynamicArt, Icon, IconType, ART_PREVIEW_EDGE};
+use super::index::{go, pane, scene_shadow};
+use crate::components::{Button, Icon, IconType, LaunchButton};
 use crate::hooks::{
     cluster_content_items, settled_or_loading, use_cluster_content, use_cluster_settings,
-    use_clusters, use_dispatch, use_game_snapshot, use_launcher,
+    use_dispatch, use_game_snapshot,
 };
 use crate::i18n::{t, tf};
 use crate::routes::Route;
 use crate::theme::{colors, rounded, text_size};
-use crate::ui::{border_all_color, last_played_label};
+use crate::ui::last_played_label;
 use crate::utils::format_duration;
-use crate::view::app::{folder_in_use, launch_button_state, launch_syncing};
 
-const HEIGHT_PX: f32 = 326.;
-const ART_EDGE: u32 = 1600;
+/// Room for the scene, with the name and buttons at the bottom of it
+const HEIGHT_PX: f32 = 250.;
 /// Below this the six facts wrap onto two rows
 const ONE_ROW_FROM_PX: f32 = 640.;
 const FACTS_ROW_PX: f32 = 38.;
 const LARGE_BUTTON_RADIUS_PX: f32 = 10.;
 
-/// The picked instance: its scene, and everything needed to play it
+/// The picked instance and everything needed to play it, straight on the scene behind the page
 #[derive(PartialEq)]
 pub(super) struct HeroCard {
     pub cluster: Cluster,
@@ -36,8 +35,6 @@ impl Component for HeroCard {
         let id = cluster.id;
         let dispatch = use_dispatch();
         let game = use_game_snapshot();
-        let launcher = use_launcher();
-        let clusters = settled_or_loading(&use_clusters()).unwrap_or_default();
         let settings = settled_or_loading(&use_cluster_settings(id));
         let mods = use_cluster_content(id, ContentType::Mod);
         let mods = settled_or_loading(&mods).map(|_| {
@@ -46,11 +43,6 @@ impl Component for HeroCard {
                 .filter(|item| item.enabled)
                 .count()
         });
-
-        let syncing = launch_syncing(&launcher, cluster.uses_bundles());
-        let (shared_dir_taken, tooltip) = folder_in_use(&game, &clusters, id);
-        let (play, can_play) = launch_button_state(&game, id, syncing, shared_dir_taken);
-        let running = game.is_running(id);
 
         let memory = settings
             .and_then(|profile| profile.mem_max)
@@ -94,36 +86,7 @@ impl Component for HeroCard {
             .horizontal()
             .cross_align(Alignment::Center)
             .spacing(8.)
-            .child(if running {
-                Button::new()
-                    .danger()
-                    .large()
-                    .padding(Gaps::new_symmetric(11., 30.))
-                    .font_size(text_size(15.))
-                    .on_press({
-                        let dispatch = dispatch.clone();
-                        move |_| dispatch.kill_cluster(id)
-                    })
-                    .text(t("oneclient.app.home.stop"))
-            } else {
-                Button::new()
-                    .primary()
-                    .large()
-                    .padding(Gaps::new_symmetric(11., 36.))
-                    .font_size(text_size(15.))
-                    .font_weight(FontWeight::SEMI_BOLD)
-                    .enabled(can_play)
-                    .map(tooltip.filter(|_| !can_play), Button::tooltip)
-                    .on_press({
-                        let dispatch = dispatch.clone();
-                        move |_| {
-                            if can_play {
-                                dispatch.launch_cluster(id);
-                            }
-                        }
-                    })
-                    .text(play)
-            })
+            .child(LaunchButton::new(cluster).large())
             .child(on_glass(
                 glass_button(t("oneclient.app.home.edit"), IconType::Pencil01)
                     .on_press(move |_| go(Route::ClusterSettings { cluster_id: id })),
@@ -135,60 +98,30 @@ impl Component for HeroCard {
             ));
 
         rect()
+            .vertical()
             .width(Size::fill())
-            .height(Size::px(HEIGHT_PX))
-            .corner_radius(rounded(18.))
-            .overflow(Overflow::Clip)
-            .border(border_all_color(1., colors::glass_rim()))
-            .child(
-                rect()
-                    .position(Position::new_absolute().top(0.).left(0.))
-                    .width(Size::fill())
-                    .height(Size::fill())
-                    .child(
-                        DynamicArt::for_cluster(cluster)
-                            .max_edge(ART_EDGE)
-                            .preview_edge(ART_PREVIEW_EDGE),
-                    ),
-            )
-            .child(
-                rect()
-                    .position(Position::new_absolute().top(0.).left(0.))
-                    .width(Size::fill())
-                    .height(Size::fill())
-                    .background(
-                        LinearGradient::new()
-                            .stop((Color::from_argb(10, 4, 8, 14), 20.))
-                            .stop((Color::from_argb(150, 4, 8, 14), 100.)),
-                    ),
-            )
+            .spacing(20.)
             .child(
                 rect()
                     .vertical()
                     .width(Size::fill())
-                    .height(Size::fill())
+                    .height(Size::px(HEIGHT_PX))
                     .main_align(Alignment::End)
-                    .layer(Layer::Relative(2))
+                    .spacing(14.)
                     .child(
-                        rect()
-                            .vertical()
-                            .width(Size::fill())
-                            .padding(Gaps::new(0., 22., 18., 22.))
-                            .spacing(14.)
-                            .child(
-                                label()
-                                    .text(cluster.name.clone())
-                                    .font_size(text_size(38.))
-                                    .line_height(1.1)
-                                    .font_weight(FontWeight::BOLD)
-                                    .max_lines(1)
-                                    .text_overflow(TextOverflow::Ellipsis)
-                                    .color(colors::on_media()),
-                            )
-                            .child(actions),
+                        label()
+                            .text(cluster.name.clone())
+                            .font_size(text_size(44.))
+                            .line_height(1.1)
+                            .font_weight(FontWeight::BOLD)
+                            .max_lines(1)
+                            .text_overflow(TextOverflow::Ellipsis)
+                            .color(colors::on_media())
+                            .text_shadow(scene_shadow()),
                     )
-                    .child(facts_strip(&facts, one_row)),
+                    .child(actions),
             )
+            .child(facts_pane(&facts, one_row))
     }
 }
 
@@ -221,7 +154,7 @@ fn on_glass(button: Button) -> impl IntoElement {
         .child(button)
 }
 
-fn facts_strip(facts: &[(&'static str, String)], one_row: bool) -> impl IntoElement {
+fn facts_pane(facts: &[(&'static str, String)], one_row: bool) -> impl IntoElement {
     let row = |facts: &[(&'static str, String)]| {
         rect()
             .horizontal()
@@ -238,7 +171,7 @@ fn facts_strip(facts: &[(&'static str, String)], one_row: bool) -> impl IntoElem
                             .text(*name)
                             .font_size(text_size(11.5))
                             .max_lines(1)
-                            .color(colors::on_media().with_a(170)),
+                            .color(colors::fg_secondary()),
                     )
                     .child(
                         label()
@@ -247,19 +180,17 @@ fn facts_strip(facts: &[(&'static str, String)], one_row: bool) -> impl IntoElem
                             .font_weight(FontWeight::SEMI_BOLD)
                             .max_lines(1)
                             .text_overflow(TextOverflow::Ellipsis)
-                            .color(colors::on_media()),
+                            .color(colors::fg_primary()),
                     )
                     .into_element()
             }))
             .into_element()
     };
-    rect()
+    pane()
         .vertical()
         .width(Size::fill())
         .spacing(8.)
-        .padding(Gaps::new_symmetric(12., 22.))
-        .background(Color::from_argb(96, 8, 13, 20))
-        .backdrop_blur(18.)
+        .padding(Gaps::new_symmetric(12., 16.))
         .children(if one_row {
             vec![row(facts)]
         } else {

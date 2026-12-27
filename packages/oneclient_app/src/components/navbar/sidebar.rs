@@ -3,12 +3,13 @@ use freya::router::{RouterContext, use_route};
 
 use crate::Route;
 use crate::components::tooltip::{TooltipPlacement, use_tooltip_anchor};
-use crate::components::{Avatar, Icon, IconType};
+use crate::components::{Avatar, Icon, IconType, Marker, Places, use_places};
 use crate::hooks::{
     settled_or_loading, try_default_account, use_active_cluster_id, use_browser_type, use_clusters,
     use_current_account, use_dispatch, use_notifications_snapshot,
 };
 use crate::i18n::t;
+use crate::sound::{self, Sound};
 use crate::theme::{self, colors, rounded, text_size};
 use crate::ui::border_all_color;
 use crate::utils::default_cluster;
@@ -19,6 +20,8 @@ const COLLAPSE_BELOW_PX: f32 = 1000.;
 /// Space between the pane and the edge of the window
 const SIDEBAR_INSET_PX: f32 = 10.;
 const ROW_HEIGHT_PX: f32 = 34.;
+const ROW_RADIUS_PX: f32 = 9.;
+const PANE_RADIUS_PX: f32 = 18.;
 const PADDING_PX: f32 = 10.;
 
 /// How wide the sidebar draws itself in a window of this width, with the space around it
@@ -29,6 +32,18 @@ pub fn sidebar_width(window_width: f32) -> f32 {
         SIDEBAR_WIDTH_PX
     };
     pane + SIDEBAR_INSET_PX
+}
+
+/// The pane the sidebar is drawn on in a window of this size, and how round its corners are
+pub(crate) fn sidebar_pane(window: Size2D) -> (Area, f32) {
+    let area = Area::new(
+        (SIDEBAR_INSET_PX, SIDEBAR_INSET_PX).into(),
+        Size2D::new(
+            sidebar_width(window.width) - SIDEBAR_INSET_PX,
+            window.height - 2. * SIDEBAR_INSET_PX,
+        ),
+    );
+    (area, theme::rounded_px(PANE_RADIUS_PX))
 }
 
 /// Where a panel opened from the account row goes
@@ -52,6 +67,7 @@ fn is_rail(window_width: f32) -> bool {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Page {
     Home,
+    Versions,
     Instances,
     Mods,
     Browse,
@@ -62,15 +78,31 @@ enum Page {
 }
 
 impl Page {
-    const PLAY: [Page; 4] = [Page::Home, Page::Instances, Page::Mods, Page::Browse];
+    const PLAY: [Page; 5] = [
+        Page::Home,
+        Page::Versions,
+        Page::Instances,
+        Page::Mods,
+        Page::Browse,
+    ];
     const YOU: [Page; 2] = [Page::Skins, Page::Chat];
     const LAUNCHER: [Page; 2] = [Page::Java, Page::Settings];
+
+    /// Every row, from the top down
+    fn all() -> impl Iterator<Item = Page> {
+        Self::PLAY.into_iter().chain(Self::YOU).chain(Self::LAUNCHER)
+    }
+
+    fn row(self) -> usize {
+        Self::all().position(|page| page == self).unwrap_or_default()
+    }
 
     /// The page a route belongs to. An instance's Mods tab counts as Mods only for the instance
     /// that is picked on Home, since that is the one the Mods row opens
     fn of(route: &Route, active: Option<i64>) -> Option<Self> {
         Some(match route {
             Route::Home {} => Page::Home,
+            Route::Versions {} => Page::Versions,
             Route::ClusterMods { cluster_id } if Some(*cluster_id) == active => Page::Mods,
             Route::Clusters {}
             | Route::ClusterOverview { .. }
@@ -104,7 +136,8 @@ impl Page {
     fn icon(self) -> IconType {
         match self {
             Page::Home => IconType::Home01,
-            Page::Instances => IconType::LayoutGrid01,
+            Page::Versions => IconType::LayoutGrid01,
+            Page::Instances => IconType::LayersThree01,
             Page::Mods => IconType::Cube01,
             Page::Browse => IconType::SearchMd,
             Page::Skins => IconType::Shirt,
@@ -117,6 +150,7 @@ impl Page {
     fn label(self) -> &'static str {
         match self {
             Page::Home => t("oneclient.components.sidebar.home"),
+            Page::Versions => t("oneclient.components.sidebar.versions"),
             Page::Instances => t("oneclient.components.sidebar.instances"),
             Page::Mods => t("oneclient.components.sidebar.mods"),
             Page::Browse => t("oneclient.components.sidebar.browse"),
@@ -126,6 +160,11 @@ impl Page {
             Page::Settings => t("oneclient.components.sidebar.settings"),
         }
     }
+}
+
+/// Which row of the sidebar a route is under, counted from the top
+pub(crate) fn row_of(route: &Route, active: Option<i64>) -> Option<usize> {
+    Page::of(route, active).map(Page::row)
 }
 
 /// Where Mods and Browse go: the instance picked on Home, or the instance list without one
@@ -173,10 +212,12 @@ impl Component for Sidebar {
         let active = *use_active_cluster_id().read();
         let current = Page::of(&route, active);
         let targets = use_targets();
+        let places = use_places();
 
         let row = |page: Page| {
             let target = match page {
                 Page::Home => Route::Home {},
+                Page::Versions => Route::Versions {},
                 Page::Instances => Route::Clusters {},
                 Page::Mods => targets.mods.clone(),
                 Page::Browse => targets.browse.clone(),
@@ -190,6 +231,7 @@ impl Component for Sidebar {
                 target,
                 selected: current == Some(page),
                 rail,
+                places,
             }
             .into_element()
         };
@@ -217,7 +259,7 @@ impl Component for Sidebar {
                     .width(Size::fill())
                     .height(Size::fill())
                     .content(Content::Flex)
-                    .corner_radius(rounded(18.))
+                    .corner_radius(rounded(PANE_RADIUS_PX))
                     .background(colors::glass())
                     .border(border_all_color(1., colors::glass_rim()))
                     .shadow(Shadow::from((0., 10., 34., 0., Color::from_argb(70, 0, 0, 0))))
@@ -226,16 +268,35 @@ impl Component for Sidebar {
                     .spacing(14.)
                     .child(top_strip(rail))
                     .child(brand(rail))
-                    .child(group(&Page::PLAY))
-                    .child(group(&Page::YOU))
-                    .child(group(&Page::LAUNCHER))
+                    .child(
+                        rect()
+                            .vertical()
+                            .width(Size::fill())
+                            .spacing(14.)
+                            .child(Marker {
+                                places,
+                                selected: current.map(Page::row),
+                                direction: Direction::Vertical,
+                                color: colors::ghost_overlay_hover(),
+                                radius: rounded(ROW_RADIUS_PX),
+                            })
+                            .child(group(&Page::PLAY))
+                            .child(group(&Page::YOU))
+                            .child(group(&Page::LAUNCHER)),
+                    )
                     .child(
                         rect()
                             .window_drag()
                             .width(Size::fill())
                             .height(Size::flex(1.0)),
                     )
-                    .maybe_child(rail.then(|| Bell.into_element()))
+                    .maybe_child(rail.then(|| {
+                        rect()
+                            .width(Size::fill())
+                            .cross_align(Alignment::Center)
+                            .child(Bell)
+                            .into_element()
+                    }))
                     .child(AccountRow { rail }),
             )
     }
@@ -285,6 +346,7 @@ struct SidebarRow {
     target: Route,
     selected: bool,
     rail: bool,
+    places: Places,
 }
 
 impl Component for SidebarRow {
@@ -301,9 +363,7 @@ impl Component for SidebarRow {
         let rail = self.rail;
         let target = self.target.clone();
 
-        let background = if selected {
-            colors::ghost_overlay_hover()
-        } else if hovering() {
+        let background = if hovering() && !selected {
             colors::ghost_overlay()
         } else {
             Color::TRANSPARENT
@@ -337,16 +397,21 @@ impl Component for SidebarRow {
                 .cross_align(Alignment::Center)
                 .spacing(10.)
                 .padding(Gaps::new_symmetric(0., if rail { 0. } else { 9. }))
-                .corner_radius(rounded(9.))
+                .corner_radius(rounded(ROW_RADIUS_PX))
                 .background(background)
+                .on_sized(self.places.item(self.page.row()))
                 .border(border_all_color(1.5, ring).alignment(BorderAlignment::Inner))
                 .a11y_id(a11y_id)
                 .a11y_focusable(true)
                 .a11y_role(AccessibilityRole::Button)
                 .a11y_alt(self.page.label())
-                .on_pointer_enter(move |_| hovering.set(true))
+                .on_pointer_enter(move |_| {
+                    hovering.set(true);
+                    sound::play(Sound::Hover);
+                })
                 .on_pointer_leave(move |_| hovering.set(false))
                 .on_press(move |_| {
+                    sound::play(Sound::Click);
                     let router = RouterContext::get();
                     if router.current::<Route>() != target {
                         let _ = router.push(target.clone());

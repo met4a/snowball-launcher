@@ -24,12 +24,14 @@ pub mod platform;
 pub mod recovery;
 mod routes;
 pub mod sign_in_window;
+mod sound;
 pub mod state;
 pub mod theme;
 mod transfer;
 mod ui;
 pub mod updater;
 pub(crate) mod utils;
+mod version_library;
 mod view;
 
 pub mod constants;

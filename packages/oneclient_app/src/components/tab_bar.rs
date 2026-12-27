@@ -1,7 +1,9 @@
 use freya::prelude::*;
 
+use crate::components::{Marker, Places, use_places};
 use crate::theme::{colors, rounded, text_size};
 
+#[derive(PartialEq)]
 pub struct TabItem {
     label: String,
     active: bool,
@@ -38,6 +40,7 @@ impl TabItem {
     }
 }
 
+#[derive(PartialEq)]
 pub struct TabBar {
     tabs: Vec<TabItem>,
     width: Size,
@@ -152,9 +155,11 @@ fn min_tab_width(text: &str, font_size: f32) -> f32 {
     text.chars().count() as f32 * font_size * 0.62
 }
 
-impl IntoElement for TabBar {
-    fn into_element(self) -> Element {
+impl Component for TabBar {
+    fn render(&self) -> impl IntoElement {
+        let places = use_places();
         let font_size = self.font_size;
+        let selected = self.tabs.iter().position(|tab| tab.active);
 
         let overflows = self.width == Size::auto();
         let content = if overflows {
@@ -165,25 +170,35 @@ impl IntoElement for TabBar {
 
         rect()
             .horizontal()
-            .width(self.width)
-            .height(self.height)
+            .width(self.width.clone())
+            .height(self.height.clone())
             .spacing(self.spacing)
             .cross_align(Alignment::Center)
             .content(content)
-            .children(self.tabs.into_iter().map(|tab| {
+            .child(Marker {
+                places,
+                selected,
+                direction: Direction::Horizontal,
+                color: selected
+                    .and_then(|index| self.tabs[index].accent)
+                    .unwrap_or_else(colors::fg_primary),
+                radius: rounded(1.),
+            })
+            .children(self.tabs.iter().enumerate().map(|(index, tab)| {
                 let min_width = overflows.then(|| min_tab_width(&tab.label, font_size));
                 TabButton {
-                    label: tab.label,
+                    label: tab.label.clone(),
                     active: tab.active,
-                    count: tab.count,
+                    count: tab.count.clone(),
                     accent: tab.accent,
                     font_size,
                     min_width,
-                    on_press: tab.on_press,
+                    on_press: tab.on_press.clone(),
+                    index,
+                    places,
                 }
                 .into_element()
             }))
-            .into_element()
     }
 }
 
@@ -196,6 +211,8 @@ struct TabButton {
     font_size: f32,
     min_width: Option<f32>,
     on_press: Option<EventHandler<Event<PressEventData>>>,
+    index: usize,
+    places: Places,
 }
 
 impl Component for TabButton {
@@ -205,7 +222,8 @@ impl Component for TabButton {
 
         let active = self.active;
         let font_size = self.font_size;
-        let underline_on = active || focus().is_focused();
+        // The mark under the active tab glides there from the last one
+        let underline_on = !active && focus().is_focused();
 
         let mut el = rect()
             .vertical()
@@ -218,7 +236,10 @@ impl Component for TabButton {
             .cursor(CursorIcon::Pointer);
 
         if let Some(handler) = self.on_press.clone() {
-            el = el.on_press(move |e| handler.call(e));
+            el = el.on_press(move |e| {
+                crate::sound::play(crate::sound::Sound::Click);
+                handler.call(e);
+            });
         }
 
         el.child(
@@ -238,6 +259,7 @@ impl Component for TabButton {
                                 .width(Size::fill_minimum())
                                 .margin(Gaps::new_symmetric(0., 4.0))
                                 .corner_radius(rounded(2.))
+                                .on_sized(self.places.item(self.index))
                                 .background(if underline_on {
                                     self.accent.unwrap_or_else(colors::fg_primary)
                                 } else {

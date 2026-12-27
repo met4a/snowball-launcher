@@ -205,6 +205,9 @@ const ONECLIENT_STEPS: [Step; 5] = [
     Step::Customize,
 ];
 const SCRATCH_STEPS: [Step; 4] = [Step::Type, Step::Version, Step::Loader, Step::Customize];
+/// Where the loader is picked for an instance made from scratch
+pub const LOADER_STEP: usize = 2;
+const _: () = assert!(matches!(SCRATCH_STEPS[LOADER_STEP], Step::Loader));
 const MODPACK_STEPS: [Step; 2] = [Step::Type, Step::Modpack];
 const MODPACK_FILE_STEPS: [Step; 3] = [Step::Type, Step::Modpack, Step::ImportMode];
 const MODPACK_IMPROVE_STEPS: [Step; 4] = [

@@ -142,6 +142,7 @@ impl Component for Switch {
             .a11y_role(AccessibilityRole::Button)
             .maybe(!disabled, |el| {
                 el.cursor(CursorIcon::Pointer).on_press(move |_| {
+                    crate::sound::play(crate::sound::Sound::Click);
                     on_press.call(());
                 })
             })

@@ -328,7 +328,11 @@ fn apply_game_status(
     // Logs from earlier batches must land before Checking resets the buffer.
     append_game_logs(game, pending_logs.drain(..), keep);
     for (cluster_id, stage) in stages {
-        game.stages.insert(cluster_id, stage);
+        let before = game.stages.insert(cluster_id, stage);
+        // A game found running when the launcher opens didn't just finish starting
+        if stage == LaunchStage::Running && before.is_some_and(LaunchStage::is_busy) {
+            crate::sound::play(crate::sound::Sound::Finish);
+        }
         if stage == LaunchStage::Checking {
             game.error = None;
             game.clear_crash(cluster_id);

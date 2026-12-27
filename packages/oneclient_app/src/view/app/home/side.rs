@@ -8,6 +8,10 @@ use crate::i18n::t;
 use crate::routes::Route;
 use crate::theme::{colors, text_size};
 
+/// Between the edge of a row and its words. A row that can be pressed lights up this far around
+/// them, and the words still line up with everything else in the card
+const INSET_PX: f32 = 8.;
+
 /// Players, shortcuts and versions
 #[derive(PartialEq)]
 pub(super) struct SideColumn {
@@ -63,6 +67,7 @@ fn row(name: &'static str, value: String) -> impl IntoElement {
     rect()
         .horizontal()
         .width(Size::fill())
+        .padding(Gaps::new_symmetric(0., INSET_PX))
         .content(Content::Flex)
         .cross_align(Alignment::Center)
         .child(
@@ -85,9 +90,13 @@ fn card(title: &'static str) -> Rect {
     pane()
         .vertical()
         .width(Size::fill())
-        .padding(Gaps::new_all(16.))
+        .padding(Gaps::new(14., 8., 10., 8.))
         .spacing(10.)
-        .child(pane_title(title))
+        .child(
+            rect()
+                .padding(Gaps::new(0., INSET_PX, 2., INSET_PX))
+                .child(pane_title(title)),
+        )
 }
 
 fn players(stats: Option<oneclient_core::snowball::PlayerStats>) -> impl IntoElement {
@@ -116,11 +125,11 @@ fn versions(cluster: Option<&Cluster>) -> impl IntoElement {
             row(t("oneclient.app.home.versions.loader"), loader).into_element()
         }))
         .child(
-            Button::new()
-                .ghost()
-                .small()
-                .on_press(|_| go(Route::SettingsChangelog {}))
-                .text(t("oneclient.app.home.versions.whats_new")),
+            action(
+                t("oneclient.app.home.versions.whats_new"),
+                IconType::Announcement01,
+            )
+            .on_press(|_| go(Route::SettingsChangelog {})),
         )
 }
 
@@ -148,7 +157,7 @@ impl Component for QuickActions {
         let folder = cluster.dir().ok();
 
         card(t("oneclient.app.home.actions.title"))
-            .spacing(6.)
+            .spacing(2.)
             .maybe_child(folder.map(|folder| {
                 action(t("oneclient.app.home.actions.folder"), IconType::Folder)
                     .on_press(move |_| {
@@ -174,8 +183,11 @@ impl Component for QuickActions {
 
 fn action(text: &'static str, icon: IconType) -> Button {
     Button::new()
-        .secondary()
+        .ghost()
         .width(Size::fill())
+        .height(Size::px(32.))
+        .padding(Gaps::new_symmetric(0., INSET_PX))
+        .font_size(text_size(13.5))
         .child(
             rect()
                 .horizontal()

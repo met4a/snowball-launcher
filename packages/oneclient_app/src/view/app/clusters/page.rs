@@ -10,12 +10,11 @@ use oneclient_core::settings::ViewLayout;
 use crate::components::ClusterMenuTarget;
 use crate::components::{
     ART_PREVIEW_EDGE, Button, Dropdown, DynamicArt, FilterMenu, FilterOption, Icon, IconType,
-    InstanceRow, ScrollArea, Segment, SegmentedControl, TabBar, TabItem, TextInput, VersionCard,
+    InstanceRow, LaunchButton, ScrollArea, Segment, SegmentedControl, TabBar, TabItem, TextInput, VersionCard,
     open_folder_button,
 };
 use crate::hooks::{
-    settled_or_loading, use_active_cluster_id, use_clusters, use_dispatch, use_game_snapshot,
-    use_launcher, use_version_metadata, use_view_state,
+    settled_or_loading, use_active_cluster_id, use_clusters, use_version_metadata, use_view_state,
 };
 use crate::i18n::{t, tf};
 use crate::routes::Route;
@@ -29,7 +28,6 @@ use crate::utils::{
     version_sort_key,
 };
 use crate::view::app::clusters::CreateInstanceModal;
-use crate::view::app::{launch_button_state, launch_syncing, use_shared_dir_taken};
 
 const PAGE_PADDING: Gaps = Gaps::new(12., 28., 28., 28.);
 const COLUMN_GAP_PX: f32 = 24.;
@@ -744,8 +742,7 @@ fn line_picker(
 #[derive(Clone, PartialEq)]
 struct Sidebar {
     width: f32,
-    cluster_id: i64,
-    uses_bundles: bool,
+    cluster: Cluster,
     art: DynamicArt,
     type_label: &'static str,
     title: String,
@@ -760,8 +757,7 @@ impl Sidebar {
     fn base(cluster: &Cluster, width: f32) -> Self {
         Self {
             width,
-            cluster_id: cluster.id,
-            uses_bundles: cluster.uses_bundles(),
+            cluster: cluster.clone(),
             art: DynamicArt::for_cluster(cluster).max_edge(ART_PREVIEW_EDGE),
             type_label: "Snowball Client",
             title: cluster.name.clone(),
@@ -827,13 +823,8 @@ impl Component for Sidebar {
     fn render(&self) -> impl IntoElement {
         let mut sidebar_height = use_state(|| 0f32);
         let mut active_id = use_active_cluster_id();
-        let dispatch = use_dispatch();
-        let game = use_game_snapshot();
-        let launcher = use_launcher();
 
-        let cluster_id = self.cluster_id;
-        let syncing = launch_syncing(&launcher, self.uses_bundles);
-        let (shared_dir_taken, launch_tooltip) = use_shared_dir_taken(cluster_id);
+        let cluster_id = self.cluster.id;
         let art_height = art_height_for(*sidebar_height.read());
         let top_padding = if art_height.is_some() { 4. } else { 22. };
 
@@ -905,12 +896,7 @@ impl Component for Sidebar {
                             .width(Size::fill())
                             .content(Content::Flex)
                             .spacing(8.)
-                            .child(play_button(
-                                cluster_id,
-                                dispatch,
-                                launch_button_state(&game, cluster_id, syncing, shared_dir_taken),
-                                launch_tooltip,
-                            ))
+                            .child(LaunchButton::new(&self.cluster).width(Size::flex(1.)))
                             .child(
                                 Button::new()
                                     .secondary()
@@ -1008,26 +994,6 @@ fn art_height_for(sidebar_height: f32) -> Option<f32> {
         return None;
     }
     Some((sidebar_height * 0.32).min(ART_MAX_HEIGHT_PX))
-}
-
-fn play_button(
-    cluster_id: i64,
-    dispatch: crate::Actions,
-    state: (&'static str, bool),
-    tooltip: Option<String>,
-) -> impl IntoElement {
-    let (label, enabled) = state;
-    Button::new()
-        .primary()
-        .width(Size::flex(1.))
-        .enabled(enabled)
-        .map(tooltip.filter(|_| !enabled), Button::tooltip)
-        .on_press(move |_| {
-            if enabled {
-                dispatch.launch_cluster(cluster_id);
-            }
-        })
-        .text(label)
 }
 
 fn page_header(mut show_create: State<bool>) -> impl IntoElement {

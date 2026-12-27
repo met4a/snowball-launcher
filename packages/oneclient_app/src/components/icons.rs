@@ -184,6 +184,7 @@ pub enum IconType {
     Terminal,
     Trash01,
     Users01,
+    VolumeMax,
     WindowClose,
     WindowCloseHover,
     WindowInactive,

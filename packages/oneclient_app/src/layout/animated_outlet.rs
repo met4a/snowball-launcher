@@ -4,14 +4,16 @@ use freya::router::*;
 
 use super::app_shell::{back_button, navigate_back};
 use crate::Route;
-use crate::hooks::{use_overlay_claims, use_search_targets};
+use crate::components::row_of;
+use crate::hooks::{use_active_cluster_id, use_overlay_claims, use_search_targets};
 use crate::keyboard_shortcuts::{AppShortcut, app_shortcut};
-use crate::ui::entrance_motion_layer;
+use crate::motion::{come_to_rest, slide_in};
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 enum Enter {
     None,
-    Fade,
+    /// Slides into place from this far to the right and down
+    From(f32, f32),
 }
 
 /// This outlet must stay still for these the shell runs its own content-only
@@ -152,14 +154,22 @@ fn track_back_trail(
     }
 }
 
-fn enter_kind(from: &Route, to: &Route) -> Enter {
+const SLIDE_PX: f32 = 40.;
+
+/// A page comes from the side of the sidebar its row is on, and one that is opened from another
+/// page comes from the right
+fn enter_kind(from: &Route, to: &Route, active: Option<i64>) -> Enter {
     if (is_sidebar_route(from) && is_sidebar_route(to))
         || (is_cluster_route(from) && is_cluster_route(to))
         || (matches!(from, Route::Browser { .. }) && matches!(to, Route::Browser { .. }))
     {
-        Enter::None
-    } else {
-        Enter::Fade
+        return Enter::None;
+    }
+    match (row_of(from, active), row_of(to, active)) {
+        (Some(from), Some(to)) if from < to => Enter::From(0., SLIDE_PX),
+        (Some(from), Some(to)) if from > to => Enter::From(0., -SLIDE_PX),
+        _ if is_nested(to) => Enter::From(SLIDE_PX, 0.),
+        _ => Enter::From(-SLIDE_PX, 0.),
     }
 }
 
@@ -315,15 +325,16 @@ impl Component for AnimatedAppOutlet {
 
         let anim = use_animation(|_conf| {
             AnimNum::new(0., 1.)
-                .time(430)
+                .time(480)
                 .ease(Ease::Out)
-                .function(Function::Cubic)
+                .function(Function::Fn(come_to_rest))
         });
         let mut last_to = use_state(|| None::<Route>);
+        let active = *use_active_cluster_id().peek();
 
-        let (_, to, is_transition) = match &*router.read() {
-            AnimatedRouterContext::FromTo(from, to) => (enter_kind(from, to), to.clone(), true),
-            AnimatedRouterContext::In(to) => (Enter::None, to.clone(), false),
+        let (to, is_transition) = match &*router.read() {
+            AnimatedRouterContext::FromTo(_, to) => (to.clone(), true),
+            AnimatedRouterContext::In(to) => (to.clone(), false),
         };
 
         if last_to.peek().as_ref() != Some(&to) {
@@ -346,7 +357,7 @@ impl Component for AnimatedAppOutlet {
         }
 
         let kind = match &*router.read() {
-            AnimatedRouterContext::FromTo(from, to) => enter_kind(from, to),
+            AnimatedRouterContext::FromTo(from, to) => enter_kind(from, to, active),
             AnimatedRouterContext::In(_) => Enter::None,
         };
 
@@ -358,13 +369,9 @@ impl Component for AnimatedAppOutlet {
             anim.get().value()
         };
 
-        let (content_dy, content_opacity) = if anim_finished || matches!(kind, Enter::None) {
-            (0., 1.)
-        } else {
-            match kind {
-                Enter::None => (0., 1.),
-                Enter::Fade => ((1. - p) * 14., p),
-            }
+        let (from, arrived) = match kind {
+            Enter::None => ((0., 0.), 1.),
+            Enter::From(x, y) => ((x, y), p),
         };
 
         let column = rect()
@@ -380,12 +387,14 @@ impl Component for AnimatedAppOutlet {
                     .width(Size::fill())
                     .height(Size::flex(1.0))
                     .overflow(Overflow::Clip)
-                    .child(entrance_motion_layer(
-                        0.,
-                        content_dy,
-                        content_opacity,
-                        Outlet::<Route>::new(),
-                    )),
+                    .child(
+                        slide_in(
+                            rect().width(Size::fill()).height(Size::fill()),
+                            from,
+                            arrived,
+                        )
+                        .child(Outlet::<Route>::new()),
+                    ),
             );
 
         rect()

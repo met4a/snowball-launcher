@@ -5,6 +5,7 @@ mod debug;
 mod home;
 mod skins;
 mod stats;
+mod versions;
 
 pub mod browser;
 pub mod cluster;
@@ -131,3 +132,4 @@ pub use debug::Debug;
 pub use home::Home;
 pub use skins::Skins;
 pub use stats::Stats;
+pub use versions::Versions;

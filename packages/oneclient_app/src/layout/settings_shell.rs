@@ -12,16 +12,22 @@ use sysinfo::RefreshKind;
 use sysinfo::System;
 
 use crate::components::{
-    Icon, IconType, ScrollArea, ScrollAreaCtx, TextInput, TooltipPlacement, use_tooltip_anchor,
+    Icon, IconType, Marker, Places, ScrollArea, ScrollAreaCtx, TextInput, TooltipPlacement,
+    use_places, use_tooltip_anchor,
 };
 use crate::hooks::{latest_changelog_version, use_changelog, use_settings_snapshot};
 use crate::i18n::{t, tf};
+use crate::motion::{come_to_rest, slide_in};
 use crate::routes::Route;
+use crate::sound::{self, Sound};
 use crate::theme::{PAGE_PADDING_PX, colors, rounded, text_size};
 use crate::use_dispatch;
 
 const SIDEBAR_WIDTH_PX: f32 = 196.;
 const ITEM_HEIGHT_PX: f32 = 33.;
+const ITEM_RADIUS_PX: f32 = 9.;
+/// How far a tab's settings slide when it is picked
+const SHIFT_PX: f32 = 30.;
 const SEARCH_WIDTH_PX: f32 = 256.;
 const SEARCH_MIN_WIDTH_PX: f32 = 120.;
 const SEARCH_RESULTS_MAX: usize = 12;
@@ -187,24 +193,24 @@ impl Component for SettingsShell {
         let anim = use_animation(|conf| {
             conf.on_creation(OnCreation::Run);
             AnimNum::new(0., 1.)
-                .time(340)
+                .time(420)
                 .ease(Ease::Out)
-                .function(Function::Cubic)
+                .function(Function::Fn(come_to_rest))
         });
         let mut last_route = use_state(|| route.clone());
+        // Comes from the side of the list its row is on
+        let mut from = use_state(|| (0., 0.));
         if *last_route.peek() != route {
+            let down = row_of(active) >= row_of(route_tab(&last_route.peek()));
+            from.set((0., if down { SHIFT_PX } else { -SHIFT_PX }));
             last_route.set(route.clone());
             anim.run(AnimDirection::Forward);
         }
         let p = anim.get().value();
 
         let children: Vec<Element> = if query.is_empty() {
-            const SHIFT_PX: f32 = 46.;
             vec![
-                rect()
-                    .width(Size::fill())
-                    .offset_x(-(1.0 - p) * SHIFT_PX)
-                    .opacity(p)
+                slide_in(rect().width(Size::fill()), *from.peek(), p)
                     .child(Outlet::<Route>::new())
                     .into_element(),
             ]
@@ -222,7 +228,10 @@ impl Component for SettingsShell {
             .spacing(24.)
             // Java has its own place in the main sidebar
             .maybe_child(
-                (active != SettingsTab::Java).then(|| sidebar(active, changelog_unread)),
+                (active != SettingsTab::Java).then_some(SettingsList {
+                    active,
+                    changelog_unread,
+                }),
             )
             .child(
                 rect()
@@ -425,7 +434,27 @@ fn has_unread_changelog() -> bool {
     }
 }
 
-fn sidebar(active: SettingsTab, changelog_unread: bool) -> impl IntoElement {
+/// Which row of the settings list a tab is on, counted from the top
+fn row_of(tab: SettingsTab) -> Option<usize> {
+    groups()
+        .iter()
+        .flat_map(|group| group.tabs)
+        .position(|row| *row == tab)
+}
+
+#[derive(PartialEq)]
+struct SettingsList {
+    active: SettingsTab,
+    changelog_unread: bool,
+}
+
+impl Component for SettingsList {
+    fn render(&self) -> impl IntoElement {
+        settings_list(self.active, self.changelog_unread, use_places())
+    }
+}
+
+fn settings_list(active: SettingsTab, changelog_unread: bool, places: Places) -> impl IntoElement {
     rect()
         .vertical()
         .width(Size::px(SIDEBAR_WIDTH_PX))
@@ -438,33 +467,53 @@ fn sidebar(active: SettingsTab, changelog_unread: bool) -> impl IntoElement {
             ScrollArea::new()
                 .width(Size::fill())
                 .height(Size::flex(1.0))
-                .spacing(16.)
-                .children(groups().into_iter().map(|group| {
+                .child(
                     rect()
                         .vertical()
                         .width(Size::fill())
-                        .spacing(6.)
-                        .child(
-                            rect().padding(Gaps::new(0., 0., 2., 10.)).child(
-                                label()
-                                    .text(group.label)
-                                    .font_size(text_size(12.))
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .color(colors::fg_secondary()),
-                            ),
-                        )
-                        .children(group.tabs.iter().map(|tab| {
-                            SidebarItem {
-                                tab: *tab,
-                                active: *tab == active,
-                                has_dot: matches!(tab, SettingsTab::Changelog) && changelog_unread,
-                            }
-                            .into_element()
-                        }))
-                        .into_element()
-                })),
+                        .spacing(16.)
+                        .child(Marker {
+                            places,
+                            selected: row_of(active),
+                            direction: Direction::Vertical,
+                            color: colors::ghost_overlay_hover(),
+                            radius: rounded(ITEM_RADIUS_PX),
+                        })
+                        .children(groups().into_iter().map(|group| {
+                            rect()
+                                .vertical()
+                                .width(Size::fill())
+                                .spacing(6.)
+                                .child(
+                                    rect().padding(Gaps::new(0., 0., 2., 10.)).child(
+                                        label()
+                                            .text(group.label)
+                                            .font_size(text_size(12.))
+                                            .font_weight(FontWeight::MEDIUM)
+                                            .color(colors::fg_secondary()),
+                                    ),
+                                )
+                                .children(group.tabs.iter().map(|tab| {
+                                    SidebarItem {
+                                        tab: *tab,
+                                        active: *tab == active,
+                                        has_dot: matches!(tab, SettingsTab::Changelog) && changelog_unread,
+                                        places,
+                                    }
+                                    .into_element()
+                                }))
+                                .into_element()
+                        })),
+                ),
         )
         .child(SidebarInfo::new())
+        .child(
+            label()
+                .text(t("oneclient.layout.settings.info.not_official"))
+                .font_size(text_size(11.))
+                .margin(Gaps::new(12., 0., 0., 0.))
+                .color(colors::fg_secondary()),
+        )
 }
 
 #[derive(PartialEq)]
@@ -563,6 +612,7 @@ struct SidebarItem {
     tab: SettingsTab,
     active: bool,
     has_dot: bool,
+    places: Places,
 }
 
 impl Component for SidebarItem {
@@ -576,9 +626,7 @@ impl Component for SidebarItem {
         let active = self.active;
         let route = tab.route();
 
-        let background = if active {
-            colors::ghost_overlay_hover()
-        } else if *hovering.read() {
+        let background = if *hovering.read() && !active {
             colors::ghost_overlay()
         } else {
             Color::TRANSPARENT
@@ -594,16 +642,21 @@ impl Component for SidebarItem {
             .cross_align(Alignment::Center)
             .spacing(10.)
             .padding(Gaps::new_symmetric(0., 10.))
-            .corner_radius(rounded(9.))
+            .corner_radius(rounded(ITEM_RADIUS_PX))
             .background(background)
+            .map(row_of(tab), |el, row| el.on_sized(self.places.item(row)))
             .a11y_id(a11y_id)
             .a11y_focusable(true)
             .a11y_role(AccessibilityRole::Button)
             .cursor(CursorIcon::Pointer)
-            .on_pointer_enter(move |_| *hovering.write() = true)
+            .on_pointer_enter(move |_| {
+                hovering.set(true);
+                sound::play(Sound::Hover);
+            })
             .on_pointer_leave(move |_| *hovering.write() = false)
             .map(route, |el, route| {
                 el.on_press(move |_| {
+                    sound::play(Sound::Click);
                     let _ = RouterContext::get().replace(route.clone());
                 })
             });

@@ -1,7 +1,7 @@
 use freya::prelude::*;
 
 use crate::components::tooltip::use_tooltip_anchor;
-use crate::components::{Icon, IconType, TooltipPlacement};
+use crate::components::{Icon, IconType, Marker, Places, TooltipPlacement, use_places};
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::border_all_color;
 
@@ -115,6 +115,7 @@ impl<T: Copy + PartialEq + 'static> Component for SegmentedControl<T> {
         let tint = self.tint_icons;
         let equal_width = self.equal_width;
         let disabled = self.disabled;
+        let places = use_places();
 
         rect()
             .horizontal()
@@ -125,7 +126,14 @@ impl<T: Copy + PartialEq + 'static> Component for SegmentedControl<T> {
             .corner_radius(rounded(9.))
             .background(colors::component_bg())
             .border(border_all_color(1., colors::component_border()))
-            .children(self.segments.iter().map(move |seg| {
+            .child(Marker {
+                places,
+                selected: self.segments.iter().position(|seg| seg.value == active),
+                direction: Direction::Horizontal,
+                color: colors::component_bg_pressed(),
+                radius: rounded(6.),
+            })
+            .children(self.segments.iter().enumerate().map(move |(index, seg)| {
                 SegmentButton {
                     selected,
                     value: seg.value,
@@ -137,6 +145,8 @@ impl<T: Copy + PartialEq + 'static> Component for SegmentedControl<T> {
                     equal_width,
                     disabled: disabled || seg.disabled,
                     tooltip: seg.tooltip.clone(),
+                    index,
+                    places,
                 }
                 .into_element()
             }))
@@ -155,6 +165,8 @@ struct SegmentButton<T: Copy + PartialEq + 'static> {
     equal_width: Option<f32>,
     disabled: bool,
     tooltip: Option<Box<str>>,
+    index: usize,
+    places: Places,
 }
 
 impl<T: Copy + PartialEq + 'static> Component for SegmentButton<T> {
@@ -193,17 +205,16 @@ impl<T: Copy + PartialEq + 'static> Component for SegmentButton<T> {
             .maybe(equal_width.is_none(), |el| {
                 el.padding(Gaps::new_symmetric(0., 12.))
             })
-            .background(if is_selected {
-                colors::component_bg_pressed()
-            } else {
-                Color::TRANSPARENT
-            })
+            .on_sized(self.places.item(self.index))
             .maybe(focused && !disabled, |el| {
                 el.border(border_all_color(1., colors::brand()))
             })
             .maybe(!disabled, |el| {
                 el.cursor(CursorIcon::Pointer)
-                    .on_press(move |_| *selected.write() = value)
+                    .on_press(move |_| {
+                        crate::sound::play(crate::sound::Sound::Click);
+                        *selected.write() = value;
+                    })
             })
             .maybe_child(self.icon.map(|icon| {
                 let mut ic = Icon::new(icon);

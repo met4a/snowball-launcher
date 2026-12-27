@@ -116,7 +116,10 @@ impl Component for VersionCard {
             .a11y_id(a11y_id)
             .a11y_focusable(true)
             .a11y_role(AccessibilityRole::Button)
-            .on_press(move |e| on_press.call(e))
+            .on_press(move |e| {
+                crate::sound::play(crate::sound::Sound::Switch);
+                on_press.call(e);
+            })
             .maybe(self.menu.is_some(), |el| {
                 el.on_secondary_down(open_menu_at(menu_at))
             })

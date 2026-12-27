@@ -15,6 +15,7 @@ use crate::hooks::{
 use crate::layout::{HomeArtPrefetch, PendingLaunchDriver, use_ipc_commands, use_provide_back_trail};
 use crate::motion::AnimationClockDriver;
 use crate::routes::Route;
+use crate::sound::SoundDriver;
 use crate::theme::colors;
 
 #[derive(PartialEq)]
@@ -66,6 +67,7 @@ impl Component for RootLayout {
             .child(TooltipHost)
             .child(SplashCurtain)
             .child(AnimationClockDriver)
+            .child(SoundDriver)
             .child(HomeArtPrefetch)
             .child(PendingLaunchDriver)
     }

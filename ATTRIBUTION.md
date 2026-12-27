@@ -40,6 +40,14 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
 You should have received a copy of the GNU General Public License along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ```
 
+## Interface sounds
+
+The sounds in `packages/oneclient_app/assets/sounds` come from [Interface Sounds 1.0](https://kenney.nl/assets/interface-sounds) by Kenney, released under [Creative Commons Zero (CC0 1.0)](https://creativecommons.org/publicdomain/zero/1.0/), and were softened for the launcher. [SOURCES.md](./packages/oneclient_app/assets/sounds/SOURCES.md) lists the original of each one. They are played with [rodio](https://github.com/RustAudio/rodio), which is available under the MIT license or the Apache License 2.0.
+
+## Version pictures
+
+The placeholder pictures in `packages/oneclient_app/assets/versions/placeholders` were made for Snowball Client by [version_art.py](./tools/version_art.py). They contain no Minecraft artwork.
+
 ## Additional Libraries
 
 The following are libraries, projects, and codebases which we (Polyfrost and Contributors) copied or modified, with additional attribution inline (THIS IS A NON-EXHAUSTIVE LIST, IF WE ARE MISSING A LICENSE, PLEASE LEAVE A TICKET IN [our Discord server](https://polyfrost.org/discord)):

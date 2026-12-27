@@ -81,6 +81,10 @@ pub struct LauncherSettings {
     /// `Some(true)`/`Some(false)` forces it on or off
     pub window_frame_fix: Option<bool>,
     pub animations_enabled: bool,
+    /// Set when someone turned animations on although their system asks for less motion
+    pub animations_over_system: bool,
+    /// Short sounds for pressing, picking and launching
+    pub interface_sounds: bool,
     pub theme: String,
     pub accent_color: Option<String>,
     pub language: Option<String>,
@@ -142,6 +146,23 @@ fn pre_v3_stored_default(total_mb: u32) -> u32 {
     oneclient_common::default_mem_max_for_total(total_mb).max(PRE_V3_MIN_DEFAULT_MEM_MAX)
 }
 
+impl LauncherSettings {
+    /// Whether to animate, given whether the system asks apps to reduce motion
+    #[must_use]
+    pub fn animates(&self, system_reduces: bool) -> bool {
+        self.animations_enabled && (self.animations_over_system || !system_reduces)
+    }
+
+    /// Keeps a choice made on a switch that shows [`Self::animates`]. Left where it was, it goes on
+    /// following the system
+    pub fn set_animates(&mut self, on: bool, system_reduces: bool) {
+        if on != self.animates(system_reduces) {
+            self.animations_enabled = on;
+            self.animations_over_system = on && system_reduces;
+        }
+    }
+}
+
 impl Default for LauncherSettings {
     fn default() -> Self {
         Self {
@@ -163,6 +184,8 @@ impl Default for LauncherSettings {
             start_maximized: false,
             window_frame_fix: None,
             animations_enabled: true,
+            animations_over_system: false,
+            interface_sounds: true,
             theme: "dark".to_string(),
             accent_color: None,
             language: None,
@@ -191,6 +214,23 @@ impl Default for LauncherSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn animations_follow_the_system_until_someone_chooses() {
+        let mut settings = LauncherSettings::default();
+        assert!(settings.animates(false));
+        assert!(!settings.animates(true), "less motion is respected");
+
+        // Another setting on the page was saved, with this switch left alone
+        settings.set_animates(false, true);
+        assert!(settings.animates(false), "still follows the system");
+
+        settings.set_animates(true, true);
+        assert!(settings.animates(true), "on anyway");
+
+        settings.set_animates(false, true);
+        assert!(!settings.animates(true) && !settings.animates(false));
+    }
 
     fn migrated(mem_max: Option<u32>, default_mb: u32) -> Option<u32> {
         let mut settings = LauncherSettings::default();

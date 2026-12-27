@@ -104,6 +104,7 @@ pub use queries::{
 };
 pub use queries::{GraphicsBackendQuery, use_graphics_backend, use_has_game_options};
 pub use queries::ClusterSchematicsQuery;
+pub use queries::{Picture, use_version_picture};
 pub(crate) use queries::{
     UNCREATED_CLUSTER, bundle_plan, bundle_taken, pkg_key, shared_mod_keys, toggle_keys,
 };

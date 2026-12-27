@@ -11,7 +11,7 @@ use crate::layout::SettingsShell;
 use crate::view::{
     NotFound, Relocating, Startup,
     app::{
-        Chat, Clusters, Debug, Home, Skins, Stats,
+        Chat, Clusters, Debug, Home, Skins, Stats, Versions,
         browser::{Browser, BrowserPackage},
         cluster::{
             ClusterDataPacks, ClusterLitematica, ClusterLogs, ClusterMods, ClusterOverview,
@@ -64,6 +64,8 @@ pub enum Route {
         #[layout(AppShell)]
             #[route("/app")]
             Home {},
+            #[route("/app/versions")]
+            Versions {},
             #[route("/app/clusters")]
             Clusters {},
 
@@ -157,6 +159,7 @@ impl Route {
             Route::OnboardingBundles { .. } => t("oneclient.routes.onboarding_bundles"),
             Route::OnboardingSummary { .. } => t("oneclient.routes.onboarding_summary"),
             Route::Home { .. } => t("oneclient.routes.home"),
+            Route::Versions { .. } => t("oneclient.app.versions.title"),
             Route::Clusters { .. } => t("oneclient.routes.clusters"),
             Route::ClusterOverview { .. } => t("oneclient.routes.cluster_overview"),
             Route::ClusterLogs { .. } => t("oneclient.routes.cluster_logs"),

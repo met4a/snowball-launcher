@@ -5,6 +5,7 @@ mod ipc_commands;
 mod onboarding_shell;
 mod pending_launch;
 mod root_layout;
+mod scene;
 mod settings_shell;
 
 pub use animated_outlet::AnimatedAppOutlet;

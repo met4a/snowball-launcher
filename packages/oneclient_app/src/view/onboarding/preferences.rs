@@ -3,6 +3,7 @@ use freya::prelude::*;
 use crate::components::{IconType, toggle};
 use crate::hooks::{use_dispatch, use_onboarding_selection, use_settings_snapshot};
 use crate::i18n::t;
+use crate::motion::system_motion_is_reduced;
 use crate::routes::Route;
 use crate::theme::{colors, text_size};
 use crate::view::app::settings::appearance_picker::{section, style_picker, theme_mode_picker};
@@ -23,7 +24,7 @@ impl Component for OnboardingPreferences {
         let mut reduce_motion = use_onboarding_selection().reduce_motion;
 
         let animations_on = use_state({
-            let v = settings.animations_enabled;
+            let v = settings.animates(system_motion_is_reduced());
             move || v
         });
         use_side_effect(move || {
@@ -46,7 +47,7 @@ impl Component for OnboardingPreferences {
             }
             persist.edit_settings(|settings| {
                 settings.dynamic_background_enabled = parallax;
-                settings.animations_enabled = animations;
+                settings.set_animates(animations, system_motion_is_reduced());
             });
         });
 

@@ -982,6 +982,7 @@ impl Actions {
         if !claimed {
             return;
         }
+        crate::sound::play(crate::sound::Sound::Launch);
 
         let claim = oneclient_core::busy::LaunchClaim::take(cluster_id);
         let station = self.station;

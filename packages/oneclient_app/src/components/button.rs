@@ -6,6 +6,8 @@ use freya::prelude::*;
 use crate::{
     components::{Icon, IconTint, IconType, TooltipPlacement, tooltip::use_tooltip_anchor},
     i18n::t,
+    motion::{Spring, use_spring},
+    sound::{self, Sound},
     theme::{colors, rounded, text_size},
 };
 
@@ -51,6 +53,7 @@ pub struct Button {
 
     enabled: bool,
     focusable: bool,
+    silent: bool,
     a11y_id: Option<AccessibilityId>,
     foreground: Option<Color>,
     alt: Option<Box<str>>,
@@ -114,6 +117,7 @@ impl Button {
             variant,
             enabled: true,
             focusable: true,
+            silent: false,
             a11y_id: None,
             foreground: None,
             alt: None,
@@ -129,6 +133,12 @@ impl Button {
 
     pub fn variant(mut self, variant: ButtonVariant) -> Self {
         self.variant = variant;
+        self
+    }
+
+    /// Without the click, for a press that has a sound of its own
+    pub fn silent(mut self) -> Self {
+        self.silent = true;
         self
     }
 
@@ -331,6 +341,8 @@ impl Component for Button {
         };
 
         let on_press = self.on_press.clone();
+        let silent = self.silent;
+        let press = use_spring(if pressing() && enabled() { 1. } else { 0. }, Spring::PRESS);
 
         let mut rect = rect()
             .a11y_id(a11y_id)
@@ -345,6 +357,9 @@ impl Component for Button {
         rect.style_mut().clone_from(&self.style);
 
         rect = rect.background(background).color(foreground);
+        if press != 0. {
+            rect = rect.scale(1. - press * press_depth(self.size));
+        }
 
         if !enabled() {
             rect = rect.opacity(colors::disabled_opacity());
@@ -371,6 +386,9 @@ impl Component for Button {
                 .cursor(cursor_icon)
                 .map(on_press.clone(), |rect, handler| {
                     rect.on_press(move |event: Event<PressEventData>| {
+                        if !silent {
+                            sound::play(Sound::Click);
+                        }
                         handler.call(event);
                     })
                 });
@@ -383,6 +401,15 @@ impl Component for Button {
 
     fn render_key(&self) -> DiffKey {
         self.key.clone().or(self.default_key())
+    }
+}
+
+/// How much a button gives when pressed. Small ones move more, or it wouldn't be seen
+fn press_depth(size: ButtonSize) -> f32 {
+    match size {
+        ButtonSize::Small | ButtonSize::Icon => 0.09,
+        ButtonSize::Medium => 0.05,
+        ButtonSize::Large => 0.06,
     }
 }
 

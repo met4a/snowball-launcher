@@ -43,6 +43,12 @@ pub struct LaunchedGame {
     pub pid: Option<u32>,
 }
 
+/// What a launch calls its progress, so a play button can find its own
+#[must_use]
+pub fn launch_progress_title(instance: &str) -> String {
+    format!("Launching {instance}")
+}
+
 #[tracing::instrument(skip(state, account))]
 pub async fn launch_cluster(
     state: &Arc<LauncherState>,
@@ -286,7 +292,7 @@ async fn start(
 
     let progress = GroupedProgressSession::start(
         &state.services.events,
-        format!("Launching {}", existing.name),
+        launch_progress_title(&existing.name),
     );
 
     if existing.uses_bundles()

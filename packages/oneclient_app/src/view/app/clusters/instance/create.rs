@@ -136,6 +136,7 @@ fn wizard_rail(wizard: Wizard, picks: &Picks) -> Element {
 pub struct CreateInstanceModal {
     on_close: EventHandler<()>,
     migrate_from: Option<(i64, GameLoader)>,
+    version: Option<String>,
 }
 
 impl CreateInstanceModal {
@@ -143,7 +144,14 @@ impl CreateInstanceModal {
         Self {
             on_close: on_close.into(),
             migrate_from: None,
+            version: None,
         }
+    }
+
+    /// Opens at the loader, for someone who already picked the Minecraft version
+    pub fn for_version(mut self, version: String) -> Self {
+        self.version = Some(version);
+        self
     }
 
     pub fn migrate_from(mut self, source_cluster_id: i64, source_loader: GameLoader) -> Self {
@@ -162,9 +170,21 @@ impl Component for CreateInstanceModal {
             migrate_loader: self.migrate_from.map(|(_, loader)| loader),
             migrate_source: self.migrate_from.map(|(source, _)| source),
             checks: use_state(Default::default),
-            step: use_state(|| 0usize),
-            choice: use_state(|| TypeChoice::OneClient),
-            version: use_state(|| None::<String>),
+            step: use_state(|| {
+                if self.version.is_some() {
+                    LOADER_STEP
+                } else {
+                    0
+                }
+            }),
+            choice: use_state(|| {
+                if self.version.is_some() {
+                    TypeChoice::Scratch
+                } else {
+                    TypeChoice::OneClient
+                }
+            }),
+            version: use_state(|| self.version.clone()),
             filter: use_state(|| kind_bit(GameVersionKind::Release)),
             query: use_state(String::new),
             loader: use_state(|| first_loader),

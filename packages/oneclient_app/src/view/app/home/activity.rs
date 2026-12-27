@@ -7,6 +7,7 @@ use super::index::{go, pane};
 use crate::components::{Button, Icon, IconType, ScrollArea, Segment, SegmentedControl};
 use crate::hooks::{use_game_snapshot, use_notifications_snapshot};
 use crate::i18n::t;
+use crate::motion::use_tab_slide;
 use crate::notifications::InboxEntry;
 use crate::routes::Route;
 use crate::theme::{self, colors, text_size};
@@ -34,6 +35,7 @@ impl Component for ActivityCard {
         let inbox = use_notifications_snapshot().inbox;
         let cluster_id = self.cluster_id;
 
+        let slide = use_tab_slide(usize::from(tab() == Tab::Technical));
         let body = match tab() {
             Tab::Activity if inbox.is_empty() => {
                 hint(t("oneclient.app.home.activity.empty")).into_element()
@@ -79,7 +81,7 @@ impl Component for ActivityCard {
                     ),
             )
             .child(
-                rect()
+                slide(rect())
                     .width(Size::fill())
                     .height(Size::px(BODY_HEIGHT_PX))
                     .child(body),

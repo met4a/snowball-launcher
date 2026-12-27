@@ -42,6 +42,7 @@ pub use game_options::{
 };
 pub use heal::clear_zeroed_files;
 pub use launch::{
+    launch_progress_title,
     LaunchedGame, RepairText, crash_mod_issues, is_running, launch_cluster,
     launch_cluster_or_repair, launch_cluster_with, repair_cluster,
 };

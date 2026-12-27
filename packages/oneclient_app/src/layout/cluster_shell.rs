@@ -3,19 +3,19 @@ use freya::prelude::*;
 use freya::router::*;
 use oneclient_common::parse_mc_version;
 use oneclient_content::packages::ContentType;
+use oneclient_core::clusters::Cluster;
 
-use crate::components::{Button, Icon, IconType, TabBar, TabItem};
+use crate::components::{Button, Icon, IconType, LaunchButton, TabBar, TabItem};
 use crate::hooks::{
     cluster_content_items, query_is_loading, use_bisect, use_cluster, use_cluster_content,
-    use_dispatch, use_game_snapshot, use_launcher, use_version_metadata,
+    use_game_snapshot, use_version_metadata,
 };
 use crate::i18n::t;
+use crate::motion::{come_to_rest, slide_in};
 use crate::routes::Route;
 use crate::theme::{colors, text_size};
-use crate::ui::entrance_motion_layer;
 use crate::view::app::ExportInstanceModal;
 use crate::view::app::cluster::is_litematica;
-use crate::view::app::{launch_button_state, launch_syncing, use_shared_dir_taken};
 
 const HEADER_HEIGHT: f32 = 64.;
 const TABS_HEIGHT: f32 = 38.;
@@ -121,12 +121,8 @@ impl Component for ClusterShell {
         let (cluster_id, active_tab) =
             route_cluster(&route).unwrap_or((0, ClusterViewShellTab::Overview));
 
-        let dispatch = use_dispatch();
         let game = use_game_snapshot();
-        let launcher = use_launcher();
         let cluster = use_cluster(cluster_id);
-        let syncing = launch_syncing(&launcher, cluster.as_ref().is_none_or(|c| c.uses_bundles()));
-        let (shared_dir_taken, folder_in_use_tooltip) = use_shared_dir_taken(cluster_id);
 
         let show_game_log = game.is_active(cluster_id);
         let show_datapacks = cluster
@@ -135,7 +131,6 @@ impl Component for ClusterShell {
         let show_mod_tabs = cluster.as_ref().is_none_or(|c| !c.lacks_mod_loader());
         let mods_query = use_cluster_content(cluster_id, ContentType::Mod);
         let show_litematica = is_litematica(&cluster_content_items(&mods_query));
-        let launch_state = launch_button_state(&game, cluster_id, syncing, shared_dir_taken);
         let bisecting = use_bisect(cluster_id).is_some();
         let mut question_hidden = use_state(|| false);
         let mut sharing = use_state(|| false);
@@ -193,11 +188,7 @@ impl Component for ClusterShell {
             cluster_header(
                 title,
                 subtitle,
-                cluster_id,
-                dispatch,
-                launch_state,
-                folder_in_use_tooltip,
-                game.is_running(cluster_id),
+                cluster,
                 // The instance's own folder, like the Versions page row button -
                 // game_dir() would open the shared group dir for shared clusters
                 cluster.dir().ok(),
@@ -279,9 +270,9 @@ impl Component for ClusterContentOutlet {
 
         let anim = use_animation(|_conf| {
             AnimNum::new(0., 1.)
-                .time(300)
+                .time(420)
                 .ease(Ease::Out)
-                .function(Function::Cubic)
+                .function(Function::Fn(come_to_rest))
         });
         let mut last_to = use_state(|| None::<Route>);
 
@@ -315,31 +306,24 @@ impl Component for ClusterContentOutlet {
         } else {
             anim.get().value()
         };
-        let slide_x = if anim_finished || dir == 0. {
-            0.
-        } else {
-            dir * (1.0 - p) * CONTENT_DX
-        };
-        let opacity = if anim_finished || dir == 0. { 1. } else { p };
+        let arrived = if dir == 0. { 1. } else { p };
 
-        entrance_motion_layer(slide_x, 0., opacity, Outlet::<Route>::new())
+        slide_in(
+            rect().width(Size::fill()).height(Size::fill()),
+            (dir * CONTENT_DX, 0.),
+            arrived,
+        )
+        .child(Outlet::<Route>::new())
     }
 }
 
-#[expect(clippy::too_many_arguments)]
 fn cluster_header(
     title: String,
     subtitle: String,
-    cluster_id: i64,
-    dispatch: crate::Actions,
-    launch_state: (&'static str, bool),
-    launch_tooltip: Option<String>,
-    running: bool,
+    cluster: &Cluster,
     folder: Option<std::path::PathBuf>,
     mut sharing: State<bool>,
 ) -> impl IntoElement {
-    let (launch_label, launch_enabled) = launch_state;
-    let kill_dispatch = dispatch.clone();
     rect()
         .horizontal()
         .content(Content::Flex)
@@ -388,32 +372,7 @@ fn cluster_header(
                         .on_press(move |_| sharing.set(true))
                         .child(Icon::new(IconType::Share01).size(ACTION_ICON_SIZE)),
                 )
-                .maybe(running, |el| {
-                    el.child(
-                        Button::new()
-                            .danger()
-                            .icon()
-                            .width(Size::px(ACTION_HEIGHT))
-                            .height(Size::px(ACTION_HEIGHT))
-                            .tooltip(t("oneclient.layout.cluster.stop_game"))
-                            .on_press(move |_| kill_dispatch.kill_cluster(cluster_id))
-                            .child(Icon::new(IconType::Square).size(ACTION_ICON_SIZE)),
-                    )
-                })
-                .child(
-                    Button::new()
-                        .primary()
-                        .large()
-                        .height(Size::px(ACTION_HEIGHT))
-                        .enabled(launch_enabled)
-                        .map(launch_tooltip.filter(|_| !launch_enabled), Button::tooltip)
-                        .on_press(move |_| {
-                            if launch_enabled {
-                                dispatch.launch_cluster(cluster_id);
-                            }
-                        })
-                        .text(launch_label),
-                ),
+                .child(LaunchButton::new(cluster)),
         )
 }
 

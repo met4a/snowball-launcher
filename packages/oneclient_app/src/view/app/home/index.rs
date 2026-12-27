@@ -22,12 +22,18 @@ const GAP_PX: f32 = 16.;
 const TWO_COLUMNS_FROM_PX: f32 = 780.;
 const PICKER_WIDTH_PX: f32 = 230.;
 
-/// The pane every Home card sits on
+/// The pane every Home card sits on. It blurs what is behind it, since that can be the sharp scene
 pub(super) fn pane() -> Rect {
     rect()
         .corner_radius(rounded(16.))
         .background(colors::glass())
+        .backdrop_blur(24.)
         .border(border_all_color(1., colors::glass_rim()))
+}
+
+/// Keeps words that stand straight on the scene apart from it, however bright it is
+pub(super) fn scene_shadow() -> TextShadow {
+    TextShadow::new(Color::from_argb(150, 4, 8, 14), (0., 1.), 7.)
 }
 
 pub(super) fn pane_title(text: &'static str) -> impl IntoElement {
@@ -159,13 +165,15 @@ impl Component for Home {
                                             .font_weight(FontWeight::BOLD)
                                             .max_lines(1)
                                             .text_overflow(TextOverflow::Ellipsis)
-                                            .color(colors::fg_strong()),
+                                            .color(colors::on_media())
+                                            .text_shadow(scene_shadow()),
                                     )
                                     .child(
                                         label()
                                             .text(status)
                                             .font_size(text_size(14.))
-                                            .color(colors::fg_secondary()),
+                                            .color(colors::on_media().with_a(225))
+                                            .text_shadow(scene_shadow()),
                                     ),
                             )
                             .maybe_child((sorted.len() > 1).then(|| {
@@ -203,6 +211,7 @@ fn instance_picker(
     .width(Size::px(PICKER_WIDTH_PX))
     .on_select(move |index: usize| {
         if let Some(id) = ids.get(index) {
+            crate::sound::play(crate::sound::Sound::Switch);
             on_pick(*id);
         }
     })

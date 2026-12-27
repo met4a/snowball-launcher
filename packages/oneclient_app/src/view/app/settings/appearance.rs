@@ -9,6 +9,7 @@ use crate::components::{Button, ColorPicker, ContextMenu, Icon, IconType, toggle
 use crate::hooks::{Actions, use_debounced, use_dispatch, use_settings_snapshot};
 use crate::i18n::{t, tf};
 use crate::layout::SearchItem;
+use crate::motion::system_motion_is_reduced;
 use crate::routes::Route;
 use crate::theme::{
     colors, copy_family, delete_theme, duplicate_theme, export_theme, family_variants,
@@ -35,7 +36,12 @@ impl Component for SettingsAppearance {
         });
 
         let animations_on = use_state({
-            let v = settings.animations_enabled;
+            let v = settings.animates(system_motion_is_reduced());
+            move || v
+        });
+
+        let sounds_on = use_state({
+            let v = settings.interface_sounds;
             move || v
         });
 
@@ -44,13 +50,15 @@ impl Component for SettingsAppearance {
         use_side_effect(move || {
             let parallax = *dynamic_bg.read();
             let animations = *animations_on.read();
+            let sounds = *sounds_on.read();
             if *first.peek() {
                 first.set(false);
                 return;
             }
             persist.edit_settings(|settings| {
                 settings.dynamic_background_enabled = parallax;
-                settings.animations_enabled = animations;
+                settings.set_animates(animations, system_motion_is_reduced());
+                settings.interface_sounds = sounds;
             });
         });
 
@@ -100,7 +108,8 @@ impl Component for SettingsAppearance {
                         dynamic_bg,
                         defaults.dynamic_background_enabled,
                     ))
-                    .child(animations_row(animations_on, defaults.animations_enabled)),
+                    .child(animations_row(animations_on))
+                    .child(sounds_row(sounds_on, defaults.interface_sounds)),
             )
             .into_element()
     }
@@ -395,12 +404,26 @@ fn dynamic_background_row(enabled: State<bool>, default: bool) -> impl IntoEleme
     )
 }
 
-fn animations_row(animations_on: State<bool>, default: bool) -> impl IntoElement {
+fn animations_row(animations_on: State<bool>) -> impl IntoElement {
+    let reduced = system_motion_is_reduced();
     settings_row(
         IconType::Play,
         t("oneclient.settings.appearance.animations.title"),
-        t("oneclient.settings.appearance.animations.description"),
-        resettable(toggle(animations_on), animations_on, default),
+        if reduced {
+            t("oneclient.settings.appearance.animations.system_off")
+        } else {
+            t("oneclient.settings.appearance.animations.description")
+        },
+        resettable(toggle(animations_on), animations_on, !reduced),
+    )
+}
+
+fn sounds_row(sounds_on: State<bool>, default: bool) -> impl IntoElement {
+    settings_row(
+        IconType::VolumeMax,
+        t("oneclient.settings.appearance.sounds.title"),
+        t("oneclient.settings.appearance.sounds.description"),
+        resettable(toggle(sounds_on), sounds_on, default),
     )
 }
 
@@ -433,6 +456,17 @@ inventory::submit! {
         title: "oneclient.settings.appearance.animations.title",
         description: "oneclient.layout.search.appearance.animations.description",
         keywords: &["reduce motion", "animations", "effects"],
+        route: Route::SettingsAppearance {},
+    }
+}
+
+inventory::submit! {
+    SearchItem {
+        id: "appearance.sounds",
+        icon: IconType::VolumeMax,
+        title: "oneclient.settings.appearance.sounds.title",
+        description: "oneclient.settings.appearance.sounds.description",
+        keywords: &["sound", "audio", "mute", "volume", "click"],
         route: Route::SettingsAppearance {},
     }
 }

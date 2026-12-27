@@ -1,20 +1,20 @@
 use bytes::Bytes;
 use freya::animation::*;
-use freya::engine::prelude::{Paint, SamplingOptions, SkData, SkImage, SkRect};
+use freya::engine::prelude::{SkRRect, SkRect};
 use freya::prelude::*;
 use freya::query::QueryStateData;
 use freya::router::*;
-use skia_safe::canvas::SrcRectConstraint;
-use skia_safe::sampling_options::CubicResampler;
 
 use crate::Route;
 use crate::components::Button;
 use crate::components::{
     ART_PREVIEW_EDGE, CodeBlock, CrashDialog, DynamicArt, FileDropOverlay, Icon, IconType,
-    OverlayPopup, Sidebar, accept_drop, bundled_art, copy_button,
+    OverlayPopup, Sidebar, accept_drop, bundled_art, copy_button, sidebar_pane,
 };
 use crate::i18n::{t, tf};
 use crate::layout::AnimatedAppOutlet;
+use crate::layout::scene::{Scene, paint_tint};
+use crate::motion::{Spring, use_spring};
 use crate::use_settings_snapshot;
 use oneclient_core::clusters::Cluster;
 use oneclient_core::images::BACKGROUND_IMAGE_EDGE;
@@ -314,30 +314,22 @@ impl Component for AppHomeBackground {
             }
         });
 
-        let (art, art_dep) = {
+        let art = {
             let reader = clusters_query.read();
             let state = reader.state();
             let clusters = state.ok().map_or(&[][..], Vec::as_slice);
-            let chosen = home_cluster(clusters, *active_id.read());
-            let dep = chosen.map(|c| c.id);
-            (home_art(chosen), dep)
+            home_art(home_cluster(clusters, *active_id.read()))
         };
 
         let (_, art_bytes) = art.use_bytes();
 
-        let fade = use_animation_with_dependencies(&art_dep, |conf, _| {
-            conf.on_creation(OnCreation::Run);
-            conf.on_change(OnChange::Rerun);
-            AnimNum::new(0., 1.)
-                .time(520)
-                .ease(Ease::Out)
-                .function(Function::Cubic)
-        });
-        let fade_opacity = fade.get().value();
+        // Home shows the scene off. Going to any other page puts it out of focus
+        let at_home = matches!(use_route::<Route>(), Route::Home {});
+        let focus = use_spring(if at_home { 1. } else { 0. }, Spring::GLIDE);
 
         ParallaxArt {
             art_bytes,
-            fade_opacity,
+            focus,
             parallax_enabled,
         }
         .into_element()
@@ -353,7 +345,7 @@ impl Component for SetupBackground {
         let parallax_enabled = use_settings_snapshot().settings.dynamic_background_enabled;
         ParallaxArt {
             art_bytes: bundled_art(),
-            fade_opacity: 1.,
+            focus: 0.,
             parallax_enabled,
         }
     }
@@ -362,7 +354,8 @@ impl Component for SetupBackground {
 #[derive(PartialEq, Clone)]
 pub struct ParallaxArt {
     pub art_bytes: Bytes,
-    pub fade_opacity: f32,
+    /// How sharp the scene is at the top of the window, from 0 for frosted all over to 1
+    pub focus: f32,
     pub parallax_enabled: bool,
 }
 
@@ -408,83 +401,61 @@ impl Component for ParallaxArt {
             }
         });
 
-        let mut img_cache = use_state(|| None::<(usize, SkImage)>);
-        let src_ptr = self.art_bytes.as_ptr() as usize;
-        let cached = img_cache.peek().clone();
-        let image = match cached {
-            Some((ptr, img)) if ptr == src_ptr => Some(img),
-            _ => {
-                let decoded = decode_background_image(&self.art_bytes)
-                    .map(|image| frosted(&image).unwrap_or(image));
-                if let Some(img) = &decoded {
-                    img_cache.set(Some((src_ptr, img.clone())));
-                }
-                decoded
-            }
-        };
+        // The scene shown, and the one it is taking over from
+        let mut shown = use_state(|| None::<(usize, Scene)>);
+        let mut leaving = use_state(|| None::<Scene>);
+        let source = self.art_bytes.as_ptr() as usize;
+        if shown.peek().as_ref().is_none_or(|(from, _)| *from != source)
+            && let Some(scene) = Scene::decode(&self.art_bytes)
+        {
+            leaving.set(shown.peek().as_ref().map(|(_, scene)| scene.clone()));
+            shown.set(Some((source, scene)));
+        }
 
+        let arriving = use_animation_with_dependencies(&source, |conf, _| {
+            conf.on_creation(OnCreation::Finish);
+            conf.on_change(OnChange::Rerun);
+            AnimNum::new(0., 1.)
+                .time(620)
+                .ease(Ease::Out)
+                .function(Function::Cubic)
+        });
+        let arrived = arriving.get().value();
+        if arrived >= 1. && leaving.peek().is_some() {
+            leaving.set(None);
+        }
+
+        let scene = shown.peek().as_ref().map(|(_, scene)| scene.clone());
+        let before = leaving.peek().clone();
         let parallax_enabled = self.parallax_enabled;
-        let fade_opacity = self.fade_opacity;
+        let focus = self.focus;
 
         let render_cb = RenderCallback::new(move |ctx: &mut FillRenderContext| {
             let RenderTarget::Background { canvas, .. } = &ctx.target else {
                 return;
             };
-            let Some(image) = &image else {
-                return;
-            };
-            let (w, h) = (ctx.size.width, ctx.size.height);
-            if w <= 0.0 || h <= 0.0 {
+            let size = (ctx.size.width, ctx.size.height);
+            if size.0 <= 0. || size.1 <= 0. {
                 return;
             }
-            let iw = image.width() as f32;
-            let ih = image.height() as f32;
-            if iw <= 0.0 || ih <= 0.0 {
-                return;
+            let pan = if parallax_enabled { current() } else { (0., 0.) };
+
+            let scenes = || {
+                let before = before.iter().map(|scene| (scene, 1.));
+                before.chain(scene.iter().map(|scene| (scene, arrived)))
+            };
+            for (scene, alpha) in scenes() {
+                scene.paint_frost(canvas, size, pan, alpha);
             }
-
-            let (cx, cy) = if parallax_enabled {
-                current()
-            } else {
-                (0.0, 0.0)
-            };
-
-            let canvas_aspect = w / h;
-            let img_aspect = iw / ih;
-            let (mut crop_w, mut crop_h) = if img_aspect > canvas_aspect {
-                (ih * canvas_aspect, ih)
-            } else {
-                (iw, iw / canvas_aspect)
-            };
-
-            const SCALE: f32 = 1.10;
-            crop_w /= SCALE;
-            crop_h /= SCALE;
-
-            const STRENGTH: f32 = 0.01;
-            let pan_x = cx * w * 0.5 * STRENGTH * (crop_w / w);
-            let pan_y = cy * h * 0.5 * STRENGTH * (crop_h / h);
-            let ccx = iw * 0.5 - pan_x;
-            let ccy = ih * 0.5 - pan_y;
-
-            let src = SkRect::new(
-                ccx - crop_w * 0.5,
-                ccy - crop_h * 0.5,
-                ccx + crop_w * 0.5,
-                ccy + crop_h * 0.5,
-            );
-            let dst = SkRect::new(0.0, 0.0, w, h);
-
-            let mut paint = Paint::default();
-            paint.set_anti_alias(true);
-            let sampling = SamplingOptions::from(CubicResampler::mitchell());
-            canvas.draw_image_rect_with_sampling_options(
-                image,
-                Some((&src, SrcRectConstraint::Strict)),
-                dst,
-                sampling,
-                &paint,
-            );
+            paint_tint(canvas, size);
+            if focus > 0. {
+                let (pane, radius) = sidebar_pane(ctx.size);
+                let pane = SkRect::new(pane.min_x(), pane.min_y(), pane.max_x(), pane.max_y());
+                let sidebar = SkRRect::new_rect_xy(pane, radius, radius);
+                for (scene, alpha) in scenes() {
+                    scene.paint_sharp(canvas, size, &sidebar, pan, alpha * focus);
+                }
+            }
         });
 
         rect()
@@ -516,82 +487,11 @@ impl Component for ParallaxArt {
             })
             .child(
                 rect()
-                    .expanded()
-                    .position(Position::new_absolute())
-                    .layer(Layer::Relative(1))
-                    .child(night_tint()),
-            )
-            .child(
-                rect()
                     .width(Size::fill())
                     .height(Size::fill())
-                    .position(Position::new_absolute())
-                    .layer(Layer::Relative(0))
-                    .opacity(fade_opacity)
-                    .child(
-                        rect()
-                            .key(src_ptr as u64)
-                            .width(Size::fill())
-                            .height(Size::fill())
-                            .background(render_cb),
-                    ),
+                    .background(render_cb),
             )
     }
-}
-
-fn decode_background_image(bytes: &Bytes) -> Option<SkImage> {
-    let data = unsafe { SkData::new_bytes(bytes) };
-    let img = SkImage::from_encoded(data)?;
-    Some(img.make_raster_image(None, None).unwrap_or(img))
-}
-
-const FROST_WIDTH_PX: f32 = 200.;
-const FROST_SIGMA: f32 = 5.;
-
-/// The scene as it looks through frosted glass. It is blurred once, small, and stretched to the
-/// window when it is drawn, so the blur costs nothing per frame
-fn frosted(image: &SkImage) -> Option<SkImage> {
-    let (iw, ih) = (image.width() as f32, image.height() as f32);
-    if iw <= 0. || ih <= 0. {
-        return None;
-    }
-    let (w, h) = (FROST_WIDTH_PX, (FROST_WIDTH_PX * ih / iw).max(1.));
-    let mut surface = skia_safe::surfaces::raster_n32_premul((w as i32, h as i32))?;
-    let mut paint = Paint::default();
-    paint.set_image_filter(skia_safe::image_filters::blur(
-        (FROST_SIGMA, FROST_SIGMA),
-        skia_safe::TileMode::Clamp,
-        None,
-        None,
-    ));
-    surface.canvas().draw_image_rect_with_sampling_options(
-        image,
-        None,
-        SkRect::new(0., 0., w, h),
-        SamplingOptions::new(
-            skia_safe::FilterMode::Linear,
-            skia_safe::MipmapMode::Linear,
-        ),
-        &paint,
-    );
-    Some(surface.image_snapshot())
-}
-
-/// Darkens the scene (or fades it, in a light theme) until text on it is easy to read
-fn night_tint() -> impl IntoElement {
-    let (top, bottom) = if colors::is_light() {
-        (150, 205)
-    } else {
-        (112, 190)
-    };
-    rect()
-        .width(Size::fill())
-        .height(Size::fill())
-        .background(
-            LinearGradient::new()
-                .stop((colors::page().with_a(top), 0.))
-                .stop((colors::page().with_a(bottom), 100.)),
-        )
 }
 
 pub(crate) fn navigate_back(at_home: bool) {

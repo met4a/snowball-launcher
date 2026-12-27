@@ -2,6 +2,7 @@ mod onboarding_navbar;
 mod sidebar;
 
 pub use onboarding_navbar::OnboardingNavbar;
+pub(crate) use sidebar::{row_of, sidebar_pane};
 pub use sidebar::{Sidebar, beside_account_row, beside_bell, sidebar_width};
 
 use freya::prelude::*;

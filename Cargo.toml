@@ -144,6 +144,7 @@ percent-encoding = {version = "=2.3.2"}
 url = {version = "=2.5.8", features = ["serde"]}
 uuid = {version = "=1.26.1", features = ["serde", "v4"]}
 wry = {version = "=0.58.2", default-features = false}
+rodio = {version = "=0.23.0", default-features = false, features = ["playback", "hound"]} # interface sounds
 windows-sys = {version = "=0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"]}
 
 # util (codegen/macro)
