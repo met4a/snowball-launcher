@@ -76,6 +76,8 @@ pub fn settings_row_danger(
     settings_row_inner(icon, title, description, trailing, RowTone::Danger)
 }
 
+const ROW_TILE_PX: f32 = 34.;
+
 #[derive(Clone, Copy, PartialEq)]
 enum RowTone {
     Normal,
@@ -98,9 +100,9 @@ fn settings_row_inner(
         .width(Size::fill())
         .content(Content::Flex)
         .cross_align(Alignment::Center)
-        .spacing(16.)
-        .padding(Gaps::new_symmetric(12., 16.))
-        .corner_radius(rounded(12.))
+        .spacing(14.)
+        .padding(Gaps::new(11., 16., 11., 12.))
+        .corner_radius(rounded(16.))
         .background(if danger {
             colors::danger().with_a(26)
         } else {
@@ -109,7 +111,23 @@ fn settings_row_inner(
         .maybe(danger, |el| {
             el.border(border_all_color(1., colors::danger().with_a(128)))
         })
-        .child(Icon::new(icon).maybe(danger, |icon| icon.color(colors::danger())))
+        .child(
+            rect()
+                .width(Size::px(ROW_TILE_PX))
+                .height(Size::px(ROW_TILE_PX))
+                .center()
+                .corner_radius(rounded(10.))
+                .background(if danger {
+                    colors::danger().with_a(40)
+                } else {
+                    colors::brand().with_a(30)
+                })
+                .child(Icon::new(icon).size(18.).color(if danger {
+                    colors::danger()
+                } else {
+                    colors::brand()
+                })),
+        )
         .child(
             rect()
                 .vertical()
@@ -118,7 +136,7 @@ fn settings_row_inner(
                 .child(
                     label()
                         .text(title)
-                        .font_size(text_size(16.))
+                        .font_size(text_size(14.5))
                         .font_weight(FontWeight::MEDIUM)
                         .color(colors::fg_primary()),
                 )

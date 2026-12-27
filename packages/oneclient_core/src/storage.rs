@@ -61,25 +61,25 @@ pub async fn storage_report(state: &LauncherState) -> LauncherResult<StorageRepo
     let config = paths::config_dir()?;
 
     let mut category_dirs = vec![
-        ("Packages", paths::packages_cache_dir()?),
+        ("Mods and packs", paths::packages_cache_dir()?),
         ("Minecraft versions", paths::versions_dir()?),
-        ("Libraries", paths::libraries_dir()?),
-        ("Assets", paths::assets_dir()?),
-        ("Natives", paths::natives_dir()?),
-        ("Java runtimes", paths::java_dir()?),
-        ("Shared game directory", paths::shared_minecraft_dir()?),
+        ("Game files", paths::libraries_dir()?),
+        ("Sounds and textures", paths::assets_dir()?),
+        ("Windows files of the game", paths::natives_dir()?),
+        ("Java", paths::java_dir()?),
+        ("Shared game folder", paths::shared_minecraft_dir()?),
         ("Logs", paths::logs_dir()?),
-        ("Image cache", paths::images_cache_dir()?),
-        ("Bundles", paths::bundles_dir()?),
+        ("Pictures", paths::images_cache_dir()?),
+        ("Mod sets", paths::bundles_dir()?),
     ];
     let shared_groups = paths::shared_groups_dir()?;
     if polyio::try_exists(&shared_groups).await.unwrap_or(false) {
-        category_dirs.push(("Custom shared directories", shared_groups));
+        category_dirs.push(("Your own shared folders", shared_groups));
     }
     // Only there once an instance has been reset
     let reset_backups = paths::cluster_reset_backups_dir()?;
     if polyio::try_exists(&reset_backups).await.unwrap_or(false) {
-        category_dirs.push(("Reset backups", reset_backups));
+        category_dirs.push(("Copies from before a reset", reset_backups));
     }
 
     let cluster_list = state.clusters.list().await?;
@@ -583,13 +583,13 @@ fn fixture_report() -> Option<StorageReport> {
             total_bytes: 1_284_000_000,
             categories: vec![
                 fake("Minecraft versions", 512_000_000),
-                fake("Packages", 368_000_000),
-                fake("Libraries", 240_000_000),
-                fake("Assets", 96_000_000),
-                fake("Java runtimes", 61_000_000),
-                fake("Shared game directory", 5_400_000),
+                fake("Mods and packs", 368_000_000),
+                fake("Game files", 240_000_000),
+                fake("Sounds and textures", 96_000_000),
+                fake("Java", 61_000_000),
+                fake("Shared game folder", 5_400_000),
                 fake("Logs", 1_200_000),
-                fake("Image cache", 400_000),
+                fake("Pictures", 400_000),
             ],
             clusters: vec![
                 fake("26.1.2 Fabric", 42_000_000),
@@ -603,15 +603,15 @@ fn fixture_report() -> Option<StorageReport> {
         "full" => StorageReport {
             total_bytes: 4_930_000_000,
             categories: vec![
-                fake("Packages", 2_100_000_000),
+                fake("Mods and packs", 2_100_000_000),
                 fake("Minecraft versions", 1_400_000_000),
-                fake("Libraries", 890_000_000),
-                fake("Assets", 412_000_000),
-                fake("Java runtimes", 118_000_000),
-                fake("Natives", 6_800_000),
-                fake("Shared game directory", 2_100_000),
+                fake("Game files", 890_000_000),
+                fake("Sounds and textures", 412_000_000),
+                fake("Java", 118_000_000),
+                fake("Windows files of the game", 6_800_000),
+                fake("Shared game folder", 2_100_000),
                 fake("Logs", 940_000),
-                fake("Bundles", 120_000),
+                fake("Mod sets", 120_000),
             ],
             clusters: vec![
                 fake("26.1.2 Fabric", 310_000_000),
