@@ -1,5 +1,5 @@
-//! Imports instances from third-party launchers (Prism and its MultiMC
-//! relatives, the Modrinth App)
+//! Imports instances from the previous Snowball launcher and from third-party
+//! launchers (Prism and its MultiMC relatives, the Modrinth App)
 //!
 //! Unlike the onboarding migration these never map onto OneClient's curated
 //! clusters: every imported instance becomes its own isolated cluster with its
@@ -12,6 +12,7 @@ mod java;
 pub mod modrinth_app;
 pub mod prism;
 mod screen;
+pub mod snowball;
 
 use std::path::{Path, PathBuf};
 
@@ -32,6 +33,7 @@ pub use screen::{
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ExternalLauncher {
+    Snowball,
     Prism,
     PolyMc,
     MultiMc,
@@ -41,6 +43,7 @@ pub enum ExternalLauncher {
 impl ExternalLauncher {
     pub fn id(self) -> &'static str {
         match self {
+            Self::Snowball => "snowball",
             Self::Prism => "prism",
             Self::PolyMc => "polymc",
             Self::MultiMc => "multimc",
@@ -50,6 +53,7 @@ impl ExternalLauncher {
 
     pub fn display_name(self) -> &'static str {
         match self {
+            Self::Snowball => "Old Snowball launcher",
             Self::Prism => "Prism Launcher",
             Self::PolyMc => "PolyMC",
             Self::MultiMc => "MultiMC",
@@ -153,6 +157,13 @@ impl ExternalDetection {
 pub async fn detect_all() -> Vec<ExternalDetection> {
     let mut found = Vec::new();
 
+    if let Some(root) = snowball::default_root() {
+        let detection = snowball::detect_at(&root).await;
+        if !detection.instances.is_empty() {
+            found.push(detection);
+        }
+    }
+
     for (launcher, root) in prism::default_roots() {
         if found.iter().any(|d: &ExternalDetection| d.root == root) {
             continue;
@@ -188,6 +199,9 @@ pub async fn detect_all() -> Vec<ExternalDetection> {
 /// For portable installs the user points at by hand
 #[tracing::instrument]
 pub async fn detect_folder(root: PathBuf) -> LauncherResult<Option<ExternalDetection>> {
+    if snowball::looks_like_root(&root) {
+        return Ok(Some(snowball::detect_at(&root).await));
+    }
     if modrinth_app::looks_like_root(&root) {
         return modrinth_app::detect_at(&root).await;
     }

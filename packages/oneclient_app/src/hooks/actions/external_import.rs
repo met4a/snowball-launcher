@@ -10,9 +10,10 @@ use oneclient_content::packages::PackageError;
 use oneclient_core::busy::{claim_import, import_running, modpack_job_idle, set_import_running};
 use oneclient_core::clusters::ModpackSource;
 use oneclient_core::{
-    ExternalImportReport, ExternalInstance, ImportChoices, InstanceArchive, UnpublishedCheck,
-    UnpublishedFile, alternative_version_id, discard_instance_archive, find_unpublished_mods,
-    import_external_instance, instance_mods_stamp, is_instance_archive, open_instance_archive,
+    ExternalImportReport, ExternalInstance, ExternalLauncher, ImportChoices, InstanceArchive,
+    UnpublishedCheck, UnpublishedFile, alternative_version_id, discard_instance_archive,
+    find_unpublished_mods, import_external_instance, instance_mods_stamp, is_instance_archive,
+    open_instance_archive,
 };
 use oneclient_events::{GroupedProgressSession, TaskCategory, TaskPhase};
 
@@ -376,6 +377,10 @@ impl Actions {
                         reviewed: _,
                     } = job;
                     let name = instance.name.clone();
+                    // The old launcher added Snowball at every start, so its mods folder has none
+                    let had_snowball = instance.launcher == ExternalLauncher::Snowball;
+                    let takes_bundles =
+                        bundles.is_some() || (had_snowball && instance.loader.is_modded());
                     let total = done + (batch_len - index) + queued_count();
                     let position = done + 1;
                     done += 1;
@@ -429,13 +434,16 @@ impl Actions {
                                     open_when_done: false,
                                 });
                             }
-                            if let Some(bundles) = bundles {
+                            if had_snowball {
+                                actions.hide_old_instances();
+                            }
+                            if takes_bundles {
                                 crate::hooks::take_bundles(
                                     &actions,
                                     &state,
                                     report.cluster_id,
                                     &report.cluster_name,
-                                    &bundles,
+                                    bundles,
                                 )
                                 .await;
                                 crate::hooks::invalidate_cluster_queries().await;

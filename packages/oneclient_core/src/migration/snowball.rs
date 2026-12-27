@@ -17,29 +17,61 @@ const IMPORT_EXCLUDE_TOP: &[&str] = &["mods", "logs", "crash-reports", ".fabric"
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct InstanceFile {
-    minecraft_version: String,
-    loader: String,
+pub(super) struct InstanceFile {
     #[serde(default)]
-    timestamps: Timestamps,
+    pub name: String,
+    pub minecraft_version: String,
+    pub loader: String,
+    pub loader_version: Option<String>,
+    #[serde(default)]
+    pub java: Java,
+    #[serde(default)]
+    pub memory: Memory,
+    #[serde(default)]
+    pub jvm_args: Vec<String>,
+    #[serde(default)]
+    pub window: Window,
+    #[serde(default)]
+    pub timestamps: Timestamps,
 }
 
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-struct Timestamps {
-    last_played: Option<String>,
+pub(super) struct Java {
+    pub required_major: Option<u32>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(super) struct Memory {
+    pub max_mb: Option<u32>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(super) struct Window {
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub fullscreen: bool,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(super) struct Timestamps {
+    pub last_played: Option<String>,
+    pub total_play_ms: u64,
 }
 
 fn instances_dir(root: &Path) -> PathBuf {
     root.join("instances")
 }
 
-fn game_dir(root: &Path, folder_name: &str) -> PathBuf {
+pub(super) fn game_dir(root: &Path, folder_name: &str) -> PathBuf {
     instances_dir(root).join(folder_name).join("minecraft")
 }
 
 /// The old launcher calls both kinds of Fabric "fabric"
-fn loader_of(file: &InstanceFile) -> Option<GameLoader> {
+pub(super) fn loader_of(file: &InstanceFile) -> Option<GameLoader> {
     let loader = file.loader.parse().ok()?;
     let old_minecraft = file
         .minecraft_version
@@ -58,7 +90,10 @@ pub async fn detect() -> LauncherResult<Option<MigrationDetection>> {
         return Ok(None);
     };
     let instances = find_instances(&root).await;
-    tracing::info!(instances = instances.len(), "found the previous Snowball launcher");
+    tracing::info!(
+        instances = instances.len(),
+        "found the previous Snowball launcher"
+    );
 
     Ok(Some(MigrationDetection {
         source: MigrationSource::Snowball,
@@ -67,8 +102,9 @@ pub async fn detect() -> LauncherResult<Option<MigrationDetection>> {
     }))
 }
 
-/// The last played one first. A folder without a readable instance file is left out
-async fn find_instances(root: &Path) -> Vec<SourceInstance> {
+/// Every instance with the name of its folder, the last played one first. A folder without a
+/// readable instance file is left out
+pub(super) async fn read_instances(root: &Path) -> Vec<(String, InstanceFile)> {
     let Ok(mut entries) = tokio::fs::read_dir(instances_dir(root)).await else {
         return Vec::new();
     };
@@ -87,28 +123,36 @@ async fn find_instances(root: &Path) -> Vec<SourceInstance> {
                 continue;
             }
         };
+        found.push((folder_name, file));
+    }
+    found.sort_by_cached_key(|(folder_name, file)| {
+        (
+            Reverse(file.timestamps.last_played.clone()),
+            folder_name.clone(),
+        )
+    });
+    found
+}
+
+async fn find_instances(root: &Path) -> Vec<SourceInstance> {
+    let mut found = Vec::new();
+    for (folder_name, file) in read_instances(root).await {
         let Some(mc_loader) = loader_of(&file) else {
             continue;
         };
         let has_game_dir = polyio::dir_has_content(&game_dir(root, &folder_name)).await;
-        found.push((
-            Reverse(file.timestamps.last_played),
-            SourceInstance {
-                instance_id: 0,
-                folder_name,
-                mc_version: file.minecraft_version,
-                target_mc_version: None,
-                mc_loader,
-                target_mc_loader: None,
-                categories: Vec::new(),
-                has_game_dir,
-            },
-        ));
+        found.push(SourceInstance {
+            instance_id: 0,
+            folder_name,
+            mc_version: file.minecraft_version,
+            target_mc_version: None,
+            mc_loader,
+            target_mc_loader: None,
+            categories: Vec::new(),
+            has_game_dir,
+        });
     }
-    found.sort_by(|(played_a, a), (played_b, b)| {
-        (played_a, &a.folder_name).cmp(&(played_b, &b.folder_name))
-    });
-    found.into_iter().map(|(_, instance)| instance).collect()
+    found
 }
 
 #[tracing::instrument(skip(state, target))]
@@ -122,7 +166,10 @@ pub async fn import_game_dir(
     };
     let src = game_dir(&root, folder_name);
     if !src.is_dir() {
-        tracing::warn!(folder_name, "old instance folder missing; nothing to import");
+        tracing::warn!(
+            folder_name,
+            "old instance folder missing; nothing to import"
+        );
         return Ok(());
     }
 
@@ -178,7 +225,11 @@ mod tests {
 
         let names: Vec<_> = found.iter().map(|i| i.folder_name.as_str()).collect();
         assert_eq!(names, ["Newest", "Older", "Never"]);
-        let loaders = [GameLoader::Fabric, GameLoader::LegacyFabric, GameLoader::Fabric];
+        let loaders = [
+            GameLoader::Fabric,
+            GameLoader::LegacyFabric,
+            GameLoader::Fabric,
+        ];
         assert_eq!([0, 1, 2].map(|i: usize| found[i].mc_loader), loaders);
         assert!(found[0].has_game_dir && !found[1].has_game_dir);
     }

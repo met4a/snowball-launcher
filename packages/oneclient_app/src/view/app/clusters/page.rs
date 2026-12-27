@@ -4,17 +4,19 @@ use freya::prelude::*;
 use freya::router::RouterContext;
 use oneclient_common::domain::GameLoader;
 use oneclient_common::{VersionKey, parse_mc_version};
+use oneclient_core::ExternalLauncher;
 use oneclient_core::clusters::Cluster;
 use oneclient_core::settings::ViewLayout;
 
 use crate::components::ClusterMenuTarget;
 use crate::components::{
     ART_PREVIEW_EDGE, Button, Dropdown, DynamicArt, FilterMenu, FilterOption, Icon, IconType,
-    InstanceRow, LaunchButton, ScrollArea, Segment, SegmentedControl, TabBar, TabItem, TextInput, VersionCard,
-    open_folder_button,
+    InstanceRow, LaunchButton, ScrollArea, Segment, SegmentedControl, TabBar, TabItem, TextInput,
+    VersionCard, open_folder_button,
 };
 use crate::hooks::{
-    settled_or_loading, use_active_cluster_id, use_clusters, use_version_metadata, use_view_state,
+    external_launchers, settled_or_loading, use_active_cluster_id, use_clusters, use_dispatch,
+    use_external_launchers, use_settings_snapshot, use_version_metadata, use_view_state,
 };
 use crate::i18n::{t, tf};
 use crate::routes::Route;
@@ -154,6 +156,7 @@ impl Component for Clusters {
         let clusters_query = use_clusters();
         let active_id = use_active_cluster_id();
         let show_create = use_state(|| false);
+        let show_import = use_state(|| false);
         let mut selected = use_state(|| None::<GridSelection>);
         let mut selected_cluster = use_state(|| None::<i64>);
         let mut filter = use_state(|| Filter::All);
@@ -161,6 +164,7 @@ impl Component for Clusters {
         let loaders = use_state(Vec::<String>::new);
         let sort = use_state(|| Sort::RecentFirst);
         let layout = use_view_state("clusters").layout;
+        let show_old_instances = !use_settings_snapshot().settings.old_instances_hidden;
         let mut body_width =
             use_state(|| window_logical_size().width - PAGE_PADDING.left() - PAGE_PADDING.right());
 
@@ -179,6 +183,7 @@ impl Component for Clusters {
                 .padding(PAGE_PADDING)
                 .spacing(24.)
                 .child(page_header(show_create))
+                .maybe_child(show_old_instances.then_some(OldInstances { show_import }))
                 .child(
                     rect()
                         .vertical()
@@ -191,7 +196,7 @@ impl Component for Clusters {
                                 .color(colors::fg_secondary()),
                         ),
                 )
-                .maybe_child(create_modal(show_create));
+                .maybe_child(create_modal(show_create, show_import));
         }
 
         let active_cluster = active_id
@@ -421,6 +426,7 @@ impl Component for Clusters {
                             .content(Content::Flex)
                             .spacing(18.)
                             .child(page_header(show_create))
+                            .maybe_child(show_old_instances.then_some(OldInstances { show_import }))
                             .child(toolbar(tabs, query, inline_search.then(|| filters.clone())))
                             .maybe_child((!inline_search).then(|| {
                                 rect()
@@ -486,14 +492,97 @@ impl Component for Clusters {
                     )
                     .child(sidebar),
             )
-            .maybe_child(create_modal(show_create))
+            .maybe_child(create_modal(show_create, show_import))
     }
 }
 
-fn create_modal(mut show_create: State<bool>) -> Option<Element> {
+fn create_modal(mut show_create: State<bool>, mut show_import: State<bool>) -> Option<Element> {
+    if *show_import.read() {
+        return Some(
+            CreateInstanceModal::new(move |()| show_import.set(false))
+                .for_import()
+                .into_element(),
+        );
+    }
     show_create
         .read()
         .then(|| CreateInstanceModal::new(move |()| show_create.set(false)).into_element())
+}
+
+/// Offers what is still in the previous Snowball launcher. Its own component, so the folders are
+/// only looked through while the note is wanted
+#[derive(PartialEq)]
+struct OldInstances {
+    show_import: State<bool>,
+}
+
+impl Component for OldInstances {
+    fn render(&self) -> impl IntoElement {
+        let dispatch = use_dispatch();
+        let mut show_import = self.show_import;
+        let count = external_launchers(&use_external_launchers())
+            .unwrap_or_default()
+            .iter()
+            .filter(|found| found.launcher == ExternalLauncher::Snowball)
+            .map(|found| found.instances.len())
+            .sum::<usize>();
+        if count == 0 {
+            return rect().into_element();
+        }
+
+        rect()
+            .horizontal()
+            .width(Size::fill())
+            .content(Content::Flex)
+            .cross_align(Alignment::Center)
+            .spacing(12.)
+            .padding(Gaps::new_symmetric(12., 14.))
+            .corner_radius(rounded(12.))
+            .background(colors::page_elevated())
+            .border(border_all_color(1., colors::component_border()))
+            .child(Icon::new(IconType::FolderDownload).size(20.))
+            .child(
+                rect()
+                    .vertical()
+                    .width(Size::flex(1.))
+                    .spacing(2.)
+                    .child(
+                        label()
+                            .text(if count == 1 {
+                                t("oneclient.clusters.page.old_instances.title.one").to_string()
+                            } else {
+                                tf(
+                                    "oneclient.clusters.page.old_instances.title.other",
+                                    &[&count],
+                                )
+                            })
+                            .font_size(text_size(14.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .color(colors::fg_primary()),
+                    )
+                    .child(
+                        label()
+                            .text(t("oneclient.clusters.page.old_instances.body"))
+                            .font_size(text_size(12.))
+                            .color(colors::fg_secondary()),
+                    ),
+            )
+            .child(
+                Button::new()
+                    .ghost()
+                    .small()
+                    .on_press(move |_| dispatch.hide_old_instances())
+                    .text(t("oneclient.clusters.page.old_instances.hide")),
+            )
+            .child(
+                Button::new()
+                    .primary()
+                    .small()
+                    .on_press(move |_| show_import.set(true))
+                    .text(t("oneclient.clusters.page.old_instances.import")),
+            )
+            .into_element()
+    }
 }
 
 pub(crate) fn shown<'a>(

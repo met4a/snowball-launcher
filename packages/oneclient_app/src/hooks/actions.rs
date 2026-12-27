@@ -284,6 +284,15 @@ impl Actions {
         }
     }
 
+    pub fn hide_old_instances(&self) {
+        if self
+            .mutate_settings(|settings| settings.old_instances_hidden = true)
+            .is_some()
+        {
+            self.persist();
+        }
+    }
+
     pub fn skip_microsoft_java(&self) {
         if self
             .mutate_settings(|settings| settings.skip_microsoft_java = true)

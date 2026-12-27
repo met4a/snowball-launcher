@@ -210,12 +210,8 @@ pub const LOADER_STEP: usize = 2;
 const _: () = assert!(matches!(SCRATCH_STEPS[LOADER_STEP], Step::Loader));
 const MODPACK_STEPS: [Step; 2] = [Step::Type, Step::Modpack];
 const MODPACK_FILE_STEPS: [Step; 3] = [Step::Type, Step::Modpack, Step::ImportMode];
-const MODPACK_IMPROVE_STEPS: [Step; 4] = [
-    Step::Type,
-    Step::Modpack,
-    Step::ImportMode,
-    Step::Bundles,
-];
+const MODPACK_IMPROVE_STEPS: [Step; 4] =
+    [Step::Type, Step::Modpack, Step::ImportMode, Step::Bundles];
 const IMPORT_FILE_STEPS: [Step; 2] = [Step::Type, Step::ImportSource];
 const IMPORT_STEPS: [Step; 4] = [
     Step::Type,
@@ -223,6 +219,9 @@ const IMPORT_STEPS: [Step; 4] = [
     Step::ImportMode,
     Step::Import,
 ];
+/// Where instances are picked, for someone who already knows they come from another launcher
+pub const IMPORT_STEP: usize = 3;
+const _: () = assert!(matches!(IMPORT_STEPS[IMPORT_STEP], Step::Import));
 const IMPROVE_STEPS: [Step; 5] = [
     Step::Type,
     Step::ImportSource,

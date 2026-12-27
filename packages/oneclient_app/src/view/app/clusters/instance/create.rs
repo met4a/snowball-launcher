@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 use freya::prelude::*;
-use oneclient_common::GameLoader;
 use freya::router::RouterContext;
+use oneclient_common::GameLoader;
 use oneclient_core::GameVersionKind;
 use oneclient_core::clusters::{ClusterKind, ModpackSource, PackChoices};
 
@@ -15,8 +15,8 @@ use super::shell::{Shell, shell};
 use super::steps;
 use crate::Route;
 use crate::hooks::{
-    ClusterAction, ExternalImportJob, settled_or_loading, use_active_cluster_id, use_cluster_mutation, use_clusters,
-    use_dispatch,
+    ClusterAction, ExternalImportJob, settled_or_loading, use_active_cluster_id,
+    use_cluster_mutation, use_clusters, use_dispatch,
 };
 use crate::i18n::{t, tf};
 use crate::utils::default_cluster;
@@ -137,6 +137,7 @@ pub struct CreateInstanceModal {
     on_close: EventHandler<()>,
     migrate_from: Option<(i64, GameLoader)>,
     version: Option<String>,
+    imports: bool,
 }
 
 impl CreateInstanceModal {
@@ -145,7 +146,14 @@ impl CreateInstanceModal {
             on_close: on_close.into(),
             migrate_from: None,
             version: None,
+            imports: false,
         }
+    }
+
+    /// Opens at the instances of other launchers
+    pub fn for_import(mut self) -> Self {
+        self.imports = true;
+        self
     }
 
     /// Opens at the loader, for someone who already picked the Minecraft version
@@ -173,6 +181,8 @@ impl Component for CreateInstanceModal {
             step: use_state(|| {
                 if self.version.is_some() {
                     LOADER_STEP
+                } else if self.imports {
+                    IMPORT_STEP
                 } else {
                     0
                 }
@@ -180,6 +190,8 @@ impl Component for CreateInstanceModal {
             choice: use_state(|| {
                 if self.version.is_some() {
                     TypeChoice::Scratch
+                } else if self.imports {
+                    TypeChoice::Import
                 } else {
                     TypeChoice::OneClient
                 }
@@ -192,10 +204,22 @@ impl Component for CreateInstanceModal {
             picked: use_state(|| None::<HashSet<String>>),
             editing: use_state(|| None::<String>),
             modpack_origin: use_state(|| ModpackOrigin::Browse),
-            import_source: use_state(|| ImportSource::File),
+            import_source: use_state(|| {
+                if self.imports {
+                    ImportSource::Launcher
+                } else {
+                    ImportSource::File
+                }
+            }),
             import_chosen: use_state(Vec::new),
             import_extra: use_state(Vec::new),
-            import_mode: use_state(|| ImportMode::Improve),
+            import_mode: use_state(|| {
+                if self.imports {
+                    ImportMode::AsIs
+                } else {
+                    ImportMode::Improve
+                }
+            }),
             bundle_page: use_state(|| 0usize),
             import_picked: use_state(HashMap::new),
             import_bundles: use_state(HashMap::new),
@@ -220,8 +244,8 @@ impl Component for CreateInstanceModal {
         let pick_pack = modpack_flow && picks.step == Step::ImportMode;
         let bundle_step = improving && picks.step == Step::Bundles;
         let no_targets = picks.improve_targets.as_ref().is_some_and(Vec::is_empty);
-        let finishes = (bundle_step && picks.last_bundle_page())
-            || (import_step && improving && no_targets);
+        let finishes =
+            (bundle_step && picks.last_bundle_page()) || (import_step && improving && no_targets);
         let checked = picks.import_screening.is_some();
         let check_failed = picks.import_screening_error.is_some();
         let finishing = picks.finishing;
@@ -286,10 +310,7 @@ impl Component for CreateInstanceModal {
             title: title.to_string(),
             subtitle,
             body: steps::body(wizard, &picks),
-            scrolls_itself: matches!(
-                picks.step,
-                Step::Folder | Step::Version | Step::Import
-            ),
+            scrolls_itself: matches!(picks.step, Step::Folder | Step::Version | Step::Import),
             note: footer_note(&picks),
             secondary_label: if first {
                 t("oneclient.common.cancel")
@@ -298,7 +319,9 @@ impl Component for CreateInstanceModal {
             }
             .to_string(),
             primary_label: match (modpack_step, origin) {
-                _ if finishing && !check_failed => t("oneclient.clusters.instance.create.checking_mods").to_string(),
+                _ if finishing && !check_failed => {
+                    t("oneclient.clusters.instance.create.checking_mods").to_string()
+                }
                 _ if finishes && check_failed && modpack_flow => {
                     t("oneclient.clusters.instance.create.install_unchecked").to_string()
                 }

@@ -100,14 +100,14 @@ pub async fn is_instance_archive(path: &Path) -> bool {
     }
 }
 
-fn space_problem(unpacked: u64, staging: &Path) -> Option<String> {
-    let need = unpacked.saturating_mul(2).saturating_add(SPACE_MARGIN);
-    let available = crate::settings::data_dir::available_space(staging)?;
+pub(super) fn space_problem(bytes: u64, target: &Path) -> Option<String> {
+    let need = bytes.saturating_add(SPACE_MARGIN);
+    let available = crate::settings::data_dir::available_space(target)?;
     (need > available).then(|| {
         format!(
             "There isn't enough free space to import this. It needs about {} MB on the drive with {}.",
             need / (1024 * 1024) + 1,
-            staging.display()
+            target.display()
         )
     })
 }
@@ -125,7 +125,7 @@ pub async fn open_instance_archive(path: &Path) -> LauncherResult<InstanceArchiv
     let unpacked = polyio::zip_uncompressed_size(path, |name| belongs_to(&prefixes, name)).await?;
     let staging = oneclient_common::paths::import_staging_dir()?;
     polyio::create_dir_all(&staging).await?;
-    if let Some(reason) = space_problem(unpacked, &staging) {
+    if let Some(reason) = space_problem(unpacked.saturating_mul(2), &staging) {
         return Err(ContentError::InvalidData { reason }.into());
     }
 

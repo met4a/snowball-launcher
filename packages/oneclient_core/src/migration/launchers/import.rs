@@ -8,6 +8,7 @@ use oneclient_cluster::{Cluster, ClusterUpdate, CreateClusterOptions, ProfileUpd
 use oneclient_common::Resolution;
 use oneclient_common::domain::ContentType;
 use oneclient_common::patch::Patch;
+use oneclient_common::paths;
 use oneclient_content::ContentCtx;
 use oneclient_content::bundles::{remove_artifact_from_cluster, set_artifact_enabled_to};
 use oneclient_content::modpacks::{BlockedFile, MODPACK_BUNDLE_NAME};
@@ -24,6 +25,7 @@ use crate::clusters::modpack::{
 };
 use crate::state::LauncherState;
 
+use super::archive::space_problem;
 use super::{ExternalInstance, ExternalSettings, LinkedPack};
 
 /// Content the package store manages; copied through the store rather than
@@ -238,6 +240,14 @@ pub async fn import_instance(
         .files
         .retain(|file| !choices.skip.contains(&file.hash));
     let left_out = found - scanned.files.len();
+    if !choices.move_files
+        && let Some(reason) = space_problem(
+            copied_bytes(&instance.game_dir, &scanned).await,
+            &paths::clusters_dir()?,
+        )
+    {
+        return Err(oneclient_content::ContentError::InvalidData { reason }.into());
+    }
     stage_disabled(&mut scanned, staging.dir_path()).await;
 
     let taken: Vec<String> = state
@@ -311,6 +321,36 @@ pub async fn import_instance(
             Err(err)
         }
     }
+}
+
+/// What a copy of the instance takes up, at most: a mod the store already has takes nothing
+async fn copied_bytes(game_dir: &Path, scanned: &ScannedContent) -> u64 {
+    let size = async |path: &Path| match tokio::fs::metadata(path).await {
+        Ok(metadata) if metadata.is_dir() => crate::storage::dir_size(path).await,
+        Ok(metadata) => metadata.len(),
+        Err(_) => 0,
+    };
+
+    let mut total = 0;
+    for file in &scanned.files {
+        total += size(&file.path).await;
+    }
+    for relative in &scanned.loose {
+        total += size(&game_dir.join(relative)).await;
+    }
+    if let Ok(mut entries) = polyio::read_dir(game_dir).await {
+        while let Ok(Some(entry)) = entries.next_entry().await {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if !COPY_EXCLUDE_TOP
+                .iter()
+                .any(|skip| skip.eq_ignore_ascii_case(&name))
+            {
+                total += size(&entry.path()).await;
+            }
+        }
+    }
+    total
 }
 
 /// `None` means "import it as a plain instance": the pack being gone, the
@@ -1430,6 +1470,30 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn only_what_gets_copied_counts_towards_the_space() {
+        let src = polyio::tempdir().await.unwrap();
+        let src = src.dir_path();
+        for (file, bytes) in [
+            ("options.txt", 1),
+            ("saves/World/level.dat", 10),
+            ("mods/one.jar", 100),
+            ("resourcepacks/Pack/pack.mcmeta", 1_000),
+            ("logs/latest.log", 10_000),
+            ("natives/lwjgl.dll", 100_000),
+        ] {
+            let path = src.join(file);
+            polyio::create_dir_all(path.parent().unwrap())
+                .await
+                .unwrap();
+            polyio::write(&path, vec![0; bytes]).await.unwrap();
+        }
+
+        let scanned = scan_content(src).await;
+
+        assert_eq!(copied_bytes(src, &scanned).await, 1_111);
+    }
+
+    #[tokio::test]
     async fn moving_into_an_existing_folder_keeps_its_nested_folders() {
         let src = polyio::tempdir().await.unwrap();
         let dst = polyio::tempdir().await.unwrap();
@@ -1531,18 +1595,30 @@ mod tests {
 
     #[test]
     fn only_a_newer_recorded_java_is_pinned() {
-        assert_eq!(java_plan(Some(21), Some(17), true, false), JavaPlan::Pin(21));
-        assert_eq!(java_plan(Some(17), Some(17), true, false), JavaPlan::Default);
+        assert_eq!(
+            java_plan(Some(21), Some(17), true, false),
+            JavaPlan::Pin(21)
+        );
+        assert_eq!(
+            java_plan(Some(17), Some(17), true, false),
+            JavaPlan::Default
+        );
         assert_eq!(java_plan(Some(8), Some(17), true, false), JavaPlan::Default);
         assert_eq!(java_plan(None, Some(17), true, false), JavaPlan::Default);
         assert_eq!(java_plan(Some(21), None, true, false), JavaPlan::Default);
         // Nothing to protect: a Forge 1.16.5 instance stays on Java 8
-        assert_eq!(java_plan(Some(21), Some(8), false, false), JavaPlan::Default);
+        assert_eq!(
+            java_plan(Some(21), Some(8), false, false),
+            JavaPlan::Default
+        );
     }
 
     #[test]
     fn improve_drops_the_arguments_a_pin_would_have_kept() {
-        assert_eq!(java_plan(Some(17), Some(8), true, true), JavaPlan::DropArgs(17));
+        assert_eq!(
+            java_plan(Some(17), Some(8), true, true),
+            JavaPlan::DropArgs(17)
+        );
         assert_eq!(java_plan(Some(17), Some(17), true, true), JavaPlan::Default);
         assert_eq!(java_plan(Some(17), Some(8), false, true), JavaPlan::Default);
     }

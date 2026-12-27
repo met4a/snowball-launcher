@@ -109,9 +109,7 @@ pub async fn import_game_dir(
     target: ImportTarget,
 ) -> LauncherResult<()> {
     match source {
-        MigrationSource::Snowball => {
-            snowball::import_game_dir(state, folder_name, target).await
-        }
+        MigrationSource::Snowball => snowball::import_game_dir(state, folder_name, target).await,
         MigrationSource::Vanilla => vanilla::import_game_dir(state, target).await,
     }
 }

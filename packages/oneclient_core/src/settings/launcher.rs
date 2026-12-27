@@ -90,6 +90,8 @@ pub struct LauncherSettings {
     pub language: Option<String>,
     pub view_states: BTreeMap<String, ViewState>,
     pub seen_onboarding: bool,
+    /// The note about instances in the previous launcher, once they came over or it was closed
+    pub old_instances_hidden: bool,
     pub skip_microsoft_java: bool,
     pub microsoft_java_migrated: bool,
     pub accepted_tos_version: u32,
@@ -191,6 +193,7 @@ impl Default for LauncherSettings {
             language: None,
             view_states: BTreeMap::new(),
             seen_onboarding: false,
+            old_instances_hidden: false,
             skip_microsoft_java: false,
             microsoft_java_migrated: false,
             accepted_tos_version: 0,

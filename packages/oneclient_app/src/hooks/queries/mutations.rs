@@ -159,20 +159,20 @@ pub async fn invalidate_profile_queries() {
     QueriesStorage::<ListClustersQuery>::invalidate_all().await;
 }
 
+/// `None` takes the ones that are on for everyone
 pub(crate) async fn take_bundles(
     actions: &crate::hooks::Actions,
     state: &std::sync::Arc<oneclient_core::LauncherState>,
     cluster_id: ClusterId,
     name: &str,
-    bundles: &[String],
+    bundles: Option<Vec<String>>,
 ) {
-    if bundles.is_empty() {
+    if bundles.as_ref().is_some_and(Vec::is_empty) {
         return;
     }
     let state = state.clone();
-    let bundles = bundles.to_vec();
     let failure = crate::launcher::off_ui(async move {
-        turn_on_bundles(&state, cluster_id, Some(&bundles)).await
+        turn_on_bundles(&state, cluster_id, bundles.as_deref()).await
     })
     .await;
     if let Some(reason) = failure {

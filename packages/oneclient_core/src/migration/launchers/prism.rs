@@ -249,11 +249,7 @@ fn known_component(uid: &str) -> bool {
 }
 
 async fn uses_group(pack: &PackFile, dir: &Path, group: &str) -> bool {
-    if pack
-        .components
-        .iter()
-        .any(|c| c.uid.starts_with(group))
-    {
+    if pack.components.iter().any(|c| c.uid.starts_with(group)) {
         return true;
     }
     let Ok(mut entries) = polyio::read_dir(dir.join("patches")).await else {
