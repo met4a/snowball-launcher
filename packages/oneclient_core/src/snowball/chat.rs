@@ -776,6 +776,8 @@ mod tests {
             &mut chat,
             r#"{"type":"lookup","found":true,"name":"Ann","uuid":"a","rank":"plus","given":null,"history":[],"seen":null}"#,
         );
+        // A lookup is its own answer, the server sends no admin-result with it
+        assert_eq!(chat.admin.answer.number, 1);
         apply(
             &mut chat,
             r#"{"type":"rank-set","uuid":"a","rank":"staff","history":[{"rank":"staff","byName":"Me","at":5}]}"#,
@@ -787,7 +789,7 @@ mod tests {
         let refused = r#"{"type":"admin-result","action":"mute","ok":false,"message":"No."}"#;
         apply(&mut chat, refused);
         apply(&mut chat, refused);
-        assert_eq!(chat.admin.answer.number, 2);
+        assert_eq!(chat.admin.answer.number, 3);
         assert!(!chat.admin.answer.ok);
 
         forget_account(&mut chat);
