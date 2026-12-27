@@ -1836,12 +1836,12 @@ mod grouped_abort_tests {
         let ended = run(GroupedProgressEvent::End {
             session_id: Uuid::new_v4(),
         });
-        assert!(ended.iter().any(|entry| entry.body == "Complete"));
+        assert!(ended.iter().any(|entry| entry.body == "Done"));
 
         let aborted = run(GroupedProgressEvent::Abort {
             session_id: Uuid::new_v4(),
         });
-        assert!(aborted.iter().all(|entry| entry.body != "Complete"));
+        assert!(aborted.iter().all(|entry| entry.body != "Done"));
         assert!(aborted.is_empty());
     }
 }

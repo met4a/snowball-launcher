@@ -212,25 +212,25 @@ mod tests {
     #[test]
     fn the_confirmation_counts_the_package_being_toggled() {
         let pending = pending(&["Sodium Extra", "Reese's Sodium Options"], &[]);
-        assert_eq!(confirm_label(&pending), "Disable all 3");
+        assert_eq!(confirm_label(&pending), "Turn off all 3");
     }
 
     #[test]
     fn an_only_optional_impact_never_claims_anything_is_required() {
         let pending = pending(&[], &["Iris"]);
 
-        assert_eq!(confirm_label(&pending), "Disable anyway");
+        assert_eq!(confirm_label(&pending), "Turn off anyway");
         let summary = summary(&pending);
-        assert!(summary.contains("optionally depends on"), "{summary}");
-        assert!(summary.contains("stays enabled"), "{summary}");
-        assert!(!summary.contains("requires"), "{summary}");
+        assert!(summary.contains("doesn't need it"), "{summary}");
+        assert!(summary.contains("stays on"), "{summary}");
+        assert!(!summary.contains("can't work"), "{summary}");
     }
 
     #[test]
     fn one_dependent_reads_as_one() {
         let summary = summary(&pending(&["Iris"], &[]));
         assert!(
-            summary.starts_with("One installed package requires Sodium."),
+            summary.starts_with("One mod can't work without Sodium,"),
             "{summary}"
         );
     }
@@ -239,7 +239,7 @@ mod tests {
     fn several_dependents_read_as_several() {
         let summary = summary(&pending(&["Iris", "Sodium Extra"], &[]));
         assert!(
-            summary.starts_with("2 installed packages require Sodium."),
+            summary.starts_with("2 mods can't work without Sodium,"),
             "{summary}"
         );
     }

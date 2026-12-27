@@ -28,7 +28,7 @@ pub enum ClusterError {
     #[error("invalid settings profile: {reason}")]
     InvalidProfile { reason: String },
 
-    #[error("invalid minecraft version: {0}")]
+    #[error("{0} isn't a Minecraft version")]
     InvalidVersion(String),
 
     #[error(transparent)]
@@ -43,19 +43,19 @@ pub enum ClusterError {
     #[error(transparent)]
     Request(#[from] oneclient_net::RequestError),
 
-    #[error("cluster {0} not found")]
+    #[error("instance {0} is gone")]
     NotFound(i64),
 
-    #[error("cluster folder '{0}' not found on disk")]
+    #[error("the folder of this instance is gone: {0}")]
     FolderNotFound(String),
 
-    #[error("cluster is in {0} stage")]
+    #[error("this instance is busy ({0})")]
     Busy(ClusterStage),
 
-    #[error("cluster is missing a required Java version")]
+    #[error("this instance has no Java that fits")]
     MissingJavaVersion,
 
-    #[error("loader {0} is not compatible with {1}")]
+    #[error("{0} doesn't exist for {1}")]
     MismatchedLoader(GameLoader, GameLoader),
 
     #[error("setting profile '{0}' not found")]
@@ -64,10 +64,10 @@ pub enum ClusterError {
     #[error("cluster has no settings profile assigned")]
     NoProfile,
 
-    #[error("cluster {0} is already running")]
+    #[error("instance {0} is open already")]
     AlreadyRunning(i64),
 
-    #[error("cluster name is empty after sanitization")]
+    #[error("this name has no letters or numbers")]
     EmptyName,
 
     #[error("invalid name: {0}")]
@@ -82,24 +82,24 @@ pub enum ClusterError {
     #[error("unknown cluster kind id {0} in database")]
     InvalidKind(i64),
 
-    #[error("cluster {0} always uses its own game directory")]
+    #[error("instance {0} always has its own game folder")]
     DedicatedRequired(i64),
 
     #[error("{0} already uses that folder, so there is nothing to sync.")]
     SameFolder(String),
 
-    #[error("{0} is still used by an instance; move those instances to another folder first.")]
+    #[error("There are still instances in {0}. Give them another folder first.")]
     SharedGroupInUse(String),
 
-    #[error("A shared folder named {0} already exists.")]
+    #[error("You already have a shared folder called {0}.")]
     SharedGroupExists(String),
 
-    #[error("There is no shared folder named {0}.")]
+    #[error("There is no shared folder called {0}.")]
     SharedGroupMissing(String),
 
-    #[error("Use letters or numbers in the folder name.")]
+    #[error("The name needs at least one letter or number.")]
     InvalidSharedGroupName,
 
-    #[error("{0} is the name of a built-in folder option; pick another name.")]
+    #[error("{0} is taken by the launcher. Pick another name.")]
     ReservedSharedGroupName(String),
 }

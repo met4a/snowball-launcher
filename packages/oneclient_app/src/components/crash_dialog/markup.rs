@@ -196,7 +196,7 @@ mod tests {
     #[test]
     fn a_missing_game_dir_still_reads_as_a_sentence() {
         let out = resolve_placeholders("Open %profileroot%/mods", None);
-        assert_eq!(out, "Open your game folder/mods");
+        assert_eq!(out, "Open the game folder/mods");
     }
 
     #[test]

@@ -712,26 +712,26 @@ mod tests {
         let mut game = GameState::default();
         assert_eq!(
             launch_button_state(&game, 1, false, false),
-            ("Launch", true)
+            ("Play", true)
         );
 
         game.begin_launch(1);
         assert_eq!(
             launch_button_state(&game, 1, false, false),
-            ("Launching", false)
+            ("Starting", false)
         );
 
         // Held past a failure which parks the stage at `Exited`
         game.stages.insert(1, LaunchStage::Exited);
         assert_eq!(
             launch_button_state(&game, 1, false, false),
-            ("Launching", false)
+            ("Starting", false)
         );
 
         game.finish_launch(1);
         assert_eq!(
             launch_button_state(&game, 1, false, false),
-            ("Launch", true)
+            ("Play", true)
         );
     }
 
@@ -752,7 +752,7 @@ mod tests {
         let mut game = GameState::default();
         assert_eq!(
             launch_button_state(&game, 1, false, true),
-            ("Folder in use", false)
+            ("Folder busy", false)
         );
 
         game.stages.insert(1, LaunchStage::Running);

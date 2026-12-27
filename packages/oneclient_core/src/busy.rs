@@ -14,27 +14,27 @@ pub enum Busy {
         "a modpack is being set up in a cluster sharing its game folder, wait for it to finish"
     )]
     SharedModpackJob,
-    #[error("it is being reset, wait for the reset to finish")]
+    #[error("it's being reset, let that finish first")]
     Resetting,
-    #[error("its files are being checked, wait for the check to finish")]
+    #[error("its files are being checked, let that finish first")]
     Verifying,
-    #[error("it is syncing from the shared folder, wait for the sync to finish")]
+    #[error("it's syncing from the shared folder, let that finish first")]
     Syncing,
-    #[error("a cluster is syncing from the shared folder, wait for the sync to finish")]
+    #[error("an instance is syncing from the shared folder, let that finish first")]
     SharedSync,
-    #[error("it is being exported, wait for the export to finish")]
+    #[error("it's being exported, let that finish first")]
     Exporting,
-    #[error("an export is already running, wait for it to finish")]
+    #[error("another export is running, let it finish first")]
     OtherExport,
-    #[error("an import is already running, wait for it to finish")]
+    #[error("another import is running, let it finish first")]
     Importing,
-    #[error("it is already launching")]
+    #[error("it's starting already")]
     Launching,
-    #[error("the game is running, close it first")]
+    #[error("Minecraft is open, close it first")]
     Running,
-    #[error("its updates are being checked, wait for the check to finish")]
+    #[error("it's looking for updates, let that finish first")]
     CheckingUpdates,
-    #[error("its content is being changed, wait for it to finish")]
+    #[error("its mods are being changed, let that finish first")]
     Writing,
 }
 

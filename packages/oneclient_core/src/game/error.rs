@@ -15,7 +15,7 @@ pub enum GameError {
         actual: String,
     },
 
-    #[error("cluster is missing a required Java version")]
+    #[error("this instance has no Java that fits")]
     MissingJavaVersion,
 
     #[error("forge processor failed: {0}")]
@@ -24,34 +24,34 @@ pub enum GameError {
     #[error("processor main class not found for {0}")]
     ProcessorMainClass(String),
 
-    #[error("cluster {0} is already running")]
+    #[error("instance {0} is open already")]
     AlreadyRunning(i64),
 
-    #[error("another cluster ({0}) is already running in the same directory")]
+    #[error("another instance ({0}) is open in the same folder")]
     DirectoryInUse(i64),
 
     #[error(
-        "{0} is already running in the shared game directory; close it before launching another cluster"
+        "{0} is open in the shared folder. Close it first"
     )]
     SharedDirectoryBusy(String),
 
-    #[error("this instance is being reset or copied; wait for that to finish before launching it")]
+    #[error("this instance is being reset or copied. Play it when that's done")]
     Resetting,
 
     #[error(
-        "the problem mod search is switching this instance's mods; launch it again once that finishes"
+        "the problem finder is changing this instance's mods. Press Play again when that's done"
     )]
     Diagnosing,
 
     #[error(
-        "this instance's last reset didn't finish; run Reset Instance again from its settings before launching it"
+        "the last reset stopped halfway. Run Reset instance again in its settings, then play it"
     )]
     ResetUnfinished,
 
-    #[error("this instance is syncing from the shared folder; wait for it to finish")]
+    #[error("this instance is syncing from the shared folder. Play it when that's done")]
     Syncing,
 
-    #[error("{0} is syncing from the shared folder; wait for it to finish before launching")]
+    #[error("{0} is syncing from the shared folder. Press Play again when that's done")]
     SharedDirectorySyncing(String),
 
     #[error(
@@ -69,7 +69,7 @@ pub enum GameError {
     )]
     ModLinkFailed(String),
 
-    #[error("failed to spawn the game process: {0}")]
+    #[error("Minecraft didn't start: {0}")]
     Spawn(String),
 
     #[error(
@@ -77,7 +77,7 @@ pub enum GameError {
     )]
     WrapperSpawn { program: String, reason: String },
 
-    #[error("start the game once on this version before changing this setting")]
+    #[error("play this version once, then you can change this")]
     OptionsOutdated,
 
     #[error("the game isn't running")]

@@ -36,34 +36,34 @@ use version::Predicate;
 
 #[derive(Debug, Error)]
 pub enum BisectError {
-    #[error("Close the game before changing which mods are being tested")]
+    #[error("Close Minecraft before you change which mods are tested")]
     GameRunning,
 
-    #[error("A problem mod search is already running for this cluster")]
+    #[error("The problem finder is already on for this instance")]
     AlreadyRunning,
 
-    #[error("A problem mod search is already running in {name}. Finish or stop it there first")]
+    #[error("The problem finder is on in {name}. Finish or stop it there first")]
     RunningElsewhere { name: String },
 
-    #[error("No problem mod search is running for this cluster")]
+    #[error("The problem finder isn't on for this instance")]
     NotRunning,
 
-    #[error("At least two enabled mods are needed to search for a problem mod")]
+    #[error("You need at least two mods turned on to look for the problem")]
     TooFewMods,
 
-    #[error("There is no earlier answer to undo")]
+    #[error("There's no answer to take back")]
     NothingToUndo,
 
-    #[error("The search isn't waiting for an answer right now")]
+    #[error("There's nothing to answer right now")]
     NothingToAnswer,
 
-    #[error("There are no mods left to search for another problem")]
+    #[error("There are no mods left to test")]
     CannotContinue,
 
-    #[error("The search is not stuck, so there is nothing to look into")]
+    #[error("The problem finder isn't stuck")]
     NotHalted,
 
-    #[error("That mod is no longer off, so answer the question instead")]
+    #[error("That mod is on again, so answer the question")]
     NoSuggestion,
 
     #[error(

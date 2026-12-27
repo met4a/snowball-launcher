@@ -71,7 +71,7 @@ pub async fn prepare_cluster(
     let owned = shared_progress.is_none().then(|| {
         GroupedProgressSession::start(
             &state.services.events,
-            format!("Downloading game - {}", cluster.mc_version),
+            format!("Downloading Minecraft {}", cluster.mc_version),
         )
     });
     let progress = shared_progress.or(owned.as_ref()).expect("session present");

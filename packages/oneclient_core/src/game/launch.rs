@@ -46,7 +46,7 @@ pub struct LaunchedGame {
 /// What a launch calls its progress, so a play button can find its own
 #[must_use]
 pub fn launch_progress_title(instance: &str) -> String {
-    format!("Launching {instance}")
+    format!("Starting {instance}")
 }
 
 #[tracing::instrument(skip(state, account))]

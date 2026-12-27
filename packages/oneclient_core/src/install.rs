@@ -22,26 +22,23 @@ pub struct InstallText {
 impl InstallText {
     pub const ENGLISH: Self = Self {
         installing: |name| format!("Installing {name}"),
-        required_by: |dependency, project| format!("{dependency} (required by {project})"),
+        required_by: |dependency, project| format!("{dependency} (needed by {project})"),
         datapack_target: |name, world| format!("{name} to {world}"),
-        datapack_no_file: || "This version has no file to download".to_string(),
+        datapack_no_file: || "There's nothing to download for this version".to_string(),
         datapack_not_zip: || {
-            "This version is a mod, not a data pack. Pick a .zip version instead".to_string()
+            "This version is a mod. For a data pack, pick a version that is a .zip".to_string()
         },
-        added: |name| format!("Added {name}."),
+        added: |name| format!("{name} is in."),
         added_with_dependencies: |name, count| {
             format!(
-                "Added {name} with {count} dependenc{}.",
-                if count == 1 { "y" } else { "ies" }
+                "{name} is in, with {count} mod{} it needs.",
+                if count == 1 { "" } else { "s" }
             )
         },
-        could_not_add: |missing| format!("Could not add: {missing}."),
-        live_deferred: || {
-            "Minecraft is running, so it will be there at the next launch.".to_string()
-        },
+        could_not_add: |missing| format!("These didn't make it in: {missing}."),
+        live_deferred: || "Minecraft is open, so you'll see it next time you play.".to_string(),
         resetting: || {
-            "Wait for the reset or copy to finish before changing this instance's content."
-                .to_string()
+            "Let the reset or copy finish, then change the mods and packs.".to_string()
         },
     };
 }
@@ -598,18 +595,18 @@ mod tests {
 
     #[test]
     fn the_install_body_says_what_happened() {
-        assert_eq!(body(&[], &[], false), "Added Sodium.");
+        assert_eq!(body(&[], &[], false), "Sodium is in.");
         assert_eq!(
             body(&["Fabric API"], &[], false),
-            "Added Sodium with 1 dependency."
+            "Sodium is in, with 1 mod it needs."
         );
         assert_eq!(
             body(&["a", "b"], &["c", "d"], false),
-            "Added Sodium with 2 dependencies. Could not add: c, d."
+            "Sodium is in, with 2 mods it needs. These didn't make it in: c, d."
         );
         assert_eq!(
             body(&[], &[], true),
-            "Added Sodium. Minecraft is running, so it will be there at the next launch."
+            "Sodium is in. Minecraft is open, so you'll see it next time you play."
         );
     }
 

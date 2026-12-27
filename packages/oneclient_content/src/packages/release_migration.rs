@@ -568,7 +568,7 @@ pub async fn revalidate_release_migration(
 
     if evaluation.unreachable || !evaluation.unavailable.is_empty() {
         return Err(crate::error::ContentError::InvalidData {
-            reason: "Could not verify all selected packages' current dependencies".into(),
+            reason: "Not all of the mods these need could be looked up".into(),
         });
     }
 

@@ -103,5 +103,5 @@ async fn a_mod_installs_with_its_dependencies() {
         panic!("a data pack install is never screened");
     };
     let err = datapack.result.unwrap_err().to_string();
-    assert!(err.contains("not a data pack"), "{err}");
+    assert!(err.contains("This version is a mod"), "{err}");
 }

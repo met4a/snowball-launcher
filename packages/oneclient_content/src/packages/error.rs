@@ -5,25 +5,25 @@ use oneclient_common::domain::ProviderId;
 
 #[derive(Debug, Error)]
 pub enum PackageError {
-    #[error("no primary download file on version")]
+    #[error("this version has no file to download")]
     NoPrimaryFile,
-    #[error("package is not a modpack")]
+    #[error("this isn't a modpack")]
     NotModpack,
-    #[error("unsupported modpack format")]
+    #[error("this kind of modpack doesn't work here")]
     UnsupportedModpackFormat,
     #[error("missing API key for provider {0:?}")]
     MissingApiKey(ProviderId),
     #[error("unsupported package body type")]
     UnsupportedBody(PackageBody),
-    #[error("package is not compatible with cluster Minecraft version")]
+    #[error("this is made for another Minecraft version")]
     IncompatibleMcVersion,
-    #[error("package is not compatible with cluster loader")]
+    #[error("this is made for another mod loader")]
     IncompatibleLoader,
-    #[error("cluster {0} not found")]
+    #[error("instance {0} is gone")]
     ClusterNotFound(i64),
-    #[error("artifact file missing at {0}")]
+    #[error("this file is missing: {0}")]
     ArtifactMissing(String),
-    #[error("hash mismatch: expected {expected}, got {actual}")]
+    #[error("the download is broken (expected {expected}, got {actual})")]
     HashMismatch { expected: String, actual: String },
     #[error("provider {0:?} does not support this operation")]
     UnsupportedProvider(ProviderId),
@@ -35,9 +35,9 @@ pub enum PackageError {
     NotFound(String),
     #[error("{0} names several CurseForge projects, pick one by id: {1}")]
     AmbiguousSlug(String, String),
-    #[error("{} can only be downloaded from the CurseForge website", .0.file_name)]
+    #[error("CurseForge only gives out {} on its website", .0.file_name)]
     ManualDownload(Box<crate::modpacks::BlockedFile>),
-    #[error("Stop mod diagnostics before adding, removing or updating mods in this cluster")]
+    #[error("Stop the problem finder before you change this instance's mods")]
     DiagnosticsRunning,
 }
 

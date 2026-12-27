@@ -11,9 +11,9 @@ pub enum BundleError {
     #[error("failed to parse polymrpack manifest")]
     InvalidManifest,
 
-    #[error("bundle file missing at {0}")]
+    #[error("a mod set's file is missing: {0}")]
     MissingFile(String),
 
-    #[error("bundle not found: {0}")]
+    #[error("this mod set is gone: {0}")]
     NotFound(String),
 }

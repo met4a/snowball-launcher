@@ -45,18 +45,18 @@ impl CrashDiagnosis {
     #[must_use]
     pub fn title(&self) -> String {
         match self {
-            Self::CorruptArchive { .. } => "A damaged file crashed the game".to_string(),
-            Self::OutOfMemory => "Minecraft ran out of memory".to_string(),
-            Self::NativeOutOfMemory => "Your PC ran out of memory".to_string(),
-            Self::UnsupportedJava => "This Java version cannot run the game".to_string(),
+            Self::CorruptArchive { .. } => "One of the game's files is broken".to_string(),
+            Self::OutOfMemory => "Minecraft needs more RAM".to_string(),
+            Self::NativeOutOfMemory => "Your PC has no RAM left".to_string(),
+            Self::UnsupportedJava => "This game needs another Java".to_string(),
             Self::ModLoadFailure { problems } => problems_title(problems),
-            Self::ModLinkage => "A mod does not fit this version of Minecraft".to_string(),
-            Self::GraphicsDriver => "The game could not start graphics".to_string(),
+            Self::ModLinkage => "One of your mods is for another Minecraft version".to_string(),
+            Self::GraphicsDriver => "Your graphics driver didn't work".to_string(),
             Self::NativeCrash { frame: Some(frame) } => format!("{frame} crashed the game"),
-            Self::NativeCrash { frame: None } => "The game crashed outside Java".to_string(),
-            Self::ShutdownTimeout => "The game took too long to close".to_string(),
+            Self::NativeCrash { frame: None } => "Something outside Minecraft crashed".to_string(),
+            Self::ShutdownTimeout => "Minecraft didn't close in time".to_string(),
             Self::UnknownJvmOption { option, .. } => {
-                format!("Java does not accept the {option} flag")
+                format!("Java doesn't know {option}")
             }
         }
     }
@@ -65,70 +65,60 @@ impl CrashDiagnosis {
     pub fn body(&self) -> String {
         match self {
             Self::CorruptArchive { file: Some(file) } => format!(
-                "The game could not read {file} - the file is damaged. \
-                 Verifying will re-download anything that does not match."
+                "{file} is broken, so the game couldn't open it. Check the game files and \
+                 it's downloaded again."
             ),
-            Self::CorruptArchive { file: None } => "The game could not read one of its \
-                 library or mod files - it is damaged. Verifying will re-download \
-                 anything that does not match."
+            Self::CorruptArchive { file: None } => "One of the mods or game files is broken, so \
+                 the game couldn't open it. Check the game files and it's downloaded again."
                 .to_string(),
-            Self::OutOfMemory => "The game asked for more memory than it was allowed. \
-                 Raising the memory allocation usually fixes this, and so does running \
-                 fewer mods."
+            Self::OutOfMemory => "The game used all the RAM it was given. Give it more, or play \
+                 with fewer mods."
                 .to_string(),
-            Self::NativeOutOfMemory => "Your computer had no memory left for the game. Close \
-                 other programs, or lower the memory allocation if it is more than half your RAM."
+            Self::NativeOutOfMemory => "There was no RAM left on your PC. Close some other \
+                 programs. If the game gets more than half of your RAM, give it less."
                 .to_string(),
-            Self::UnsupportedJava => "The game was built for a different Java version than \
-                 the one it launched with. Switching this cluster to the Java version it \
-                 expects will fix it."
+            Self::UnsupportedJava => "It started with a Java it can't run on. Pick the right one \
+                 in this instance's Java setting."
                 .to_string(),
             Self::ModLoadFailure { problems } if !problems.is_empty() => problems_body(problems),
-            Self::ModLoadFailure { .. } => "The mod loader refused to start. Usually one of your \
-                 mods was built for a different Minecraft version, or it needs another mod that \
-                 is not installed."
+            Self::ModLoadFailure { .. } => "The mod loader gave up before the game started. Most \
+                 of the time a mod is for another Minecraft version, or it needs a mod you \
+                 don't have."
                 .to_string(),
-            Self::ModLinkage => "A mod called into code that this version of Minecraft does \
-                 not have. That normally means the mod was built for another version, or two \
-                 of your mods disagree about one."
+            Self::ModLinkage => "A mod looked for something this Minecraft version doesn't have. \
+                 It's probably made for another version, or two of your mods don't fit together."
                 .to_string(),
-            Self::GraphicsDriver => "The game could not create a graphics context. This is \
-                 almost always an out-of-date or missing graphics driver rather than \
-                 anything in the launcher."
+            Self::GraphicsDriver => "The game couldn't open a window to draw in. Install the \
+                 newest driver for your graphics card and try again."
                 .to_string(),
             Self::NativeCrash { frame: Some(frame) } => format!(
-                "The game died inside {frame}, not in Minecraft or a mod, so nothing \
-                 recorded a stack trace. A graphics driver named here usually means the \
-                 driver is out of date - and a rendering mod that does not match the \
-                 version it was built against pushes the driver into the same failure."
+                "The crash was in {frame}, not in Minecraft or a mod. If that's your graphics \
+                 driver, update it. A graphics mod for the wrong version can cause this too."
             ),
-            Self::NativeCrash { frame: None } => "The game died inside native code rather \
-                 than in Minecraft or a mod, so nothing recorded a stack trace. This is \
-                 almost always a graphics driver, an overlay hooked into the game, or a \
-                 rendering mod that does not match the version it was built against."
+            Self::NativeCrash { frame: None } => "The crash wasn't in Minecraft or a mod. Mostly \
+                 it's the graphics driver, a program that draws on top of the game, or a \
+                 graphics mod for the wrong version."
                 .to_string(),
-            Self::ShutdownTimeout => "Minecraft was still shutting down when its own watchdog \
-                 stopped waiting, so it closed itself and wrote a crash report. Nothing is \
-                 damaged. A large mod set is the usual reason a shutdown runs this long."
+            Self::ShutdownTimeout => "It took so long to close that Minecraft stopped itself and \
+                 wrote a crash report. Nothing is broken. It happens with a lot of mods."
                 .to_string(),
             Self::UnknownJvmOption {
                 option,
                 experimental: true,
             } => format!(
-                "{option} is an experimental flag, so Java only accepts it after \
-                 -XX:+UnlockExperimentalVMOptions. Add that flag before it in JVM Arguments in \
-                 the cluster's settings or the global Minecraft settings, or remove {option}."
+                "{option} is experimental, so Java wants -XX:+UnlockExperimentalVMOptions in \
+                 front of it. Add that to Extra Java arguments, in this instance's settings or \
+                 in Settings under Minecraft, or take {option} out."
             ),
             Self::UnknownJvmOption { option, .. } if is_heap_flag(option) => format!(
-                "Java refused to start because the {option} size is not valid. Check Memory in \
-                 the cluster's settings or the global Minecraft settings, and remove or fix \
-                 {option} in JVM Arguments there."
+                "The size after {option} isn't right, so Java didn't start. Look at RAM and \
+                 at Extra Java arguments, in this instance's settings and in Settings under \
+                 Minecraft."
             ),
             Self::UnknownJvmOption { option, .. } => format!(
-                "Java refused to start because it does not accept the {option} flag. It may be \
-                 written wrong, or the Java version this cluster uses may not support it. Remove \
-                 or fix it in JVM Arguments in the cluster's settings or the global Minecraft \
-                 settings, or pick a newer Java version for this cluster."
+                "Java didn't start because it doesn't know {option}. Maybe there's a typo in \
+                 it, or this Java is too old. Look at Extra Java arguments, in this instance's \
+                 settings and in Settings under Minecraft, or pick a newer Java."
             ),
         }
     }
@@ -1216,7 +1206,7 @@ mod tests {
         assert_eq!(diagnose("Unrecognized option: /Users/max/mods"), None);
 
         let body = |line| diagnose(line).unwrap().body();
-        assert!(body("Invalid maximum heap size: -Xmx0M").contains("Memory"));
+        assert!(body("Invalid maximum heap size: -Xmx0M").contains("RAM"));
         assert!(
             body(
                 "Error: VM option 'UseEpsilonGC' is experimental and must be enabled via \
@@ -1910,7 +1900,7 @@ mod tests {
 
         assert_eq!(
             CrashDiagnosis::NativeCrash { frame: None }.title(),
-            "The game crashed outside Java"
+            "Something outside Minecraft crashed"
         );
     }
 
@@ -2308,7 +2298,7 @@ mod tests {
         );
 
         let crash = watch.take().expect("a mod load failure");
-        assert_eq!(crash.title(), "Sodium is incompatible with OptiFabric");
+        assert_eq!(crash.title(), "Sodium doesn't work with OptiFabric");
         assert_eq!(crash.remedy(), Some(CrashRemedy::OpenMods));
     }
 
@@ -2376,7 +2366,7 @@ mod tests {
         };
 
         assert_eq!(crash.title(), "A mod stopped the game from starting");
-        assert!(crash.body().starts_with("The mod loader refused to start."));
+        assert!(crash.body().starts_with("The mod loader gave up"));
         assert!(crash.mod_issues().is_empty());
     }
 

@@ -1322,7 +1322,7 @@ mod tests {
         assert_eq!(
             package_list_text(&exported, ContentType::Mod, None),
             format!(
-                "- {} | {} | enabled",
+                "- {} | {} | on",
                 kept.name,
                 kept.bundle_name.clone().unwrap()
             )

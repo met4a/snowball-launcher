@@ -852,7 +852,7 @@ mod tests {
         assert_eq!(content_line(&summary), "336 mods, 1 shader");
         assert_eq!(
             content_line(&ModpackSummary::default()),
-            "Configs and settings only"
+            "Only configs and settings"
         );
     }
 }

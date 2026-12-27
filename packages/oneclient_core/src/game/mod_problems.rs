@@ -19,11 +19,11 @@ const PLATFORMS: [(&str, &str); 10] = [
 ];
 
 pub(crate) const INSTALL_ADVICE: &str =
-    "Install what they ask for, or remove the mods that need it.";
+    "Add what's missing, or take out the mods that need it.";
 pub(crate) const PLATFORM_ADVICE: &str =
-    "Use a version of the mod made for this cluster, or remove it from the cluster.";
+    "Get the version made for this instance, or take the mod out.";
 pub(crate) const INCOMPATIBLE_ADVICE: &str =
-    "Remove one mod from each incompatible pair, or update them to versions that work together.";
+    "Take one of the two out, or update them until they fit together.";
 
 const MOD_LOAD_MARKERS: [&str; 11] = [
     "WrongMinecraftVersionException",
@@ -178,8 +178,8 @@ impl ModProblem {
             };
 
             return match self.requirer() {
-                Some(by) => format!("{by} does not work with {other}"),
-                None => format!("{other} is incompatible with another mod"),
+                Some(by) => format!("{by} doesn't work with {other}"),
+                None => format!("{other} doesn't work with another mod"),
             };
         }
 
@@ -195,9 +195,9 @@ impl ModProblem {
         }
 
         match (self.requirer(), present) {
-            (Some(by), Some(present)) => format!("{by} needs {needed}, but {present} is installed"),
+            (Some(by), Some(present)) => format!("{by} needs {needed}, but you have {present}"),
             (Some(by), None) => format!("{by} needs {needed}"),
-            (None, Some(present)) => format!("{needed} is required, but {present} is installed"),
+            (None, Some(present)) => format!("{needed} is required, but you have {present}"),
             (None, None) => format!("{needed} is missing"),
         }
     }
@@ -242,21 +242,21 @@ pub fn problems_title(problems: &[ModProblem]) -> String {
 
         return match (shared, first.kind) {
             (true, ModProblemKind::Incompatible) => {
-                format!("{} mods are incompatible with {name}", problems.len())
+                format!("{} mods don't work with {name}", problems.len())
             }
             (true, _) if first.is_platform() => format!(
-                "{} mods are not made for this version of {name}",
+                "{} mods aren't made for this version of {name}",
                 problems.len()
             ),
             (true, _) => format!("{} mods need {name}", problems.len()),
             (false, _) if all(ModProblemKind::Incompatible) => {
-                "Some mods are incompatible with each other".to_string()
+                "Some of your mods don't work together".to_string()
             }
-            (false, _) if any_incompatible => "Some mods cannot be loaded together".to_string(),
+            (false, _) if any_incompatible => "Some of your mods don't fit together".to_string(),
             (false, _) if problems.iter().all(ModProblem::is_platform) => {
-                "Some mods are not made for this cluster".to_string()
+                "Some mods aren't made for this instance".to_string()
             }
-            (false, _) => "Some mods are missing what they depend on".to_string(),
+            (false, _) => "Some mods need others you don't have".to_string(),
         };
     }
 
@@ -264,24 +264,24 @@ pub fn problems_title(problems: &[ModProblem]) -> String {
 
     if first.kind == ModProblemKind::Incompatible {
         return match by {
-            Some(by) => format!("{by} is incompatible with {name}"),
-            None => format!("{name} is incompatible with another mod"),
+            Some(by) => format!("{by} doesn't work with {name}"),
+            None => format!("{name} doesn't work with another mod"),
         };
     }
 
     if first.is_platform() {
         return match by {
-            Some(by) => format!("{by} is not made for this version of {name}"),
-            None => format!("This version of {name} is not supported"),
+            Some(by) => format!("{by} isn't made for this version of {name}"),
+            None => format!("This version of {name} doesn't work here"),
         };
     }
 
     match (by, first.kind) {
         (Some(by), ModProblemKind::WrongVersion) => {
-            format!("{by} needs a different version of {name}")
+            format!("{by} needs another version of {name}")
         }
         (Some(by), _) => format!("{by} needs {name}"),
-        (None, ModProblemKind::WrongVersion) => format!("The wrong version of {name} is installed"),
+        (None, ModProblemKind::WrongVersion) => format!("You have the wrong version of {name}"),
         (None, _) => format!("{name} is missing"),
     }
 }
@@ -334,7 +334,7 @@ pub fn problem_issues(problems: &[ModProblem]) -> Vec<CrashModIssue> {
         let source = problem.required_by.as_ref().map(|by| {
             let note = match problem.kind {
                 ModProblemKind::Incompatible => {
-                    format!("Incompatible with {}", problem.dependency.display_name())
+                    format!("Doesn't work with {}", problem.dependency.display_name())
                 }
                 _ if problem.is_platform() => format!("Made for {}", problem.needed()),
                 _ => format!("Needs {}", problem.needed()),
@@ -1218,11 +1218,11 @@ mod tests {
 
         assert_eq!(
             problems_title(&problems),
-            "Iris needs a different version of Sodium"
+            "Iris needs another version of Sodium"
         );
         assert_eq!(
             problems_body(&problems),
-            format!("Iris needs Sodium 0.5.4 or later, but 0.5.1 is installed. {INSTALL_ADVICE}")
+            format!("Iris needs Sodium 0.5.4 or later, but you have 0.5.1. {INSTALL_ADVICE}")
         );
     }
 
@@ -1238,7 +1238,7 @@ mod tests {
 
         assert_eq!(
             problems_title(&problems),
-            "Fabric API is not made for this version of Minecraft"
+            "Fabric API isn't made for this version of Minecraft"
         );
         assert_eq!(
             problems_body(&problems),
@@ -1261,11 +1261,11 @@ mod tests {
 
         assert_eq!(
             problems_title(&problems),
-            "Sodium is incompatible with OptiFabric"
+            "Sodium doesn't work with OptiFabric"
         );
         assert_eq!(
             problems_body(&problems),
-            format!("Sodium does not work with OptiFabric 1.14.3. {INCOMPATIBLE_ADVICE}")
+            format!("Sodium doesn't work with OptiFabric 1.14.3. {INCOMPATIBLE_ADVICE}")
         );
     }
 
@@ -1289,7 +1289,7 @@ mod tests {
         assert!(body.contains(INCOMPATIBLE_ADVICE));
         assert_eq!(
             problems_title(&problems),
-            "Some mods cannot be loaded together"
+            "Some of your mods don't fit together"
         );
     }
 
@@ -1358,7 +1358,7 @@ mod tests {
         assert_eq!(issues[0].target.version.as_deref(), Some("1.14.3"));
         assert_eq!(issues[0].sources[0].name, "Sodium");
         assert_eq!(issues[0].sources[0].version.as_deref(), Some("0.6.0"));
-        assert_eq!(issues[0].sources[0].note, "Incompatible with OptiFabric");
+        assert_eq!(issues[0].sources[0].note, "Doesn't work with OptiFabric");
     }
 
     fn jar(hash: &str, enabled: bool, name: &str, id: &str, version: &str) -> InstalledJar {
@@ -1577,7 +1577,7 @@ mod tests {
         let crash = watch.take().expect("a mod load failure");
         assert_eq!(
             crash.title(),
-            "MacOS Input Fixes is not made for this version of Minecraft"
+            "MacOS Input Fixes isn't made for this version of Minecraft"
         );
     }
 
