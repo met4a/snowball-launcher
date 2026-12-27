@@ -216,7 +216,7 @@ def main():
     })
     legal = ROOT / "tools" / "legal"
     write("oneclient/tos.json", {
-        "version": 1, "privacy_version": 1, "updated_at": "2026-10-27",
+        "version": 1, "privacy_version": 1, "updated_at": "2026-12-27",
         "terms": (legal / "terms.md").read_text("utf-8"), "privacy": (legal / "privacy.md").read_text("utf-8"),
         "terms_url": "https://snowball.krakensmp.xyz/terms.html", "privacy_url": "https://snowball.krakensmp.xyz/privacy.html",
     })
