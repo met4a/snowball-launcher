@@ -1,18 +1,16 @@
 use freya::prelude::*;
 
-use crate::components::{Button, Icon, IconType, OverlayPopup, ScrollArea, Spinner};
-use crate::i18n::t;
+use super::banner::{Banner, banner};
+use crate::components::{Button, OverlayPopup, ScrollArea, Spinner};
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::border_all_color;
 
-pub const DIALOG_WIDTH: f32 = 1020.;
-pub const DIALOG_HEIGHT: f32 = 660.;
-pub const RAIL_WIDTH: f32 = 368.;
+const DIALOG_WIDTH: f32 = 860.;
+const DIALOG_HEIGHT: f32 = 690.;
 pub const PANE_PADDING: f32 = 24.;
 
 pub struct Shell {
-    pub rail: Element,
-    pub eyebrow: Option<String>,
+    pub banner: Banner,
     pub title: String,
     pub subtitle: String,
     pub body: Element,
@@ -29,8 +27,7 @@ pub struct Shell {
 
 pub fn shell(parts: Shell) -> Element {
     let Shell {
-        rail,
-        eyebrow,
+        banner: about,
         title,
         subtitle,
         body,
@@ -56,114 +53,74 @@ pub fn shell(parts: Shell) -> Element {
                 .center()
                 .child(
                     rect()
-                        .horizontal()
+                        .vertical()
                         .width(Size::px(DIALOG_WIDTH))
                         .height(Size::px(DIALOG_HEIGHT))
                         .max_width(Size::window_percent(94.))
                         .max_height(Size::window_percent(92.))
                         .content(Content::Flex)
-                        .corner_radius(rounded(16.))
+                        .corner_radius(rounded(22.))
                         .overflow(Overflow::Clip)
                         .background(colors::page_elevated())
-                        .border(border_all_color(1., colors::component_border()))
-                        .child(rail)
-                        .child(
+                        .border(border_all_color(1., colors::glass_rim()))
+                        .child(banner(about, on_close))
+                        .child(header(title, subtitle))
+                        .child(if scrolls_itself {
                             rect()
-                                .vertical()
-                                .width(Size::flex(1.0))
-                                .height(Size::fill())
-                                .content(Content::Flex)
-                                .child(header(eyebrow, title, subtitle, on_close))
-                                .child(if scrolls_itself {
-                                    rect()
-                                        .key("body-fixed")
+                                .key("body-fixed")
+                                .width(Size::fill())
+                                .height(Size::flex(1.0))
+                                .padding(Gaps::new(0., PANE_PADDING, 8., PANE_PADDING))
+                                .child(body)
+                                .into_element()
+                        } else {
+                            rect()
+                                .key("body-scroll")
+                                .width(Size::fill())
+                                .height(Size::flex(1.0))
+                                .child(
+                                    ScrollArea::new()
                                         .width(Size::fill())
-                                        .height(Size::flex(1.0))
+                                        .height(Size::fill())
                                         .padding(Gaps::new(0., PANE_PADDING, 8., PANE_PADDING))
-                                        .child(body)
-                                        .into_element()
-                                } else {
-                                    rect()
-                                        .key("body-scroll")
-                                        .width(Size::fill())
-                                        .height(Size::flex(1.0))
-                                        .child(
-                                            ScrollArea::new()
-                                                .width(Size::fill())
-                                                .height(Size::fill())
-                                                .padding(Gaps::new(
-                                                    0.,
-                                                    PANE_PADDING,
-                                                    8.,
-                                                    PANE_PADDING,
-                                                ))
-                                                .scrollbar_gutter(true)
-                                                .child(body),
-                                        )
-                                        .into_element()
-                                })
-                                .child(footer(
-                                    note,
-                                    secondary_label,
-                                    primary_label,
-                                    primary_enabled && !primary_busy,
-                                    primary_busy,
-                                    on_secondary,
-                                    on_primary,
-                                )),
-                        ),
+                                        .scrollbar_gutter(true)
+                                        .child(body),
+                                )
+                                .into_element()
+                        })
+                        .child(footer(
+                            note,
+                            secondary_label,
+                            primary_label,
+                            primary_enabled && !primary_busy,
+                            primary_busy,
+                            on_secondary,
+                            on_primary,
+                        )),
                 ),
         )
         .into_element()
 }
 
-fn header(
-    eyebrow: Option<String>,
-    title: String,
-    subtitle: String,
-    on_close: EventHandler<()>,
-) -> Element {
+fn header(title: String, subtitle: String) -> Element {
     rect()
-        .horizontal()
+        .vertical()
         .width(Size::fill())
-        .content(Content::Flex)
-        .cross_align(Alignment::Start)
-        .spacing(16.)
-        .padding(Gaps::new(22., PANE_PADDING, 16., PANE_PADDING))
+        .spacing(3.)
+        .padding(Gaps::new(18., PANE_PADDING, 14., PANE_PADDING))
         .child(
-            rect()
-                .vertical()
-                .width(Size::flex(1.0))
-                .spacing(5.)
-                .maybe_child(eyebrow.map(|eyebrow| {
-                    label()
-                        .text(eyebrow)
-                        .font_size(text_size(11.))
-                        .font_weight(FontWeight::MEDIUM)
-                        .color(colors::fg_secondary())
-                }))
-                .child(
-                    label()
-                        .text(title)
-                        .font_size(text_size(20.))
-                        .font_weight(FontWeight::SEMI_BOLD)
-                        .color(colors::fg_primary()),
-                )
-                .child(
-                    label()
-                        .text(subtitle)
-                        .font_size(text_size(13.))
-                        .line_height(1.35)
-                        .color(colors::fg_secondary()),
-                ),
+            label()
+                .text(title)
+                .font_size(text_size(18.))
+                .font_weight(FontWeight::SEMI_BOLD)
+                .color(colors::fg_strong()),
         )
         .child(
-            Button::new()
-                .ghost()
-                .icon()
-                .alt(t("oneclient.common.close"))
-                .on_press(move |_| on_close.call(()))
-                .child(Icon::new(IconType::XClose).size(16.)),
+            label()
+                .text(subtitle)
+                .font_size(text_size(13.))
+                .line_height(1.35)
+                .color(colors::fg_secondary()),
         )
         .into_element()
 }
@@ -184,16 +141,6 @@ fn footer(
         .cross_align(Alignment::Center)
         .spacing(20.)
         .padding(Gaps::new(16., PANE_PADDING, 16., PANE_PADDING))
-        .border(
-            Border::new()
-                .fill(colors::component_border())
-                .width(BorderWidth {
-                    top: 1.,
-                    right: 0.,
-                    bottom: 0.,
-                    left: 0.,
-                }),
-        )
         .child(
             label()
                 .text(note)

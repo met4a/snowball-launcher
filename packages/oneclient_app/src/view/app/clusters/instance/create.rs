@@ -10,7 +10,7 @@ use super::copy::{footer_note, heading, is_ready, step_value};
 use super::data::{Picks, import_jobs, pack_choices, resolve};
 use super::details::DetailsState;
 use super::model::*;
-use super::rail::{Rail, RowState, rail, steps_card, version_art};
+use super::banner::{Banner, StepState, steps_strip, version_art};
 use super::shell::{Shell, shell};
 use super::steps;
 use crate::Route;
@@ -51,7 +51,7 @@ fn create_action(wizard: Wizard, picks: &Picks) -> Option<ClusterAction> {
     })
 }
 
-fn wizard_rail(wizard: Wizard, picks: &Picks) -> Element {
+fn wizard_banner(wizard: Wizard, picks: &Picks) -> Banner {
     let description = wizard.details.description.read().trim().to_string();
     let tags = wizard.details.tags.read().clone();
 
@@ -91,19 +91,19 @@ fn wizard_rail(wizard: Wizard, picks: &Picks) -> Element {
         description
     };
 
-    let rows = picks
+    let steps = picks
         .steps
         .iter()
         .enumerate()
         .map(|(index, step)| {
             let state = if index < picks.index {
-                RowState::Done
+                StepState::Done
             } else if index == picks.index {
-                RowState::Current
+                StepState::Current
             } else {
-                RowState::Pending
+                StepState::Pending
             };
-            let value = if state == RowState::Pending {
+            let value = if state == StepState::Pending {
                 String::new()
             } else {
                 step_value(wizard, picks, *step)
@@ -119,17 +119,17 @@ fn wizard_rail(wizard: Wizard, picks: &Picks) -> Element {
     }
     .picked_cover(wizard.details.cover.read().clone());
 
-    rail(Rail {
+    Banner {
         art,
         title,
         subtitle,
-        card: steps_card(rows),
+        strip: steps_strip(steps),
         tags: if picks.step == Step::Customize {
             tags
         } else {
             Vec::new()
         },
-    })
+    }
 }
 
 #[derive(PartialEq)]
@@ -305,8 +305,7 @@ impl Component for CreateInstanceModal {
         let migrate_from = self.migrate_from.map(|(source, _)| source);
 
         shell(Shell {
-            rail: wizard_rail(wizard, &picks),
-            eyebrow: None,
+            banner: wizard_banner(wizard, &picks),
             title: title.to_string(),
             subtitle,
             body: steps::body(wizard, &picks),

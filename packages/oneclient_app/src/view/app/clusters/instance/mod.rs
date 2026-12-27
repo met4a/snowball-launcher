@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use oneclient_content::packages::{CachedPackageMeta, ProviderId};
 use oneclient_core::BundleArchive;
 
+mod banner;
 mod cards;
 mod copy;
 mod create;
@@ -11,7 +12,6 @@ mod details;
 mod edit;
 mod import;
 mod model;
-mod rail;
 mod shell;
 mod steps;
 

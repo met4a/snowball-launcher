@@ -6,7 +6,7 @@ use oneclient_common::domain::GameLoader;
 use oneclient_core::clusters::ClusterKind;
 
 use super::details::{DetailsState, details_body};
-use super::rail::{Rail, facts_card, rail, version_art};
+use super::banner::{Banner, facts_strip, version_art};
 use super::shell::{Shell, shell};
 use crate::hooks::{ClusterAction, use_cluster_mutation};
 use crate::i18n::t;
@@ -100,11 +100,11 @@ impl Component for EditInstanceModal {
         let close_save = self.on_close.clone();
 
         shell(Shell {
-            rail: rail(Rail {
+            banner: Banner {
                 art,
                 title,
                 subtitle,
-                card: facts_card(vec![
+                strip: facts_strip(vec![
                     (
                         t("oneclient.clusters.instance.edit.facts.type"),
                         kind_label(self.facts.kind).to_string(),
@@ -116,8 +116,7 @@ impl Component for EditInstanceModal {
                     (t("oneclient.clusters.instance.edit.facts.loader"), loader),
                 ]),
                 tags,
-            }),
-            eyebrow: Some(t("oneclient.clusters.instance.edit.eyebrow").to_string()),
+            },
             title: t("oneclient.clusters.instance.edit.title").to_string(),
             subtitle: t("oneclient.clusters.instance.edit.subtitle").to_string(),
             body: details_body(

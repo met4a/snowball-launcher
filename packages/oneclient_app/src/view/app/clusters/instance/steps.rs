@@ -19,7 +19,7 @@ use super::model::{
     VersionCheck, Wizard,
 };
 use super::model::{kind_bit, version_kinds};
-use super::rail::version_art;
+use super::banner::version_art;
 use crate::components::{
     Button, CARD_GRID_H, Dropdown, GRID_GAP, Icon, IconType, OptionalModCard, ScrollArea,
     TextInput, centered_spinner,
