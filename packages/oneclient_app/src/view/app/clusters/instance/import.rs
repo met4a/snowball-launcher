@@ -57,6 +57,8 @@ impl Component for ImportStep {
         ScrollArea::new()
             .width(Size::fill())
             .height(Size::fill())
+            // Clear of the scrollbar
+            .padding(Gaps::new(0., 14., 0., 0.))
             .child(
                 rect()
                     .vertical()

@@ -289,6 +289,7 @@ pub fn cell_card(card: CellCard) -> Element {
                                 .font_size(text_size(14.))
                                 .font_weight(FontWeight::MEDIUM)
                                 .max_lines(1)
+                                .text_overflow(TextOverflow::Ellipsis)
                                 .color(colors::fg_primary()),
                         )
                         .maybe_child(corner),

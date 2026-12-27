@@ -309,7 +309,8 @@ impl Component for Admin {
                 ScrollArea::new()
                     .width(Size::fill())
                     .height(Size::fill())
-                    .padding(Gaps::new(0., 0., PAGE_PADDING_PX, 0.))
+                    // Clear of the scrollbar
+                    .padding(Gaps::new(0., 14., PAGE_PADDING_PX, 0.))
                     .child(section),
             ),
         )
