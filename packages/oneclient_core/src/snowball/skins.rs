@@ -942,7 +942,7 @@ mod tests {
         let kept = old.add(&png(64, false), "Kept", "file", None, None).await.unwrap();
         let new = library("new");
         copy_library(old.dir(), &new).await.unwrap();
-        assert_eq!(new.list().await.unwrap(), [kept.clone()]);
+        assert_eq!(new.list().await.unwrap(), std::slice::from_ref(&kept));
 
         new.remove(&kept.id).await.unwrap();
         copy_library(old.dir(), &new).await.unwrap();

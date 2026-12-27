@@ -633,6 +633,7 @@ mod tests {
     #[tokio::test]
     #[ignore = "uses the network"]
     async fn the_server_hands_out_a_one_time_id() {
+        oneclient_net::install_crypto_provider();
         let body = reqwest::get(format!("{SNOWBALL_CHAT_URL}/nonce"))
             .await
             .unwrap()

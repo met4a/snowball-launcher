@@ -286,7 +286,7 @@ async fn import_pinned_legacy_fabric(version: &str) -> Option<String> {
 #[tokio::test]
 #[ignore = "requires network"]
 async fn a_loader_version_oneclient_does_not_offer_is_left_unpinned() {
-    assert_eq!(import_pinned_legacy_fabric("0.16.5").await, None);
+    assert_eq!(import_pinned_legacy_fabric("0.0.1").await, None);
     assert_eq!(
         import_pinned_legacy_fabric("0.19.5").await.as_deref(),
         Some("0.19.5")

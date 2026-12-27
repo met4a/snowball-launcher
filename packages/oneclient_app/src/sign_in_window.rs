@@ -22,7 +22,7 @@ pub fn run() -> ExitCode {
         .map_err(anyhow::Error::from)
         .and_then(|_| Ok(serde_json::from_str::<SignInRequest>(&line)?));
 
-    match request.and_then(|request| show(request)) {
+    match request.and_then(show) {
         Ok(redirect) => {
             if let Some(redirect) = redirect {
                 let mut stdout = std::io::stdout();
