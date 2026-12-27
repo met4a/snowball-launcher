@@ -1,3 +1,10 @@
+## 3.0.1 (2026-12-27)
+
+### Fixes
+
+- **Your old instances keep your own mods.** Moving one over from the previous Snowball launcher now only adds Snowball itself. 3.0.0 also added Iris and FPS mods you had not picked.
+- **Shaders are your choice on 1.21.11 too,** as they already were on 26.2. Without Iris, Snowball can use more of its own speed-ups. If an instance already has Iris from Snowball, the launcher asks at the next start whether you want to keep it.
+
 ## 3.0.0 (2026-12-27)
 
 The Snowball launcher, made new. It comes with Snowball 2.4.0.
