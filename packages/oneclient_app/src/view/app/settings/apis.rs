@@ -82,7 +82,13 @@ impl Component for SettingsApis {
                 t("oneclient.settings.apis.curseforge_key.description"),
                 resettable(
                     TextInput::new(curseforge_key)
-                        .placeholder(t("oneclient.common.default"))
+                        .placeholder(
+                            if oneclient_common::constants::CURSEFORGE_API_KEY.is_empty() {
+                                t("oneclient.common.optional")
+                            } else {
+                                t("oneclient.common.default")
+                            },
+                        )
                         .width(Size::px(220.)),
                     curseforge_key,
                     String::new(),

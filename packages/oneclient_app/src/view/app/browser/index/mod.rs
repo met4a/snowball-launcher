@@ -22,10 +22,10 @@ use crate::components::{
 use crate::hooks::{
     BROWSE_PAGE_SIZE, BrowserUiState, bundle_overrides_map, bundles_with_status_items,
     category_list, cluster_content_items, content_type_for_slug, pick_version_metadata,
-    search_items, search_pending, search_total, settled_or_loading, use_browser_compat,
+    query_error, search_items, search_pending, search_total, settled_or_loading, use_browser_compat,
     use_browser_state_store, use_browser_type, use_bundle_overrides, use_bundles_with_status,
     use_cluster_content, use_clusters, use_debounced, use_package_categories, use_package_search,
-    use_versions, use_view_state, versions_metadata,
+    use_settings_snapshot, use_versions, use_view_state, versions_metadata,
 };
 use crate::hooks::{SearchOverride, use_cluster};
 use crate::i18n::{t, tf};
@@ -47,7 +47,7 @@ mod cards;
 mod override_modal;
 mod sidebar;
 mod skeletons;
-use cards::{empty_state, grid_row, list_row};
+use cards::{curseforge_needs_key, empty_state, grid_row, list_row, problem_state};
 use override_modal::OverrideButton;
 pub(super) use override_modal::summary as override_summary;
 use sidebar::CategorySidebar;
@@ -350,6 +350,8 @@ impl Component for BrowserBody {
             installed
         };
 
+        let has_curseforge_key =
+            oneclient_core::settings::has_curseforge_key(&use_settings_snapshot().settings);
         let packages = search_items(&search);
         let total = search_total(&search);
         let pending = search_pending(&search);
@@ -401,7 +403,10 @@ impl Component for BrowserBody {
                     version: None,
                 })
         });
-        let results = if !packages.is_empty() {
+        let needs_key = provider_id == ProviderId::CurseForge && !has_curseforge_key;
+        let results = if needs_key {
+            sa.children([curseforge_needs_key().into_element()])
+        } else if !packages.is_empty() {
             match mode {
                 ViewLayout::Grid => {
                     let rows: Vec<Vec<ProjectSummary>> =
@@ -444,6 +449,13 @@ impl Component for BrowserBody {
                     SkeletonListRow.into_element()
                 }),
             }
+        } else if let Some(problem) = query_error(&search) {
+            sa.children([problem_state(
+                &tf("oneclient.browser.index.search_failed", &[&provider_id]),
+                &problem,
+                Vec::new(),
+            )
+            .into_element()])
         } else {
             sa.children([empty_state().into_element()])
         }

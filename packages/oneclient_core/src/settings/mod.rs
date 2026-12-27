@@ -26,3 +26,27 @@ pub fn net_config(settings: &LauncherSettings) -> oneclient_net::NetConfig {
         )
     }
 }
+
+/// CurseForge answers nothing without a key, which comes from the build or from the settings
+#[must_use]
+pub fn has_curseforge_key(settings: &LauncherSettings) -> bool {
+    !net_config(settings).curseforge_api_key.trim().is_empty()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_key_in_the_settings_opens_curseforge() {
+        let mut settings = LauncherSettings::default();
+        let built_in = !oneclient_common::constants::CURSEFORGE_API_KEY.is_empty();
+        assert_eq!(has_curseforge_key(&settings), built_in);
+
+        settings.curseforge_api_key = Some("  ".to_string());
+        assert_eq!(has_curseforge_key(&settings), built_in);
+
+        settings.curseforge_api_key = Some("key".to_string());
+        assert!(has_curseforge_key(&settings));
+    }
+}

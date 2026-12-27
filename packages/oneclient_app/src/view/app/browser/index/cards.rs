@@ -23,6 +23,8 @@ type InstalledMap = HashMap<(ProviderId, String), Installed>;
 /// Height of the install control, matched by the installed pill that replaces it
 const INSTALL_BUTTON_H: f32 = 28.;
 
+const CURSEFORGE_CONSOLE_URL: &str = "https://console.curseforge.com/";
+
 #[derive(Clone, PartialEq)]
 struct CardInstalled {
     source: InstallSource,
@@ -628,4 +630,61 @@ pub(super) fn empty_state() -> impl IntoElement {
                 .font_size(text_size(14.))
                 .color(colors::fg_secondary()),
         )
+}
+
+/// Says why a search came back without an answer, which "no results" would hide
+pub(super) fn problem_state(title: &str, body: &str, actions: Vec<Element>) -> impl IntoElement {
+    rect()
+        .vertical()
+        .width(Size::fill())
+        .height(Size::fill())
+        .center()
+        .spacing(8.)
+        .child(
+            label()
+                .text(title.to_string())
+                .font_size(text_size(18.))
+                .font_weight(FontWeight::SEMI_BOLD)
+                .color(colors::fg_primary()),
+        )
+        .child(
+            label()
+                .text(body.to_string())
+                .max_width(Size::px(440.))
+                .text_align(TextAlign::Center)
+                .font_size(text_size(13.))
+                .color(colors::fg_secondary()),
+        )
+        .maybe(!actions.is_empty(), |el| {
+            el.child(
+                rect()
+                    .horizontal()
+                    .spacing(8.)
+                    .margin(Gaps::new(8., 0., 0., 0.))
+                    .children(actions),
+            )
+        })
+}
+
+pub(super) fn curseforge_needs_key() -> impl IntoElement {
+    problem_state(
+        t("oneclient.browser.index.curseforge_key.title"),
+        t("oneclient.browser.index.curseforge_key.body"),
+        vec![
+            Button::new()
+                .primary()
+                .on_press(|_| {
+                    let _ = RouterContext::get().push(Route::SettingsApis {});
+                })
+                .child(Icon::new(IconType::Key01).size(16.))
+                .text(t("oneclient.browser.index.curseforge_key.add"))
+                .into_element(),
+            Button::new()
+                .secondary()
+                .on_press(|_| crate::platform::open_url(CURSEFORGE_CONSOLE_URL))
+                .child(Icon::new(IconType::LinkExternal01).size(16.))
+                .text(t("oneclient.browser.index.curseforge_key.get"))
+                .into_element(),
+        ],
+    )
 }
