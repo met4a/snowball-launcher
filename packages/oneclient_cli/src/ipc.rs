@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::Duration;
@@ -22,6 +23,8 @@ const BUSY: &str =
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum IpcCommand {
     Launch(String),
+    /// A modpack to install, by its full path
+    Open(PathBuf),
     Focus,
     Close,
     Logs,

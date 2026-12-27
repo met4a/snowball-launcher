@@ -4,12 +4,12 @@ use oneclient_core::LauncherState;
 
 use crate::Actions;
 use crate::components::IconType;
-use crate::hooks::{use_dispatch, use_launcher, use_pending_launch, use_settings_snapshot};
+use crate::hooks::{use_dispatch, use_launcher, use_pending_start, use_settings_snapshot};
 use crate::i18n::{t, tf};
 use crate::launcher;
 use crate::layout::BackTrail;
 use crate::routes::Route;
-use crate::state::LaunchBlock;
+use crate::state::{LaunchBlock, PendingStart};
 
 #[derive(PartialEq)]
 pub struct PendingLaunchDriver;
@@ -17,7 +17,7 @@ pub struct PendingLaunchDriver;
 impl Component for PendingLaunchDriver {
     fn render(&self) -> impl IntoElement {
         let dispatch = use_dispatch();
-        let waiting = use_pending_launch().is_some();
+        let waiting = use_pending_start().is_some();
         let ready = use_launcher().ready;
         let onboarded = use_settings_snapshot().settings.seen_onboarding;
 
@@ -29,12 +29,14 @@ impl Component for PendingLaunchDriver {
                 return;
             }
 
-            let Some(folder) = dispatch.take_pending_launch() else {
-                return;
-            };
-
             let actions = dispatch.clone();
-            spawn(async move { launch_shortcut(actions, back_trail, folder).await });
+            match dispatch.take_pending_start() {
+                Some(PendingStart::Launch(folder)) => {
+                    spawn(async move { launch_shortcut(actions, back_trail, folder).await });
+                }
+                Some(PendingStart::Open(path)) => actions.import_file(path),
+                None => {}
+            }
         });
 
         rect().into_element()

@@ -82,6 +82,10 @@ pub fn use_ipc_commands() {
                             dispatch.request_launch_by_folder(folder);
                         }
                     }
+                    IpcCommand::Open(path) => {
+                        platform::focus_window();
+                        dispatch.request_open_file(path);
+                    }
                     IpcCommand::Logs => {
                         platform::focus_window();
                         let running = dispatch.station().peek().game.running_clusters().min();

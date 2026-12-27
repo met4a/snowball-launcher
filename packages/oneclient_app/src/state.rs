@@ -2,6 +2,7 @@
 //! consumer and deep-cloned the inbox on every event
 
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use freya::radio::RadioChannel;
@@ -51,9 +52,18 @@ pub struct AppState {
     pub installs: InstallState,
     pub storage_scan: Option<StorageScanProgress>,
     pub relocation: RelocationState,
-    pub pending_launch: Option<String>,
+    pub pending_start: Option<PendingStart>,
     pub release_migration: Option<ReleaseMigrationPrompt>,
     pub release_migration_checking: HashSet<i64>,
+}
+
+/// What the launcher was opened for, kept until it is ready
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PendingStart {
+    /// The folder name of an instance to launch
+    Launch(String),
+    /// A modpack file to install
+    Open(PathBuf),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

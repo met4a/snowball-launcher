@@ -45,7 +45,7 @@ pub struct Cli {
     #[arg(long, value_name = "FOLDER", allow_hyphen_values = true)]
     pub launch: Option<String>,
 
-    /// A snowballclient://launch/<folder> link
+    /// A snowballclient://launch/<folder> link, or a modpack file to install
     #[arg(value_name = "URL", hide = true)]
     pub url: Option<String>,
 
@@ -61,9 +61,8 @@ impl Cli {
     pub fn parse_lenient(args: impl IntoIterator<Item = String>) -> Self {
         let mut after_flag = false;
         let args = std::iter::once("oneclient".to_string()).chain(args.into_iter().filter(|arg| {
-            let keep = after_flag
-                || !arg.starts_with('-')
-                || arg.split('=').next() == Some("--launch");
+            let keep =
+                after_flag || !arg.starts_with('-') || arg.split('=').next() == Some("--launch");
             after_flag = !after_flag && arg == "--launch";
             keep
         }));
@@ -87,10 +86,26 @@ impl Cli {
             })
     }
 
+    /// The pack Windows hands over when someone opens one
+    #[must_use]
+    pub fn pack_file(&self) -> Option<PathBuf> {
+        let path = Path::new(self.url.as_deref()?);
+        let is_pack = path.extension().is_some_and(|ext| {
+            ext.eq_ignore_ascii_case("mrpack") || ext.eq_ignore_ascii_case("zip")
+        });
+        // Another launcher that is already open may have started in a different folder
+        (is_pack && path.is_file())
+            .then(|| std::path::absolute(path).ok())
+            .flatten()
+    }
+
     #[must_use]
     pub fn window_request(&self) -> ipc::IpcCommand {
-        self.launch_folder()
-            .map_or(ipc::IpcCommand::Focus, ipc::IpcCommand::Launch)
+        if let Some(folder) = self.launch_folder() {
+            return ipc::IpcCommand::Launch(folder);
+        }
+        self.pack_file()
+            .map_or(ipc::IpcCommand::Focus, ipc::IpcCommand::Open)
     }
 }
 
@@ -552,6 +567,23 @@ mod tests {
     }
 
     #[test]
+    fn a_pack_file_is_opened_and_anything_else_is_not() {
+        let dir = std::env::temp_dir().join(format!("snowball-pack-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let pack = dir.join("My pack.MRPACK");
+        let notes = dir.join("notes.txt");
+        std::fs::write(&pack, "").unwrap();
+        std::fs::write(&notes, "").unwrap();
+        let request = |path: &Path| parse(&[path.to_str().unwrap()]).window_request();
+
+        assert_eq!(request(&pack), ipc::IpcCommand::Open(pack.clone()));
+        assert_eq!(request(&notes), ipc::IpcCommand::Focus);
+        assert_eq!(request(&dir.join("gone.mrpack")), ipc::IpcCommand::Focus);
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn a_bare_start_asks_only_for_the_window() {
         assert_eq!(parse(&[]).window_request(), ipc::IpcCommand::Focus);
         assert_eq!(
@@ -574,13 +606,7 @@ mod tests {
         );
         assert!(
             usage(&[
-                "snowball",
-                "cluster",
-                "X",
-                "world",
-                "datapack",
-                "add",
-                "--bogus"
+                "snowball", "cluster", "X", "world", "datapack", "add", "--bogus"
             ])
             .contains("snowball cluster <CLUSTER> world datapack add")
         );

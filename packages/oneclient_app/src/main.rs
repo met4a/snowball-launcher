@@ -23,7 +23,7 @@ use tokio::runtime::Builder;
 struct OneClientApp {
     needs_location: bool,
     start_maximized: bool,
-    boot_launch: Cell<Option<String>>,
+    boot_request: Cell<Option<ipc::IpcCommand>>,
 }
 
 impl App for OneClientApp {
@@ -39,7 +39,7 @@ impl App for OneClientApp {
             ..AppState::default()
         });
 
-        let boot_launch = self.boot_launch.take();
+        let boot_request = self.boot_request.take();
 
         use_hook(|| {
             platform::register_main_window(Platform::window_id());
@@ -88,8 +88,10 @@ impl App for OneClientApp {
                 });
             }
 
-            if let Some(folder) = boot_launch {
-                actions.request_launch_by_folder(folder);
+            match boot_request {
+                Some(ipc::IpcCommand::Launch(folder)) => actions.request_launch_by_folder(folder),
+                Some(ipc::IpcCommand::Open(path)) => actions.request_open_file(path),
+                _ => {}
             }
 
             actions
@@ -265,6 +267,14 @@ fn main() -> ExitCode {
         ),
     }
 
+    // A development build would leave files opening with an exe that gets rebuilt or deleted
+    #[cfg(all(windows, not(debug_assertions)))]
+    if let Err(err) = oneclient_protocol::shortcut::launcher_exe()
+        .and_then(|exe| oneclient_protocol::register_packs(&exe))
+    {
+        tracing::warn!("could not take over .mrpack files: {err:#}");
+    }
+
     if let Some(dir) = abandoned_move {
         tracing::error!(
             path = %dir.display(),
@@ -289,7 +299,7 @@ fn main() -> ExitCode {
             OneClientApp {
                 needs_location: false,
                 start_maximized,
-                boot_launch: Cell::new(None),
+                boot_request: Cell::new(None),
             },
             start_maximized,
         )
@@ -299,7 +309,7 @@ fn main() -> ExitCode {
         OneClientApp {
             needs_location,
             start_maximized,
-            boot_launch: Cell::new(cli.launch_folder()),
+            boot_request: Cell::new(Some(cli.window_request())),
         },
         start_maximized,
     );

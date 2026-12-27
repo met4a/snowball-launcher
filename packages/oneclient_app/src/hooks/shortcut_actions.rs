@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use freya::prelude::spawn_global;
 use oneclient_db::models::ClusterId;
 
@@ -5,25 +7,31 @@ use super::actions::Actions;
 use crate::components::IconType;
 use crate::i18n::{t, tf};
 use crate::launcher;
-use crate::state::{AppChannel, LaunchBlock};
+use crate::state::{AppChannel, LaunchBlock, PendingStart};
 use oneclient_protocol::shortcut::{self, ShortcutRequest};
 
 impl Actions {
     pub fn request_launch_by_folder(&self, folder: String) {
         self.station()
             .write_channel(AppChannel::PendingLaunch)
-            .pending_launch = Some(folder);
+            .pending_start = Some(PendingStart::Launch(folder));
     }
 
-    pub fn take_pending_launch(&self) -> Option<String> {
-        let waiting = self.station().peek().pending_launch.is_some();
+    pub fn request_open_file(&self, path: PathBuf) {
+        self.station()
+            .write_channel(AppChannel::PendingLaunch)
+            .pending_start = Some(PendingStart::Open(path));
+    }
+
+    pub fn take_pending_start(&self) -> Option<PendingStart> {
+        let waiting = self.station().peek().pending_start.is_some();
         if !waiting {
             return None;
         }
 
         self.station()
             .write_channel(AppChannel::PendingLaunch)
-            .pending_launch
+            .pending_start
             .take()
     }
 

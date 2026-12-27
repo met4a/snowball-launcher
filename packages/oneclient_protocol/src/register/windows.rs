@@ -1,9 +1,14 @@
 use std::path::Path;
 
 use anyhow::Result;
+use windows::Win32::UI::Shell::{SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SHChangeNotify};
 
 use super::registry::{read_string, write_string};
 use crate::SCHEME;
+
+/// The uninstaller knows these two names as well
+const PACK_CLASS: &str = "SnowballClient.mrpack";
+const PACK_BEFORE: &str = "SnowballClient.previous";
 
 fn root_key() -> String {
     format!(r"Software\Classes\{SCHEME}")
@@ -31,6 +36,80 @@ pub fn register(exe: &Path) -> Result<()> {
     Ok(())
 }
 
+pub fn register_packs(classes: &str, exe: &Path) -> Result<()> {
+    let exe = exe.display().to_string();
+    let command = format!("\"{exe}\" \"%1\"");
+    let class = format!(r"{classes}\{PACK_CLASS}");
+    let command_key = format!(r"{class}\shell\open\command");
+    let extension = format!(r"{classes}\.mrpack");
+    let current = read_string(&extension, None).filter(|class| !class.is_empty());
+
+    let known = read_string(&command_key, None).as_deref() == Some(command.as_str());
+    let opens = current.as_deref() == Some(PACK_CLASS);
+    if known && opens {
+        return Ok(());
+    }
+
+    write_string(&class, None, "Minecraft modpack")?;
+    write_string(&format!(r"{class}\DefaultIcon"), None, &format!("{exe},0"))?;
+    write_string(&command_key, None, &command)?;
+    write_string(
+        &format!(r"{extension}\OpenWithProgids"),
+        Some(PACK_CLASS),
+        "",
+    )?;
+    if !opens {
+        write_string(&extension, Some(PACK_BEFORE), &current.unwrap_or_default())?;
+        write_string(&extension, None, PACK_CLASS)?;
+    }
+    // Explorer keeps the old icon and app until it is told
+    unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
+
+    tracing::info!("modpack files open with this launcher now");
+    Ok(())
+}
+
 pub fn is_registered() -> bool {
     read_string(&command_key(), None).is_some_and(|value| !value.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RegDeleteTreeW};
+    use windows::core::HSTRING;
+
+    use super::*;
+
+    /// A branch of the registry that nothing reads, gone again after the test
+    struct Classes(String);
+
+    impl Drop for Classes {
+        fn drop(&mut self) {
+            let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(self.0.as_str())) };
+        }
+    }
+
+    #[test]
+    fn packs_move_over_and_the_app_before_is_remembered() {
+        let classes = Classes(format!(
+            r"Software\SnowballClientTest-{}",
+            std::process::id()
+        ));
+        let root = classes.0.as_str();
+        let extension = format!(r"{root}\.mrpack");
+        let command = || read_string(&format!(r"{root}\{PACK_CLASS}\shell\open\command"), None);
+        write_string(&extension, None, "mrpack").unwrap();
+
+        register_packs(root, Path::new(r"C:\Snow ball\a.exe")).unwrap();
+        assert_eq!(command().unwrap(), "\"C:\\Snow ball\\a.exe\" \"%1\"");
+        assert_eq!(read_string(&extension, None).unwrap(), PACK_CLASS);
+
+        // A launcher that moved keeps what was there before Snowball, not Snowball itself
+        register_packs(root, Path::new(r"D:\b.exe")).unwrap();
+        assert_eq!(command().unwrap(), "\"D:\\b.exe\" \"%1\"");
+        assert_eq!(
+            read_string(&extension, Some(PACK_BEFORE)).unwrap(),
+            "mrpack"
+        );
+    }
 }

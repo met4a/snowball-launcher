@@ -114,7 +114,7 @@ pub(crate) use queries::{take_bundles, turn_on_bundles};
 
 use crate::notifications::NotificationSnapshot;
 use crate::state::{
-    AppChannel, AppState, GameState, InstallState, LauncherInit, LoginProgress,
+    AppChannel, AppState, GameState, InstallState, LauncherInit, LoginProgress, PendingStart,
     ReleaseMigrationPrompt, RelocationState, SettingsState, StorageScanProgress,
 };
 use freya::prelude::*;
@@ -210,10 +210,10 @@ pub fn use_storage_scan_progress() -> Option<StorageScanProgress> {
         .clone()
 }
 
-pub fn use_pending_launch() -> Option<String> {
+pub fn use_pending_start() -> Option<PendingStart> {
     use_radio(AppChannel::PendingLaunch)
         .read()
-        .pending_launch
+        .pending_start
         .clone()
 }
 

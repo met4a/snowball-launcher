@@ -3,6 +3,8 @@ pub mod open;
 mod register;
 pub mod shortcut;
 
+#[cfg(windows)]
+pub use register::register_packs;
 pub use register::{is_registered, register};
 
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
