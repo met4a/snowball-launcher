@@ -78,7 +78,7 @@ pub async fn drop_stale_remapped_jars<'a>(
             }
         })
         .collect();
-    let marker = dir.join(format!("oneclient-{safe_version}.mappings"));
+    let marker = dir.join(format!("snowball-{safe_version}.mappings"));
     if polyio::read_to_string(&marker).await.ok().as_deref() == Some(mappings.as_str()) {
         return;
     }

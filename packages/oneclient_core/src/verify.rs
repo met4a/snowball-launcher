@@ -140,7 +140,7 @@ pub async fn verify_cluster_files(
 
     let progress = GroupedProgressSession::start(
         &state.services.events,
-        format!("Verifying files - {}", cluster.mc_version),
+        format!("Checking files for {}", cluster.mc_version),
     );
 
     let result = run_verify(state, cluster_id, &progress).await;
@@ -438,7 +438,7 @@ async fn verify_cluster_content(
     let meta = DownloadMeta::new(&cluster.mc_version, cluster.mc_loader);
 
     let child = progress.child(
-        "Verifying content",
+        "Checking mods and packs",
         linked.len() as u64,
         TaskCategory::Packages,
     );
@@ -707,7 +707,7 @@ mod tests {
         ];
         let kept = [
             ".fabric/other",
-            ".fabric/remappedJars/oneclient-1.21.1.mappings",
+            ".fabric/remappedJars/snowball-1.21.1.mappings",
             ".cache/quilt_loader/transform-cache-client/quilt-transform-cache.zip",
             "mods/sodium.jar",
             "options.txt",

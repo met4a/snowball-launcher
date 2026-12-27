@@ -13,7 +13,9 @@ use crate::settings::data_dir;
 use crate::settings::store::save_current_settings;
 use crate::storage::{dir_size, format_bytes};
 
-pub const IN_PROGRESS_MARKER: &str = ".oneclient_migrating";
+pub const IN_PROGRESS_MARKER: &str = ".snowball_migrating";
+/// Left behind by versions up to 3.0.1
+const OLD_IN_PROGRESS_MARKER: &str = ".oneclient_migrating";
 
 static IN_PROGRESS: AtomicBool = AtomicBool::new(false);
 
@@ -281,7 +283,9 @@ pub async fn discard_leftovers(state: &LauncherState) -> Result<u64, String> {
 
 #[must_use]
 pub fn incomplete(dir: &Path) -> bool {
-    dir.join(IN_PROGRESS_MARKER).exists()
+    [IN_PROGRESS_MARKER, OLD_IN_PROGRESS_MARKER]
+        .iter()
+        .any(|marker| dir.join(marker).exists())
 }
 
 pub async fn adopt_legacy_dir() -> Result<Option<PathBuf>, String> {
@@ -461,7 +465,6 @@ fn config_owned_names(dir: &Path) -> Vec<OsString> {
         [
             paths::settings_file(),
             paths::damaged_settings_file(),
-            paths::auth_file(),
             paths::logs_dir(),
             paths::ipc_socket(),
             paths::ipc_lock(),
@@ -469,6 +472,7 @@ fn config_owned_names(dir: &Path) -> Vec<OsString> {
         .into_iter()
         .flatten()
         .filter_map(|path| path.file_name().map(std::ffi::OsStr::to_os_string))
+        .chain(paths::AUTH_FILES.map(OsString::from))
         .collect()
     } else {
         Vec::new()

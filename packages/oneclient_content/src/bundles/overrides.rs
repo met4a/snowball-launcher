@@ -14,8 +14,8 @@ use polyio::{ZipEntryCursor, sha1_bytes, sha1_file};
 const ALWAYS_UPDATE_GLOBS: &[&str] = &["config/fabric_loader_dependencies.json"];
 
 const OVERRIDES_PREFIX: &str = "overrides/";
-const LOCK_REL_PATH: &str = ".oneclient/bundle_overrides.json";
-const MERGED_DIR: &str = ".oneclient/merged_overrides";
+const LOCK_REL_PATH: &str = ".snowball/bundle_overrides.json";
+const MERGED_DIR: &str = ".snowball/merged_overrides";
 const MERGED_BASE: &str = "base.json";
 const MERGED_TARGET: &str = "path.txt";
 const MERGED_PARTS: &str = "parts";
@@ -45,7 +45,7 @@ impl OverrideLock {
     async fn save(&self, root: &Path) -> ContentResult<()> {
         let path = root.join(LOCK_REL_PATH);
         if let Some(parent) = path.parent() {
-            polyio::create_dir_all(parent).await.ok();
+            polyio::create_hidden_dir(parent).await.ok();
         }
         let bytes = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
         polyio::write_atomic(&path, bytes).await?;

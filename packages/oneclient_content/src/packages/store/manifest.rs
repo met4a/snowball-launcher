@@ -3,10 +3,10 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-pub const MANIFEST_NAME: &str = ".oneclient-materialized.json";
-pub const MODS_MANIFEST_NAME: &str = ".oneclient-mods.json";
-pub const GLOBAL_MANIFEST_NAME: &str = ".oneclient-global.json";
-pub const SHARED_PACKS_MANIFEST_NAME: &str = ".oneclient-shared-packs.json";
+pub const MANIFEST_NAME: &str = ".snowball/files.json";
+pub const MODS_MANIFEST_NAME: &str = ".snowball/mods.json";
+pub const GLOBAL_MANIFEST_NAME: &str = ".snowball/global.json";
+pub const SHARED_PACKS_MANIFEST_NAME: &str = ".snowball/shared-packs.json";
 
 const MANIFEST_VERSION: u32 = 1;
 
@@ -105,7 +105,11 @@ pub async fn save(dir: &Path, name: &str, manifest: &MaterializedManifest) {
         }
     };
 
-    if let Err(err) = polyio::write(manifest_path(dir, name), body).await {
+    let path = manifest_path(dir, name);
+    if let Some(parent) = path.parent() {
+        polyio::create_hidden_dir(parent).await.ok();
+    }
+    if let Err(err) = polyio::write(path, body).await {
         tracing::warn!(error = %err, "failed to write materialized manifest");
     }
 }
@@ -240,6 +244,7 @@ mod tests {
         let root = polyio::testing::ScratchDir::new("manifest_garbage");
         let dir = root.path();
         polyio::create_dir_all(dir).await.unwrap();
+        save(dir, MANIFEST_NAME, &manifest()).await;
         polyio::write(manifest_path(dir, MANIFEST_NAME), b"not json".as_slice())
             .await
             .unwrap();

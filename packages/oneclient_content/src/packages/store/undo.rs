@@ -240,9 +240,11 @@ fn has_unexpected_copy(
     })
 }
 
-const UNDO_SUFFIX: &str = ".oneclient-undo";
+const UNDO_SUFFIX: &str = ".snowball-undo";
+/// Left behind by versions up to 3.0.1
+const OLD_UNDO_SUFFIX: &str = ".oneclient-undo";
 
-/// `.<name>.oneclient-undo` so a forced exit leaves a name recovery can reverse
+/// `.<name>.snowball-undo` so a forced exit leaves a name recovery can reverse
 fn staging_path(original: &Path) -> PathBuf {
     let mut name = std::ffi::OsString::from(".");
     name.push(original.file_name().unwrap_or_default());
@@ -294,10 +296,11 @@ async fn recover_staged_in(dir: &Path, linked: &HashSet<String>) {
     };
     while let Ok(Some(entry)) = entries.next_entry().await {
         let file_name = entry.file_name();
-        let Some(name) = file_name
-            .to_str()
-            .and_then(|name| name.strip_prefix('.')?.strip_suffix(UNDO_SUFFIX))
-        else {
+        let Some(name) = file_name.to_str().and_then(|name| {
+            let name = name.strip_prefix('.')?;
+            name.strip_suffix(UNDO_SUFFIX)
+                .or_else(|| name.strip_suffix(OLD_UNDO_SUFFIX))
+        }) else {
             continue;
         };
         let staged = entry.path();

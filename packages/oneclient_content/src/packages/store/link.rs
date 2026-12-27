@@ -13,7 +13,9 @@ use oneclient_common::paths;
 use super::manifest;
 use super::paths::artifact_absolute_path;
 
-const STAGING_SUFFIX: &str = ".oneclient-tmp";
+const STAGING_SUFFIX: &str = ".snowball-tmp";
+/// Left behind by versions up to 3.0.1
+const OLD_STAGING_SUFFIX: &str = ".oneclient-tmp";
 
 pub(crate) fn shares_content(cluster: &ClusterRow, content_type: ContentType) -> bool {
     content_type.is_global() && crate::modpacks::shares_game_dir(cluster)
@@ -76,7 +78,9 @@ pub async fn sweep_staging_files(dir: &Path) {
             continue;
         };
 
-        if !name.starts_with('.') || !name.ends_with(STAGING_SUFFIX) {
+        if !name.starts_with('.')
+            || !(name.ends_with(STAGING_SUFFIX) || name.ends_with(OLD_STAGING_SUFFIX))
+        {
             continue;
         }
 

@@ -334,6 +334,34 @@ pub fn set_owner_only(path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Creates `path` like [`create_dir_all`] and, on Windows, hides the last folder in Explorer, where
+/// a leading dot alone does nothing. Meant for folders of the launcher's own between a player's files
+pub async fn create_hidden_dir(path: impl AsRef<Path>) -> PolyIOResult<()> {
+    let path = path.as_ref();
+    create_dir_all(path).await?;
+    #[cfg(windows)]
+    hide(path);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn hide(path: &Path) {
+    use std::os::windows::ffi::OsStrExt;
+    use std::os::windows::fs::MetadataExt;
+
+    use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_HIDDEN, SetFileAttributesW};
+
+    let Ok(attributes) = std::fs::metadata(path).map(|meta| meta.file_attributes()) else {
+        return;
+    };
+    if attributes & FILE_ATTRIBUTE_HIDDEN != 0 {
+        return;
+    }
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+    // SAFETY: `wide` ends with a zero and outlives the call
+    unsafe { SetFileAttributesW(wide.as_ptr(), attributes | FILE_ATTRIBUTE_HIDDEN) };
+}
+
 // Time for a file to be flagged as abandoned
 const STALE_TEMP_AGE: Duration = Duration::from_secs(15 * 60);
 

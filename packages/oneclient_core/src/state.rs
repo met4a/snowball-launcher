@@ -77,6 +77,8 @@ impl LauncherState {
         };
 
         let settings = store::load_settings(Some(&services.events)).await;
+        // Before anything asks which files in an instance are the launcher's own
+        crate::old_names::adopt().await;
 
         oneclient_common::consent::init(settings.declined_tos);
         services

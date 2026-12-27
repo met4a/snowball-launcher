@@ -7,7 +7,9 @@ use super::prism;
 use crate::LauncherResult;
 
 const INSTANCE_CONFIG: &str = "instance.cfg";
-const WORKDIR_PREFIX: &str = "oneclient-instance-";
+const WORKDIR_PREFIX: &str = "snowball-instance-";
+/// Left behind by versions up to 3.0.1
+const OLD_WORKDIR_PREFIX: &str = "oneclient-instance-";
 const STALE_AFTER: std::time::Duration = std::time::Duration::from_secs(60 * 60);
 const SPACE_MARGIN: u64 = 512 * 1024 * 1024;
 const PACK_CONFIG: &str = "mmc-pack.json";
@@ -177,10 +179,9 @@ pub async fn sweep_instance_archives() {
         return;
     };
     while let Ok(Some(entry)) = entries.next_entry().await {
-        let stale = entry
-            .file_name()
-            .to_string_lossy()
-            .starts_with(WORKDIR_PREFIX)
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let stale = (name.starts_with(WORKDIR_PREFIX) || name.starts_with(OLD_WORKDIR_PREFIX))
             && entry
                 .metadata()
                 .await

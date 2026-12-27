@@ -9,7 +9,7 @@ use super::store::save_settings;
 pub const FOLDER_NAME: &str = "Snowball Client";
 const LOW_SPACE_BYTES: u64 = 5 * 1000 * 1000 * 1000;
 
-const PROBE_NAME: &str = ".oneclient_write_test";
+const PROBE_NAME: &str = ".snowball_write_test";
 
 const OS_CLUTTER: &[&str] = &[
     ".DS_Store",

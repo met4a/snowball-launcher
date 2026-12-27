@@ -150,7 +150,7 @@ pub async fn remove_tracked_packages(
     Ok(())
 }
 
-const IMPORTED_LIST: &str = ".oneclient/modpacks.json";
+const IMPORTED_LIST: &str = ".snowball/modpacks.json";
 
 #[derive(serde::Deserialize)]
 struct ImportedWants {

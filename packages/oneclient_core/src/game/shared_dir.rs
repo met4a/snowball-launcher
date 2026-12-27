@@ -3931,7 +3931,7 @@ mod tests {
             .await
             .unwrap();
         for name in ["kept.jar", "stale.jar"] {
-            polyio::create_dir_all(mods.join(format!(".{name}.oneclient-tmp/held")))
+            polyio::create_dir_all(mods.join(format!(".{name}.snowball-tmp/held")))
                 .await
                 .unwrap();
         }
