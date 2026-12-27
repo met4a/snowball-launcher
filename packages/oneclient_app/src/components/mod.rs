@@ -145,7 +145,7 @@ pub use package_row::{
 pub use package_update_popup::PackageUpdatePopup;
 pub use pagination::Pagination;
 pub use pill_switch::{SwitchSide, inset_border, pill_switch};
-pub use player_model::PlayerModel;
+pub use player_model::{PlayerModel, cape_front};
 pub use progress_track::progress_track;
 pub use release_migration_popup::ReleaseMigrationPopup;
 pub use screenshot_viewer::{ScreenshotViewer, copy_screenshot, screenshot_context_menu};

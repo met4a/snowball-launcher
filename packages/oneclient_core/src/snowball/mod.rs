@@ -3,6 +3,7 @@
 pub mod chat;
 mod moderation;
 pub mod scan;
+pub mod skins;
 
 use oneclient_common::constants::SNOWBALL_CHAT_URL;
 use serde::Deserialize;

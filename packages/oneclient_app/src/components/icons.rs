@@ -177,6 +177,8 @@ pub enum IconType {
     Share01,
     ShieldTick,
     Shirt,
+    Star01,
+    StarFilled,
     Sliders04,
     Square,
     Terminal,
