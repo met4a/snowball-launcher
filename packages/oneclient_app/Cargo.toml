@@ -147,6 +147,10 @@ digest-algorithm = "sha256"
 timestamp-url = "https://timestamp.digicert.com"
 
 [package.metadata.packager.nsis]
+template = "../../distribution/windows/installer/installer.nsi"
+installer-icon = "icons/icon.ico"
+sidebar-image = "../../distribution/windows/installer/sidebar.bmp"
+header-image = "../../distribution/windows/installer/header.bmp"
 preinstall-section = """
 Section "-SnowballWaitForExit"
   ; The updater starts this installer unattended and then quits. The packager's own
