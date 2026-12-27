@@ -12,9 +12,7 @@ use crate::routes::Route;
 use crate::state::AppChannel;
 use crate::theme::{colors, text_size};
 use crate::ui::note;
-use crate::view::onboarding::{
-    choice_row, onboarding_illustration, onboarding_nav_action, onboarding_page, step_heading,
-};
+use crate::view::onboarding::{Step, StepBody, choice_row, onboarding_nav_action, onboarding_step};
 
 #[derive(PartialEq)]
 pub struct OnboardingLocation;
@@ -112,14 +110,7 @@ impl Component for OnboardingLocation {
         let chosen = picked.read().clone();
         let running = *waiting.read();
 
-        let mut content = rect()
-            .vertical()
-            .width(Size::fill())
-            .spacing(16.)
-            .child(step_heading(
-                t("oneclient.onboarding.location.title"),
-                t("oneclient.onboarding.location.subtitle"),
-            ));
+        let mut content = rect().vertical().width(Size::fill()).spacing(16.);
 
         content = if answered {
             let folder = if launcher.data_dir.is_empty() {
@@ -219,17 +210,18 @@ impl Component for OnboardingLocation {
             t("oneclient.common.next")
         };
 
-        onboarding_page(
-            onboarding_illustration(IconType::OnboardingFolder),
-            content.into_element(),
-            onboarding_nav_action(
+        onboarding_step(Step {
+            icon: IconType::OnboardingFolder,
+            title: t("oneclient.onboarding.location.title").to_string(),
+            subtitle: t("oneclient.onboarding.location.subtitle").to_string(),
+            body: StepBody::Column(content.into_element()),
+            foot: onboarding_nav_action(
                 Some(Route::OnboardingWelcome {}),
                 next_label,
                 !running,
                 confirm,
             ),
-        )
-        .into_element()
+        })
     }
 }
 

@@ -15,7 +15,7 @@ use crate::platform::open_url;
 use crate::routes::Route;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::border_all_color;
-use crate::view::onboarding::{onboarding_illustration, onboarding_page, step_heading};
+use crate::view::onboarding::{Step, StepBody, back_button, onboarding_foot, onboarding_step};
 
 #[derive(Clone, Copy, PartialEq)]
 enum LegalTab {
@@ -84,25 +84,34 @@ impl Component for OnboardingTerms {
             fallback_body(error.as_deref(), query)
         };
 
+        let (title, subtitle) = if returning {
+            (
+                t("oneclient.onboarding.terms.updated.title"),
+                t("oneclient.onboarding.terms.updated.subtitle"),
+            )
+        } else {
+            (
+                t("oneclient.onboarding.terms.title"),
+                t("oneclient.onboarding.terms.subtitle"),
+            )
+        };
         let content = rect()
             .vertical()
             .width(Size::fill())
-            .spacing(16.)
-            .child(step_heading(
-                if returning {
-                    t("oneclient.onboarding.terms.updated.title")
-                } else {
-                    t("oneclient.onboarding.terms.title")
-                },
-                if returning {
-                    t("oneclient.onboarding.terms.updated.subtitle")
-                } else {
-                    t("oneclient.onboarding.terms.subtitle")
-                },
-            ))
-            .maybe_child(tabs)
+            .height(Size::flex(1.0))
+            .content(Content::Flex)
+            .spacing(12.)
+            .child(
+                rect()
+                    .horizontal()
+                    .width(Size::fill())
+                    .content(Content::Flex)
+                    .cross_align(Alignment::Center)
+                    .maybe_child(tabs)
+                    .child(rect().width(Size::flex(1.0)))
+                    .child(link_row(terms_url, privacy_url)),
+            )
             .child(body)
-            .child(link_row(terms_url, privacy_url))
             .into_element();
 
         let accept_dispatch = dispatch.clone();
@@ -131,11 +140,13 @@ impl Component for OnboardingTerms {
         rect()
             .width(Size::fill())
             .height(Size::fill())
-            .child(onboarding_page(
-                onboarding_illustration(IconType::OnboardingTerms),
-                content,
-                nav,
-            ))
+            .child(onboarding_step(Step {
+                icon: IconType::OnboardingTerms,
+                title: title.to_string(),
+                subtitle: subtitle.to_string(),
+                body: StepBody::Full(content),
+                foot: nav,
+            }))
             .maybe_child(modal)
     }
 }
@@ -144,10 +155,10 @@ fn panel(child: impl IntoElement) -> impl IntoElement {
     rect()
         .vertical()
         .width(Size::fill())
-        .height(Size::px(220.))
+        .height(Size::flex(1.0))
         .content(Content::Flex)
-        .corner_radius(rounded(12.))
-        .background(colors::page_elevated())
+        .corner_radius(rounded(14.))
+        .background(colors::component_bg())
         .border(border_all_color(1., colors::component_border()))
         .child(child)
 }
@@ -254,7 +265,6 @@ fn fallback_body(error: Option<&str>, query: UseQuery<TermsQuery>) -> Element {
 fn link_row(terms_url: String, privacy_url: String) -> impl IntoElement {
     rect()
         .horizontal()
-        .width(Size::fill())
         .spacing(10.)
         .child(external_link_button(
             t("oneclient.onboarding.terms.link.terms"),
@@ -284,41 +294,28 @@ fn terms_nav(
 ) -> Element {
     let mut on_accept = on_accept;
     let mut on_decline = on_decline;
-    rect()
-        .horizontal()
-        .width(Size::fill())
-        .main_align(Alignment::End)
-        .cross_align(Alignment::Center)
-        .spacing(12.)
-        .padding(Gaps::new(0., 40., 32., 40.))
-        .maybe_child(back.map(|route| {
-            Button::new()
-                .secondary()
-                .width(Size::px(128.))
-                .on_press(move |_| {
-                    let _ = RouterContext::get().replace(route.clone());
-                })
-                .text(t("oneclient.common.back"))
-                .into_element()
-        }))
-        .child(
-            Button::new()
-                .secondary()
-                .width(Size::px(140.))
-                .on_press(move |_| on_decline())
-                .text(t("oneclient.onboarding.terms.decline"))
-                .child(Icon::new(IconType::X).size(16.)),
-        )
-        .child(
-            Button::new()
-                .primary()
-                .width(Size::px(140.))
-                .enabled(accept_enabled)
-                .on_press(move |_| on_accept())
-                .text(t("oneclient.onboarding.terms.accept"))
-                .child(Icon::new(IconType::Check).size(16.)),
-        )
-        .into_element()
+    onboarding_foot(
+        back.map(|route| back_button(route, true)),
+        rect()
+            .horizontal()
+            .spacing(10.)
+            .child(
+                Button::new()
+                    .secondary()
+                    .width(Size::px(112.))
+                    .on_press(move |_| on_decline())
+                    .text(t("oneclient.onboarding.terms.decline")),
+            )
+            .child(
+                Button::new()
+                    .primary()
+                    .width(Size::px(132.))
+                    .enabled(accept_enabled)
+                    .on_press(move |_| on_accept())
+                    .text(t("oneclient.onboarding.terms.accept")),
+            )
+            .into_element(),
+    )
 }
 
 fn decline_modal(confirming: State<bool>, on_confirm: impl FnMut() + 'static) -> Element {

@@ -5,13 +5,10 @@ use crate::hooks::{use_dispatch, use_onboarding_selection, use_settings_snapshot
 use crate::i18n::t;
 use crate::motion::system_motion_is_reduced;
 use crate::routes::Route;
-use crate::theme::{colors, text_size};
 use crate::view::app::settings::appearance_picker::{section, style_picker, theme_mode_picker};
 use crate::view::app::settings::settings_row;
-use crate::view::onboarding::parallax_grid::ParallaxGrid;
 use crate::view::onboarding::{
-    onboarding_compact, onboarding_dense, onboarding_illustration, onboarding_nav, onboarding_page,
-    step_heading, use_offers_extras,
+    Step, StepBody, onboarding_dense, onboarding_nav, onboarding_step, use_offers_extras,
 };
 
 #[derive(PartialEq)]
@@ -57,22 +54,7 @@ impl Component for OnboardingPreferences {
         let content = rect()
             .vertical()
             .width(Size::fill())
-            .spacing(if dense { 12. } else { 24. })
-            // Short windows keep just the title so Style and Theme both fit before scrolling
-            .child(if dense {
-                label()
-                    .text(t("oneclient.onboarding.preferences.title"))
-                    .font_size(text_size(28.))
-                    .font_weight(FontWeight::BOLD)
-                    .color(colors::fg_primary())
-                    .into_element()
-            } else {
-                step_heading(
-                    t("oneclient.onboarding.preferences.title"),
-                    t("oneclient.onboarding.preferences.subtitle"),
-                )
-                .into_element()
-            })
+            .spacing(if dense { 12. } else { 20. })
             .child(section(
                 t("oneclient.onboarding.preferences.theme"),
                 theme_mode_picker(&settings.theme, &dispatch),
@@ -99,42 +81,15 @@ impl Component for OnboardingPreferences {
                         t("oneclient.onboarding.preferences.parallax.description"),
                         toggle(parallax_on),
                     )),
-            ));
+            ))
+            .into_element();
 
-        // Capped beside the illustration so the previews keep their proportions when maximized;
-        // the narrow layout has no illustration, so there it spans the page like the nav does
-        let content = if onboarding_compact() {
-            content
-        } else {
-            content.max_width(Size::px(640.))
-        }
-        .into_element();
-
-        // The dot field sits behind the illustration so the parallax toggle can be felt here
-        let illustration = rect()
-            .width(Size::fill())
-            .height(Size::fill())
-            .center()
-            .child(
-                rect()
-                    .position(Position::new_absolute())
-                    .width(Size::fill())
-                    .height(Size::fill())
-                    .child(ParallaxGrid {
-                        enabled: *parallax_on.read(),
-                    }),
-            )
-            // Its own layer keeps the swatches above the dots, which otherwise paint on top
-            .child(
-                rect()
-                    .layer(Layer::Relative(1))
-                    .child(onboarding_illustration(IconType::OnboardingPreferences)),
-            );
-
-        onboarding_page(
-            illustration,
-            content,
-            onboarding_nav(
+        onboarding_step(Step {
+            icon: IconType::OnboardingPreferences,
+            title: t("oneclient.onboarding.preferences.title").to_string(),
+            subtitle: t("oneclient.onboarding.preferences.subtitle").to_string(),
+            body: StepBody::Column(content),
+            foot: onboarding_nav(
                 Some(if has_extras {
                     Route::OnboardingBundles {}
                 } else {
@@ -143,6 +98,6 @@ impl Component for OnboardingPreferences {
                 Route::OnboardingSummary {},
                 true,
             ),
-        )
+        })
     }
 }

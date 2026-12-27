@@ -1,11 +1,12 @@
 use freya::animation::*;
 use freya::prelude::*;
+use freya::router::RouterContext;
 
+use crate::components::Button;
 use crate::hooks::use_onboarding_selection;
 use crate::i18n::t;
 use crate::routes::Route;
-use crate::theme::{colors, text_size};
-use crate::view::onboarding::onboarding_nav;
+use crate::theme::{self, colors, text_size};
 
 const SOFT_EDGE: f32 = 12.;
 const TITLE_SHARE: f32 = 0.7;
@@ -41,34 +42,42 @@ impl Component for OnboardingWelcome {
             .vertical()
             .width(Size::fill())
             .height(Size::fill())
-            .content(Content::Flex)
+            .center()
+            // The middle of the window rather than of what is left below the title bar
+            .padding(Gaps::new(0., 24., theme::NAVBAR_HEIGHT_PX, 24.))
+            .child(theme::snowball(128.))
+            .child(
+                label()
+                    .text(t("oneclient.onboarding.welcome.title"))
+                    .width(Size::fill())
+                    .margin(Gaps::new(18., 0., 6., 0.))
+                    .font_size(text_size(46.))
+                    .font_weight(FontWeight::BOLD)
+                    .text_align(TextAlign::Center)
+                    .color(write_on(colors::fg_primary(), written)),
+            )
             .child(
                 rect()
                     .vertical()
-                    .width(Size::fill())
-                    .height(Size::flex(1.0))
-                    .center()
-                    .spacing(16.)
-                    .child(
-                        label()
-                            .text(t("oneclient.onboarding.welcome.title"))
-                            .font_size(text_size(56.))
-                            .font_weight(FontWeight::BOLD)
-                            .color(write_on(colors::fg_primary(), written)),
-                    )
+                    .cross_align(Alignment::Center)
+                    .spacing(26.)
+                    .opacity(rest)
                     .child(
                         label()
                             .text(t("oneclient.onboarding.welcome.subtitle"))
                             .font_size(text_size(18.))
-                            .color(colors::fg_secondary())
-                            .opacity(rest),
+                            .color(colors::fg_secondary()),
+                    )
+                    .child(
+                        Button::new()
+                            .primary()
+                            .large()
+                            .width(Size::px(190.))
+                            .on_press(move |_| {
+                                let _ = RouterContext::get().replace(next.clone());
+                            })
+                            .text(t("oneclient.onboarding.welcome.start")),
                     ),
-            )
-            .child(
-                rect()
-                    .width(Size::fill())
-                    .opacity(rest)
-                    .child(onboarding_nav(None, next, true)),
             )
     }
 }

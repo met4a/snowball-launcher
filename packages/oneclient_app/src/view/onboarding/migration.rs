@@ -2,7 +2,7 @@ use freya::prelude::*;
 use freya::router::RouterContext;
 use oneclient_core::{MigrationDetection, MigrationSource, SourceInstance};
 
-use crate::components::{Button, Icon, IconType, ScrollArea};
+use crate::components::IconType;
 use crate::hooks::{
     ClusterBundles, migration_detection, onboarding_bundles_items, use_migration,
     use_onboarding_bundles, use_onboarding_selection,
@@ -12,7 +12,8 @@ use crate::routes::Route;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::border_all_color;
 use crate::view::onboarding::{
-    choice_row_sized, onboarding_illustration, onboarding_slide, step_heading,
+    Step, StepBody, choice_colors, choice_mark, choice_row, onboarding_nav_action, onboarding_slide,
+    onboarding_step,
 };
 
 fn migrated_categories(source: &[SourceInstance]) -> Vec<String> {
@@ -76,25 +77,20 @@ impl Component for OnboardingMigration {
                 tf("oneclient.onboarding.migration.subtitle", &[&source_name]),
             )
         };
-        let heading = step_heading(title, &subtitle);
 
         let content = rect()
             .vertical()
             .width(Size::fill())
-            // Clear of the scrollbar, which a long list of instances brings up
-            .padding(Gaps::new(0., 16., 0., 0.))
             .spacing(16.)
-            .child(heading)
             // "Don't import files" is the default choice pinned above the list
             .maybe_child(any_importable.then(|| {
-                import_choice_card(
+                choice_row(
                     t("oneclient.onboarding.migration.skip.title"),
                     if is_vanilla {
                         t("oneclient.onboarding.migration.skip.vanilla")
                     } else {
                         t("oneclient.onboarding.migration.skip.description")
                     },
-                    None,
                     chosen_folder.is_none(),
                     move |_| import_folder.set(None),
                 )
@@ -109,46 +105,22 @@ impl Component for OnboardingMigration {
             ))
             .into_element();
 
-        rect()
-            .vertical()
-            .width(Size::fill())
-            .height(Size::fill())
-            .content(Content::Flex)
-            .child(onboarding_slide(
-                rect()
-                    .horizontal()
-                    .width(Size::fill())
-                    .height(Size::fill())
-                    .content(Content::Flex)
-                    .child(
-                        rect()
-                            .width(Size::flex(1.0))
-                            .height(Size::fill())
-                            .center()
-                            .padding(Gaps::new_all(48.))
-                            .child(onboarding_illustration(IconType::OnboardingMigration)),
-                    )
-                    .child(
-                        rect()
-                            .vertical()
-                            .width(Size::flex(1.0))
-                            .height(Size::fill())
-                            .content(Content::Flex)
-                            .padding(Gaps::new(48., 80., 24., 24.))
-                            .child(
-                                ScrollArea::new()
-                                    .width(Size::fill())
-                                    .height(Size::flex(1.0))
-                                    .child(content),
-                            ),
-                    ),
-            ))
-            .child(migration_nav(bundles_loaded, move || {
-                categories.set(Some(migrated_categories(&detection.instances)));
+        onboarding_step(Step {
+            icon: IconType::OnboardingMigration,
+            title: title.to_string(),
+            subtitle,
+            body: StepBody::Column(content),
+            foot: onboarding_nav_action(
+                Some(Route::OnboardingTerms {}),
+                t("oneclient.common.next"),
+                bundles_loaded,
+                move |()| {
+                    categories.set(Some(migrated_categories(&detection.instances)));
 
-                let _ = RouterContext::get().replace(Route::OnboardingAccount {});
-            }))
-            .into_element()
+                    let _ = RouterContext::get().replace(Route::OnboardingAccount {});
+                },
+            ),
+        })
     }
 }
 
@@ -167,10 +139,9 @@ fn import_body(
             .map(|instance| instance.folder_name.clone())
             .unwrap_or_default();
 
-        return import_choice_card(
+        return choice_row(
             t("oneclient.onboarding.migration.vanilla.copy.title"),
             t("oneclient.onboarding.migration.vanilla.copy.description"),
-            None,
             chosen_folder.is_some(),
             move |_| import_folder.set(Some(folder.clone())),
         );
@@ -229,11 +200,7 @@ fn version_card(
 
     let subtitle = format!("{}, {}", instance.mc_version, instance.mc_loader);
 
-    let (bg, border_color) = if selected {
-        (colors::brand(), colors::brand())
-    } else {
-        (colors::page_elevated(), colors::component_border())
-    };
+    let (bg, border_color) = choice_colors(selected);
 
     let header = rect()
         .horizontal()
@@ -251,40 +218,25 @@ fn version_card(
                         .text(instance.folder_name.clone())
                         .font_size(text_size(14.))
                         .font_weight(FontWeight::MEDIUM)
-                        .color(if selected {
-                            colors::on_brand()
-                        } else {
-                            colors::fg_primary()
-                        }),
+                        .color(colors::fg_primary()),
                 )
                 .child(
                     label()
                         .text(subtitle)
                         .font_size(text_size(11.))
-                        .color(if selected {
-                            colors::on_brand()
-                        } else {
-                            colors::fg_secondary()
-                        }),
+                        .color(colors::fg_secondary()),
                 )
                 .maybe_child((!instance.categories.is_empty()).then(|| {
                     label()
                         .text(instance.categories.join(", "))
                         .font_size(text_size(11.))
-                        .color(if selected {
-                            colors::on_brand()
-                        } else {
-                            colors::fg_secondary()
-                        })
+                        .color(colors::fg_secondary())
                 })),
         )
         // Selection affordance only when the instance actually has files
         .maybe_child(importable.then(|| {
             if selected {
-                Icon::new(IconType::Check)
-                    .size(18.)
-                    .color(colors::on_brand())
-                    .into_element()
+                choice_mark()
             } else {
                 label()
                     .text(t("oneclient.onboarding.migration.import_files"))
@@ -299,7 +251,7 @@ fn version_card(
         .width(Size::fill())
         .spacing(12.)
         .padding(Gaps::new_symmetric(12., 14.))
-        .corner_radius(rounded(10.))
+        .corner_radius(rounded(13.))
         .background(bg)
         .border(border_all_color(1., border_color))
         .child(header);
@@ -320,24 +272,20 @@ fn version_card(
                 label()
                     .text(t("oneclient.onboarding.migration.target.title"))
                     .font_size(text_size(12.))
-                    .color(colors::on_brand()),
+                    .color(colors::fg_secondary()),
             )
-            .child(choice_row_sized(
+            .child(choice_row(
                 t("oneclient.onboarding.migration.target.shared.title"),
                 t("oneclient.onboarding.migration.target.shared.description"),
                 !dedicated,
-                Size::auto(),
-                colors::on_brand(),
                 move |_| import_dedicated.set(false),
             ));
 
         if dedicated_available {
-            targets = targets.child(choice_row_sized(
+            targets = targets.child(choice_row(
                 t("oneclient.onboarding.migration.target.dedicated.title"),
                 t("oneclient.onboarding.migration.target.dedicated.description"),
                 dedicated,
-                Size::auto(),
-                colors::on_brand(),
                 move |_| import_dedicated.set(true),
             ));
         }
@@ -346,102 +294,4 @@ fn version_card(
     }
 
     card.into_element()
-}
-
-/// A standalone import choice with no associated version (e.g. "Don't import")
-fn import_choice_card(
-    title: &str,
-    subtitle: &str,
-    trailing: Option<IconType>,
-    active: bool,
-    on_press: impl FnMut(()) + 'static,
-) -> Element {
-    let mut on_press = on_press;
-    let (bg, border_color) = if active {
-        (colors::brand(), colors::brand())
-    } else {
-        (colors::page_elevated(), colors::component_border())
-    };
-
-    rect()
-        .horizontal()
-        .width(Size::fill())
-        .content(Content::Flex)
-        .cross_align(Alignment::Center)
-        .spacing(10.)
-        .padding(Gaps::new_symmetric(12., 14.))
-        .corner_radius(rounded(10.))
-        .background(bg)
-        .border(border_all_color(1., border_color))
-        .a11y_role(AccessibilityRole::Button)
-        .cursor(CursorIcon::Pointer)
-        .on_press(move |_| on_press(()))
-        .child(
-            rect()
-                .vertical()
-                .width(Size::flex(1.0))
-                .spacing(2.)
-                .child(
-                    label()
-                        .text(title.to_string())
-                        .font_size(text_size(14.))
-                        .font_weight(FontWeight::MEDIUM)
-                        .color(if active {
-                            colors::on_brand()
-                        } else {
-                            colors::fg_primary()
-                        }),
-                )
-                .child(
-                    label()
-                        .text(subtitle.to_string())
-                        .font_size(text_size(11.))
-                        .color(if active {
-                            colors::on_brand()
-                        } else {
-                            colors::fg_secondary()
-                        }),
-                ),
-        )
-        .maybe_child(
-            active
-                .then(|| {
-                    Icon::new(IconType::Check)
-                        .size(16.)
-                        .color(colors::on_brand())
-                })
-                .or_else(|| trailing.map(|i| Icon::new(i).size(16.))),
-        )
-        .into_element()
-}
-
-/// Like `onboarding_nav` but Next runs `on_next` (apply migration + navigate) instead of a plain route replace
-fn migration_nav(next_enabled: bool, on_next: impl FnMut() + 'static) -> impl IntoElement {
-    let mut on_next = on_next;
-    rect()
-        .horizontal()
-        .width(Size::fill())
-        .main_align(Alignment::End)
-        .cross_align(Alignment::Center)
-        .spacing(12.)
-        .padding(Gaps::new(0., 40., 32., 40.))
-        .child(
-            Button::new()
-                .secondary()
-                .width(Size::px(128.))
-                .on_press(move |_| {
-                    let _ = RouterContext::get().replace(Route::OnboardingTerms {});
-                })
-                .text(t("oneclient.common.back")),
-        )
-        .child(
-            Button::new()
-                .primary()
-                .width(Size::px(140.))
-                .enabled(next_enabled)
-                .on_press(move |_| on_next())
-                .text(t("oneclient.common.next"))
-                .child(Icon::new(IconType::ArrowRight).size(16.)),
-        )
-        .into_element()
 }

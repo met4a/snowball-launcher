@@ -6,15 +6,13 @@ use freya::router::{Outlet, use_route};
 use crate::Route;
 use crate::components::OnboardingNavbar;
 use crate::hooks::{
-    OnboardingSelectionState, has_migration_data, onboarding_bundles_items, use_launcher,
-    use_migration, use_onboarding_bundles, use_provide_onboarding_selection, use_settings_snapshot,
+    OnboardingSelectionState, onboarding_bundles_items, use_launcher, use_onboarding_bundles,
+    use_provide_onboarding_selection,
 };
 use crate::i18n::t;
 use crate::layout::app_shell::SetupBackground;
 use crate::theme::{colors, text_size};
-use crate::view::onboarding::{
-    default_selection, offers_extras, onboarding_step_index, onboarding_total,
-};
+use crate::view::onboarding::default_selection;
 
 #[derive(PartialEq)]
 pub struct OnboardingShell;
@@ -34,10 +32,8 @@ impl Component for OnboardingShell {
             move || fresh
         });
         let route = use_route::<Route>();
-        let chrome_opacity = use_state({
-            let welcome = matches!(route, Route::OnboardingWelcome {});
-            move || if welcome { 0. } else { 1. }
-        });
+        let welcome = matches!(route, Route::OnboardingWelcome {});
+        let chrome_opacity = use_state(move || if welcome { 0. } else { 1. });
         use_provide_onboarding_selection(OnboardingSelectionState {
             selected,
             user_touched,
@@ -49,20 +45,7 @@ impl Component for OnboardingShell {
             chrome_opacity,
         });
 
-        let migration_query = use_migration();
-        let detected_migration = has_migration_data(&migration_query);
-
-        let choosing_location = *picks_location.read();
-
-        let onboarded = use_settings_snapshot().settings.seen_onboarding;
-        let reconsent = onboarded && matches!(&route, Route::OnboardingTerms {});
-
         let bundles = use_onboarding_bundles();
-        let has_extras = onboarding_bundles_items(&bundles)
-            .is_some_and(|items| offers_extras(&items, &selected.read()));
-        let step_index =
-            onboarding_step_index(&route, detected_migration, choosing_location, has_extras);
-
         use_side_effect(move || {
             if *user_touched.peek() {
                 return;
@@ -94,16 +77,6 @@ impl Component for OnboardingShell {
                     .height(Size::fill())
                     .content(Content::Flex)
                     .layer(Layer::Relative(30))
-                    .maybe_child((!reconsent).then(|| {
-                        rect()
-                            .width(Size::fill())
-                            .opacity(chrome)
-                            .child(progress_bar(
-                                step_index,
-                                onboarding_total(detected_migration, choosing_location, has_extras),
-                            ))
-                            .into_element()
-                    }))
                     .child(
                         rect()
                             .width(Size::fill())
@@ -116,25 +89,10 @@ impl Component for OnboardingShell {
                             .height(Size::flex(1.0))
                             .overflow(Overflow::Clip)
                             .child(Outlet::<Route>::new())
-                            .child(copyright(chrome)),
+                            .maybe_child(welcome.then(|| copyright(chrome))),
                     ),
             )
     }
-}
-
-fn progress_bar(step_index: usize, total: usize) -> impl IntoElement {
-    let filled = ((step_index + 1) as f32 / total as f32) * 100.;
-
-    rect()
-        .width(Size::fill())
-        .height(Size::px(3.))
-        .background(colors::ghost_overlay_hover())
-        .child(
-            rect()
-                .width(Size::percent(filled))
-                .height(Size::fill())
-                .background(colors::brand()),
-        )
 }
 
 fn copyright(opacity: f32) -> impl IntoElement {

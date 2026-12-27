@@ -5,10 +5,9 @@ use crate::components::{Avatar, Button, Icon, IconType, use_microsoft_login};
 use crate::hooks::{has_migration_data, try_default_account, use_current_account, use_migration};
 use crate::i18n::t;
 use crate::routes::Route;
-use crate::theme::{colors, text_size};
-use crate::view::onboarding::{
-    onboarding_illustration, onboarding_nav, onboarding_page, step_heading,
-};
+use crate::theme::{colors, rounded, text_size};
+use crate::ui::border_all_color;
+use crate::view::onboarding::{Step, StepBody, onboarding_nav, onboarding_step};
 
 #[derive(PartialEq)]
 pub struct OnboardingAccount;
@@ -24,11 +23,7 @@ impl Component for OnboardingAccount {
         let content = rect()
             .vertical()
             .width(Size::fill())
-            .spacing(24.)
-            .child(step_heading(
-                t("oneclient.onboarding.account.title"),
-                t("oneclient.onboarding.account.subtitle"),
-            ))
+            .cross_align(Alignment::Center)
             .child(match &account {
                 Some(account) => account_preview(account).into_element(),
                 None => {
@@ -40,10 +35,12 @@ impl Component for OnboardingAccount {
             .into_element();
 
         let migration = use_migration();
-        let page = onboarding_page(
-            onboarding_illustration(IconType::OnboardingAccount),
-            content,
-            onboarding_nav(
+        let page = onboarding_step(Step {
+            icon: IconType::OnboardingAccount,
+            title: t("oneclient.onboarding.account.title").to_string(),
+            subtitle: t("oneclient.onboarding.account.subtitle").to_string(),
+            body: StepBody::Middle(content),
+            foot: onboarding_nav(
                 Some(if has_migration_data(&migration) {
                     Route::OnboardingMigration {}
                 } else {
@@ -52,7 +49,7 @@ impl Component for OnboardingAccount {
                 Route::OnboardingBundlePicker {},
                 has_account,
             ),
-        );
+        });
 
         rect()
             .width(Size::fill())
@@ -64,9 +61,10 @@ impl Component for OnboardingAccount {
 
 fn account_preview(account: &MinecraftAccount) -> impl IntoElement {
     rect()
-        .horizontal()
-        .width(Size::fill())
-        .spacing(24.)
+        .padding(Gaps::new(14., 22., 14., 14.))
+        .corner_radius(rounded(16.))
+        .background(colors::component_bg())
+        .border(border_all_color(1., colors::component_border()))
         .child(
             rect()
                 .horizontal()
@@ -107,7 +105,7 @@ fn sign_in_card(
     rect()
         .vertical()
         .spacing(12.)
-        .cross_align(Alignment::Start)
+        .cross_align(Alignment::Center)
         .child(
             Button::new()
                 .primary()

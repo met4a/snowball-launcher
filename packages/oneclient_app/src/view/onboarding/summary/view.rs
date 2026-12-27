@@ -1,13 +1,12 @@
 use freya::prelude::*;
-use freya::router::RouterContext;
 
-use crate::components::{ART_PREVIEW_EDGE, Button, DynamicArt, Icon, IconType, ScrollArea};
+use crate::components::{ART_PREVIEW_EDGE, Button, DynamicArt, IconType};
 use crate::hooks::ClusterBundles;
 use crate::i18n::{t, tf};
 use crate::routes::Route;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::border_all_color;
-use crate::view::onboarding::{onboarding_illustration, onboarding_slide, step_heading};
+use crate::view::onboarding::{Step, StepBody, back_button, onboarding_foot, onboarding_step};
 
 pub(super) struct SummaryView<'a> {
     pub items: &'a [ClusterBundles],
@@ -87,139 +86,94 @@ pub(super) fn summary_view(
     let content = rect()
         .vertical()
         .width(Size::fill())
-        .height(Size::flex(1.0))
-        .content(Content::Flex)
         .spacing(20.)
-        .child(step_heading(
-            t("oneclient.onboarding.summary.title"),
-            t("oneclient.onboarding.summary.subtitle"),
+        .child(summary_section(
+            t("oneclient.onboarding.summary.general.title"),
+            None,
+            vec![summary_line(
+                t("oneclient.onboarding.summary.general.account"),
+                &account_name,
+            )],
         ))
-        .child(
-            ScrollArea::new()
-                .width(Size::fill())
-                .height(Size::flex(1.0))
-                .spacing(20.)
-                .child(summary_section(
-                    t("oneclient.onboarding.summary.general.title"),
-                    None,
-                    vec![summary_line(
-                        t("oneclient.onboarding.summary.general.account"),
-                        &account_name,
-                    )],
-                ))
-                .child(migration_section)
-                .child(summary_section(
-                    t("oneclient.onboarding.summary.accessibility.title"),
-                    None,
-                    vec![
-                        summary_line(
-                            t("oneclient.onboarding.summary.accessibility.theme"),
-                            &theme,
-                        ),
-                        summary_line(
-                            t("oneclient.onboarding.summary.accessibility.animations"),
-                            if reduce_motion {
-                                t("oneclient.common.off")
-                            } else {
-                                t("oneclient.common.on")
-                            },
-                        ),
-                        summary_line(
-                            t("oneclient.onboarding.summary.accessibility.parallax"),
-                            if parallax {
-                                t("oneclient.common.on")
-                            } else {
-                                t("oneclient.common.off")
-                            },
-                        ),
-                    ],
-                ))
-                .child(summary_section(
-                    t("oneclient.onboarding.summary.packages.title"),
-                    Some(t("oneclient.onboarding.summary.packages.note")),
-                    if version_rows.is_empty() {
-                        vec![summary_line(
-                            t("oneclient.onboarding.summary.packages.empty"),
-                            "",
-                        )]
+        .child(migration_section)
+        .child(summary_section(
+            t("oneclient.onboarding.summary.accessibility.title"),
+            None,
+            vec![
+                summary_line(
+                    t("oneclient.onboarding.summary.accessibility.theme"),
+                    &theme,
+                ),
+                summary_line(
+                    t("oneclient.onboarding.summary.accessibility.animations"),
+                    if reduce_motion {
+                        t("oneclient.common.off")
                     } else {
-                        version_rows
+                        t("oneclient.common.on")
                     },
-                )),
-        )
+                ),
+                summary_line(
+                    t("oneclient.onboarding.summary.accessibility.parallax"),
+                    if parallax {
+                        t("oneclient.common.on")
+                    } else {
+                        t("oneclient.common.off")
+                    },
+                ),
+            ],
+        ))
+        .child(summary_section(
+            t("oneclient.onboarding.summary.packages.title"),
+            Some(t("oneclient.onboarding.summary.packages.note")),
+            if version_rows.is_empty() {
+                vec![summary_line(
+                    t("oneclient.onboarding.summary.packages.empty"),
+                    "",
+                )]
+            } else {
+                version_rows
+            },
+        ))
         .maybe_child(failure.map(|reason| failure_notice(&reason)));
 
+    let left = if failed {
+        Button::new()
+            .secondary()
+            .enabled(ready && !finishing)
+            .on_press(on_continue)
+            .text(t("oneclient.onboarding.summary.continue_anyway"))
+            .into_element()
+    } else {
+        back_button(Route::OnboardingPreferences {}, !finishing)
+    };
+    let finish = Button::new()
+        .primary()
+        .width(Size::px(160.))
+        .enabled(ready && !finishing)
+        .on_press(on_finish)
+        .text(if failed {
+            t("oneclient.common.try_again")
+        } else {
+            t("oneclient.onboarding.summary.finish")
+        })
+        .into_element();
+
     rect()
-        .vertical()
         .width(Size::fill())
         .height(Size::fill())
-        .content(Content::Flex)
-        .child(onboarding_slide(
-            rect()
-                .horizontal()
-                .width(Size::fill())
-                .height(Size::fill())
-                .content(Content::Flex)
-                .child(
-                    rect()
-                        .width(Size::flex(1.0))
-                        .height(Size::fill())
-                        .center()
-                        .padding(Gaps::new_all(48.))
-                        .child(onboarding_illustration(IconType::OnboardingComplete)),
-                )
-                .child(
-                    rect()
-                        .vertical()
-                        .width(Size::flex(1.0))
-                        .height(Size::fill())
-                        .content(Content::Flex)
-                        .padding(Gaps::new(48., 80., 24., 24.))
-                        .child(content),
-                ),
-        ))
         .child(
             rect()
-                .horizontal()
+                .position(Position::new_absolute().top(0.).left(0.))
                 .width(Size::fill())
-                .main_align(Alignment::End)
-                .cross_align(Alignment::Center)
-                .spacing(12.)
-                .padding(Gaps::new(0., 40., 32., 40.))
-                .child(if failed {
-                    Button::new()
-                        .secondary()
-                        .width(Size::px(180.))
-                        .enabled(ready && !finishing)
-                        .on_press(on_continue)
-                        .text(t("oneclient.onboarding.summary.continue_anyway"))
-                        .into_element()
-                } else {
-                    Button::new()
-                        .secondary()
-                        .width(Size::px(128.))
-                        .enabled(!finishing)
-                        .on_press(move |_| {
-                            let _ = RouterContext::get().replace(Route::OnboardingPreferences {});
-                        })
-                        .text(t("oneclient.common.back"))
-                        .into_element()
-                })
-                .child(
-                    Button::new()
-                        .primary()
-                        .width(Size::px(160.))
-                        .enabled(ready && !finishing)
-                        .on_press(on_finish)
-                        .text(if failed {
-                            t("oneclient.common.try_again")
-                        } else {
-                            t("oneclient.onboarding.summary.finish")
-                        })
-                        .child(Icon::new(IconType::Check).size(16.)),
-                ),
+                .child(prefetch_art(items)),
         )
-        .child(prefetch_art(items))
+        .child(onboarding_step(Step {
+            icon: IconType::OnboardingComplete,
+            title: t("oneclient.onboarding.summary.title").to_string(),
+            subtitle: t("oneclient.onboarding.summary.subtitle").to_string(),
+            body: StepBody::Column(content.into_element()),
+            foot: onboarding_foot(Some(left), finish),
+        }))
 }
 
 fn failure_notice(reason: &str) -> Element {

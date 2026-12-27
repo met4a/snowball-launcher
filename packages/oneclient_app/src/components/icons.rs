@@ -159,6 +159,7 @@ pub enum IconType {
     OnboardingComplete,
     OnboardingFolder,
     OnboardingMigration,
+    OnboardingMods,
     OnboardingPreferences,
     OnboardingTerms,
     PaintPour,

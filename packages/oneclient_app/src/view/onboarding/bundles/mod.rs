@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use freya::prelude::*;
 use oneclient_content::packages::ProviderId;
 
-use crate::components::ScrollArea;
+use crate::components::{IconType, ScrollArea};
 use crate::hooks::{
     ClusterBundles, onboarding_bundles_items, package_meta_batch, query_error, query_is_loading,
     use_onboarding_bundles, use_onboarding_selection, use_package_meta_batch,
@@ -12,10 +12,10 @@ use crate::i18n::{t, tf};
 
 type MetaMap = HashMap<String, oneclient_content::packages::CachedPackageMeta>;
 use crate::routes::Route;
-use crate::theme::{colors, rounded, text_size};
-use crate::ui::{border_all_color, fixed_grid};
+use crate::theme::{colors, text_size};
+use crate::ui::fixed_grid;
 use crate::view::onboarding::{
-    bundle_taken, onboarding_nav, onboarding_slide, pkg_key, step_heading,
+    Step, StepBody, bundle_taken, onboarding_nav, onboarding_step, pkg_key,
 };
 
 mod row;
@@ -145,64 +145,37 @@ impl Component for OnboardingBundles {
         let cf_meta = package_meta_batch(&use_package_meta_batch(ProviderId::CurseForge, cf_ids));
         let local_meta = package_meta_batch(&use_package_meta_batch(ProviderId::Local, local_ids));
 
-        let mut sections: Vec<Element> = Vec::new();
-
-        if !extras.is_empty() {
-            sections.push(extras_section(
-                &extras,
-                &selected_set,
-                selected,
-                user_touched,
-                &mr_meta,
-                &cf_meta,
-                &local_meta,
-            ));
-        }
-
-        let nothing_to_ask = extras.is_empty();
-
-        rect()
-            .vertical()
-            .width(Size::fill())
-            .height(Size::fill())
-            .content(Content::Flex)
-            .child(onboarding_slide(
-                rect()
-                    .vertical()
+        let body = if extras.is_empty() {
+            StepBody::Middle(empty_hint(&catalog_msg).into_element())
+        } else {
+            StepBody::Full(
+                ScrollArea::new()
                     .width(Size::fill())
-                    .height(Size::fill())
-                    .content(Content::Flex)
-                    .padding(Gaps::new(40., 80., 12., 80.))
-                    .spacing(16.)
-                    .child(step_heading(
-                        t("oneclient.onboarding.bundles.title"),
-                        t("oneclient.onboarding.bundles.subtitle"),
+                    .height(Size::flex(1.0))
+                    .child(extras_section(
+                        &extras,
+                        &selected_set,
+                        selected,
+                        user_touched,
+                        &mr_meta,
+                        &cf_meta,
+                        &local_meta,
                     ))
-                    .child(
-                        rect()
-                            .vertical()
-                            .width(Size::fill())
-                            .height(Size::flex(1.0))
-                            .content(Content::Flex)
-                            .corner_radius(rounded(12.))
-                            .background(colors::page_elevated())
-                            .border(border_all_color(1., colors::component_border()))
-                            .padding(Gaps::new_all(12.))
-                            .child(
-                                ScrollArea::new()
-                                    .width(Size::fill())
-                                    .height(Size::flex(1.0))
-                                    .spacing(20.)
-                                    .children(sections),
-                            )
-                            .maybe_child(nothing_to_ask.then(|| empty_hint(&catalog_msg))),
-                    ),
-            ))
-            .child(onboarding_nav(
+                    .into_element(),
+            )
+        };
+
+        onboarding_step(Step {
+            icon: IconType::OnboardingMods,
+            title: t("oneclient.onboarding.bundles.title").to_string(),
+            subtitle: t("oneclient.onboarding.bundles.subtitle").to_string(),
+            body,
+            foot: onboarding_nav(
                 Some(Route::OnboardingBundlePicker {}),
                 Route::OnboardingPreferences {},
                 bundles_loaded,
-            ))
+            ),
+        })
     }
 }
 

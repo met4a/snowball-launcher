@@ -1873,6 +1873,7 @@
   "oneclient.onboarding.terms.title": "The rules",
   "oneclient.onboarding.terms.updated.subtitle": "Something changed since you last agreed. Have a read, then agree to go on.",
   "oneclient.onboarding.terms.updated.title": "The rules changed",
+  "oneclient.onboarding.welcome.start": "Get started",
   "oneclient.onboarding.welcome.subtitle": "A few quick questions and you can play.",
   "oneclient.onboarding.welcome.title": "Welcome to Snowball Client",
   "oneclient.recovery.no_snapshots": "There's no backup to go back to.",

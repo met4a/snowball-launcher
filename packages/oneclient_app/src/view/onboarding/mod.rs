@@ -3,7 +3,6 @@ mod bundle_picker;
 mod bundles;
 mod location;
 mod migration;
-mod parallax_grid;
 mod preferences;
 mod selection;
 mod summary;
@@ -36,8 +35,10 @@ use freya::prelude::*;
 use freya::router::{RouterContext, use_route};
 
 use crate::Route;
-use crate::components::{Button, Icon, IconType};
-use crate::hooks::{has_migration_data, use_migration, use_onboarding_selection};
+use crate::components::{Button, Icon, IconType, ScrollArea};
+use crate::hooks::{
+    has_migration_data, use_migration, use_onboarding_selection, use_settings_snapshot,
+};
 use crate::i18n::t;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::{border_all_color, entrance_motion_layer};
@@ -127,112 +128,176 @@ pub(crate) fn onboarding_slide(content: impl IntoElement) -> impl IntoElement {
         .into_element()
 }
 
-const COMPACT_PAGE_WIDTH: f32 = 1100.;
-const SHORT_PAGE_HEIGHT: f32 = 720.;
+const CARD_WIDTH_PX: f32 = 900.;
+const CARD_HEIGHT_PX: f32 = 640.;
+/// How wide a step made of a few lines gets inside the card
+const COLUMN_WIDTH_PX: f32 = 600.;
+const CARD_PADDING_PX: f32 = 28.;
+const NARROW_WINDOW_PX: f32 = 900.;
+const SHORT_WINDOW_PX: f32 = 720.;
 
-/// Narrow windows drop the illustration column (see `onboarding_page`)
-pub(crate) fn onboarding_compact() -> bool {
-    Platform::get().current_window().root_size.read().width < COMPACT_PAGE_WIDTH
-}
-
-/// Narrow or short windows, where steps should tighten up to keep their choices on screen
+/// Narrow or short windows, where steps tighten up to keep their choices on screen
 pub(crate) fn onboarding_dense() -> bool {
     let size = *Platform::get().current_window().root_size.read();
-    onboarding_needs_scroll(size.width, size.height)
+    is_dense(size.width, size.height)
 }
 
-fn onboarding_needs_scroll(width: f32, height: f32) -> bool {
-    width < COMPACT_PAGE_WIDTH || height < SHORT_PAGE_HEIGHT
+fn is_dense(width: f32, height: f32) -> bool {
+    width < NARROW_WINDOW_PX || height < SHORT_WINDOW_PX
 }
 
-pub(crate) fn onboarding_page(
-    illustration: impl IntoElement,
-    content: impl IntoElement,
-    nav: impl IntoElement,
-) -> impl IntoElement {
-    // Below this width the illustration would squeeze the step into a sliver, so it drops out
-    // and the step takes the whole width, scrolling if it is still too tall
-    let size = *Platform::get().current_window().root_size.read();
-    let compact = size.width < COMPACT_PAGE_WIDTH;
-    let scrollable = onboarding_needs_scroll(size.width, size.height);
+/// What a step shows between its heading and its buttons
+pub(crate) enum StepBody {
+    /// A column of lines, which scrolls where it doesn't fit
+    Column(Element),
+    /// One thing in the middle
+    Middle(Element),
+    /// Takes all the room there is and scrolls by itself
+    Full(Element),
+}
 
-    let body = if compact {
-        ScrollView::new()
+pub(crate) struct Step {
+    pub icon: IconType,
+    pub title: String,
+    pub subtitle: String,
+    pub body: StepBody,
+    pub foot: Element,
+}
+
+/// Every step is a page of the same card, so only what is on it moves from one to the next
+pub(crate) fn onboarding_step(step: Step) -> Element {
+    let Step {
+        icon,
+        title,
+        subtitle,
+        body,
+        foot,
+    } = step;
+    // A full page needs its height more than a big heading
+    let small_heading = onboarding_dense() || matches!(body, StepBody::Full(_));
+
+    let body = match body {
+        StepBody::Column(column) => ScrollArea::new()
             .width(Size::fill())
-            .height(Size::fill())
+            .height(Size::flex(1.0))
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .cross_align(Alignment::Center)
+                    .padding(Gaps::new(4., CARD_PADDING_PX, 16., CARD_PADDING_PX))
+                    .child(
+                        rect()
+                            .width(Size::fill())
+                            .max_width(Size::px(COLUMN_WIDTH_PX))
+                            .child(column),
+                    ),
+            )
+            .into_element(),
+        StepBody::Middle(body) => rect()
+            .width(Size::fill())
+            .height(Size::flex(1.0))
+            .center()
+            // The middle of what is seen, which starts further up than the middle of the room
+            .padding(Gaps::new(0., CARD_PADDING_PX, 60., CARD_PADDING_PX))
+            .child(body)
+            .into_element(),
+        StepBody::Full(body) => rect()
+            .vertical()
+            .width(Size::fill())
+            .height(Size::flex(1.0))
+            .content(Content::Flex)
+            .padding(Gaps::new(0., CARD_PADDING_PX, 4., CARD_PADDING_PX))
+            .child(body)
+            .into_element(),
+    };
+
+    rect()
+        .width(Size::fill())
+        .height(Size::fill())
+        .center()
+        .padding(Gaps::new(0., 24., 28., 24.))
+        .child(
+            rect()
+                .vertical()
+                .width(Size::fill())
+                .height(Size::fill())
+                .max_width(Size::px(CARD_WIDTH_PX))
+                .max_height(Size::px(CARD_HEIGHT_PX))
+                .content(Content::Flex)
+                .overflow(Overflow::Clip)
+                .corner_radius(rounded(24.))
+                .background(colors::page_elevated())
+                .border(border_all_color(1., colors::glass_rim()))
+                .shadow(Shadow::from((
+                    0.,
+                    16.,
+                    48.,
+                    0.,
+                    Color::from_argb(80, 0, 0, 0),
+                )))
+                .child(onboarding_slide(
+                    rect()
+                        .vertical()
+                        .width(Size::fill())
+                        .height(Size::fill())
+                        .content(Content::Flex)
+                        .child(heading(icon, title, subtitle, small_heading))
+                        .child(body),
+                ))
+                .child(foot),
+        )
+        .into_element()
+}
+
+fn heading(icon: IconType, title: String, subtitle: String, small: bool) -> Element {
+    let title = label()
+        .text(title)
+        .font_size(text_size(if small { 22. } else { 27. }))
+        .font_weight(FontWeight::BOLD)
+        .color(colors::fg_strong());
+    let subtitle = label()
+        .text(subtitle)
+        .font_size(text_size(if small { 13.5 } else { 15. }))
+        .line_height(1.35)
+        .color(colors::fg_secondary());
+    let icon = Icon::new(icon)
+        .size(if small { 46. } else { 84. })
+        .color(colors::fg_strong());
+
+    if small {
+        return rect()
+            .horizontal()
+            .width(Size::fill())
+            .content(Content::Flex)
+            .cross_align(Alignment::Center)
+            .spacing(14.)
+            .padding(Gaps::new(20., CARD_PADDING_PX, 16., CARD_PADDING_PX))
+            .child(icon)
             .child(
                 rect()
                     .vertical()
-                    .width(Size::fill())
-                    .padding(Gaps::new(16., 40., 20., 40.))
-                    .child(content),
-            )
-            .into_element()
-    } else {
-        let content = rect()
-            .vertical()
-            .width(Size::fill())
-            .padding(Gaps::new(48., 80., 40., 24.))
-            .child(content);
-        let details = if scrollable {
-            ScrollView::new()
-                .width(Size::flex(1.0))
-                .height(Size::fill())
-                .child(content)
-                .into_element()
-        } else {
-            rect()
-                .width(Size::flex(1.0))
-                .height(Size::fill())
-                .vertical()
-                .main_align(Alignment::Center)
-                .child(content)
-                .into_element()
-        };
-        rect()
-            .horizontal()
-            .width(Size::fill())
-            .height(Size::fill())
-            .content(Content::Flex)
-            .child(
-                rect()
                     .width(Size::flex(1.0))
-                    .height(Size::fill())
-                    .center()
-                    .padding(Gaps::new_all(48.))
-                    .child(illustration),
+                    .spacing(1.)
+                    .child(title)
+                    .child(subtitle),
             )
-            .child(details)
-            .into_element()
-    };
+            .into_element();
+    }
 
     rect()
         .vertical()
         .width(Size::fill())
-        .height(Size::fill())
-        .content(Content::Flex)
-        .child(onboarding_slide(body))
-        // Marks where scrolled content ends so it doesn't look cut off under the buttons
-        .maybe_child(scrollable.then(|| {
-            rect()
-                .width(Size::fill())
-                .height(Size::px(1.))
-                .background(colors::component_border())
-                .into_element()
-        }))
-        .child(nav)
+        .cross_align(Alignment::Center)
+        .spacing(5.)
+        .padding(Gaps::new(26., CARD_PADDING_PX, 20., CARD_PADDING_PX))
+        .child(rect().padding(Gaps::new(0., 0., 7., 0.)).child(icon))
+        // A centred text needs all the width, or it is moved over twice
+        .child(title.width(Size::fill()).text_align(TextAlign::Center))
+        .child(subtitle.width(Size::fill()).text_align(TextAlign::Center))
         .into_element()
 }
 
-pub(crate) fn onboarding_illustration(icon: IconType) -> impl IntoElement {
-    Icon::new(icon).size(240.).color(colors::fg_strong())
-}
-
-pub(crate) fn onboarding_nav(
-    back: Option<Route>,
-    next: Route,
-    next_enabled: bool,
-) -> impl IntoElement {
+pub(crate) fn onboarding_nav(back: Option<Route>, next: Route, next_enabled: bool) -> Element {
     onboarding_nav_action(back, t("oneclient.common.next"), next_enabled, move |()| {
         let _ = RouterContext::get().replace(next.clone());
     })
@@ -242,80 +307,109 @@ pub(crate) fn onboarding_nav_action(
     back: Option<Route>,
     next_label: &str,
     next_enabled: bool,
-    on_next: impl FnMut(()) + 'static,
-) -> impl IntoElement {
-    let mut on_next = on_next;
+    mut on_next: impl FnMut(()) + 'static,
+) -> Element {
+    onboarding_foot(
+        back.map(|route| back_button(route, true)),
+        Button::new()
+            .primary()
+            .width(Size::px(132.))
+            .enabled(next_enabled)
+            .on_press(move |_| on_next(()))
+            .text(next_label.to_string())
+            .into_element(),
+    )
+}
 
+pub(crate) fn back_button(route: Route, enabled: bool) -> Element {
+    Button::new()
+        .ghost()
+        .enabled(enabled)
+        .on_press(move |_| {
+            let _ = RouterContext::get().replace(route.clone());
+        })
+        .child(Icon::new(IconType::ArrowLeft).size(16.))
+        .text(t("oneclient.common.back"))
+        .into_element()
+}
+
+/// The row along the bottom of the card: the way back, how far the setup is, and the way on
+pub(crate) fn onboarding_foot(left: Option<Element>, right: Element) -> Element {
     rect()
         .horizontal()
         .width(Size::fill())
-        .main_align(Alignment::End)
+        .content(Content::Flex)
         .cross_align(Alignment::Center)
-        .spacing(12.)
-        .padding(Gaps::new(0., 40., 32., 40.))
-        .maybe_child(back.map(|route| {
-            Button::new()
-                .secondary()
-                .width(Size::px(128.))
-                .on_press(move |_| {
-                    let _ = RouterContext::get().replace(route.clone());
-                })
-                .text(t("oneclient.common.back"))
-                .into_element()
-        }))
+        .padding(Gaps::new(12., 20., 18., 20.))
+        .child(rect().width(Size::flex(1.0)).maybe_child(left))
+        .child(StepDots)
         .child(
-            Button::new()
-                .primary()
-                .width(Size::px(140.))
-                .enabled(next_enabled)
-                .on_press(move |_| on_next(()))
-                .text(next_label.to_string())
-                .child(Icon::new(IconType::ArrowRight).size(16.)),
+            rect()
+                .width(Size::flex(1.0))
+                .cross_align(Alignment::End)
+                .child(right),
         )
         .into_element()
+}
+
+#[derive(PartialEq)]
+struct StepDots;
+
+impl Component for StepDots {
+    fn render(&self) -> impl IntoElement {
+        let route = use_route::<Route>();
+        let migration_query = use_migration();
+        let selection = use_onboarding_selection();
+        let has_extras = use_offers_extras();
+        let has_migration = has_migration_data(&migration_query);
+        let picks_location = *selection.picks_location.read();
+
+        // New terms are shown on their own later on, which is not a step of anything
+        let on_its_own = use_settings_snapshot().settings.seen_onboarding
+            && matches!(route, Route::OnboardingTerms {});
+        if on_its_own {
+            return rect();
+        }
+
+        let total = onboarding_total(has_migration, picks_location, has_extras);
+        let current = onboarding_step_index(&route, has_migration, picks_location, has_extras);
+
+        rect()
+            .horizontal()
+            .spacing(7.)
+            .children((0..total).map(|step| {
+                rect()
+                    .width(Size::px(if step == current { 20. } else { 7. }))
+                    .height(Size::px(7.))
+                    .corner_radius(rounded(4.))
+                    .background(if step == current {
+                        colors::brand()
+                    } else {
+                        colors::fg_secondary().with_a(if step < current { 170 } else { 70 })
+                    })
+                    .into_element()
+            }))
+    }
 }
 
 pub(crate) fn choice_row(
     title: &str,
     subtitle: &str,
     active: bool,
-    on_press: impl FnMut(()) + 'static,
+    mut on_press: impl FnMut(()) + 'static,
 ) -> Element {
-    choice_row_sized(
-        title,
-        subtitle,
-        active,
-        Size::auto(),
-        colors::fg_primary(),
-        on_press,
-    )
-}
-
-pub(crate) fn choice_row_sized(
-    title: &str,
-    subtitle: &str,
-    active: bool,
-    height: Size,
-    fg: Color,
-    on_press: impl FnMut(()) + 'static,
-) -> Element {
-    let mut on_press = on_press;
-    let border_color = if active {
-        fg
-    } else {
-        colors::component_border()
-    };
+    let (background, border) = choice_colors(active);
 
     rect()
         .horizontal()
         .width(Size::fill())
-        .height(height)
         .content(Content::Flex)
         .cross_align(Alignment::Center)
-        .spacing(10.)
-        .padding(Gaps::new_symmetric(8., 12.))
-        .corner_radius(rounded(8.))
-        .border(border_all_color(1., border_color))
+        .spacing(12.)
+        .padding(Gaps::new_symmetric(12., 14.))
+        .corner_radius(rounded(13.))
+        .background(background)
+        .border(border_all_color(1., border))
         .a11y_role(AccessibilityRole::Button)
         .cursor(CursorIcon::Pointer)
         .on_press(move |_| on_press(()))
@@ -327,19 +421,43 @@ pub(crate) fn choice_row_sized(
                 .child(
                     label()
                         .text(title.to_string())
-                        .font_size(text_size(13.))
+                        .font_size(text_size(14.))
                         .font_weight(FontWeight::MEDIUM)
-                        .color(fg),
+                        .color(colors::fg_primary()),
                 )
                 .maybe_child((!subtitle.is_empty()).then(|| {
                     label()
                         .text(subtitle.to_string())
-                        .font_size(text_size(11.))
-                        .color(fg)
+                        .font_size(text_size(12.))
+                        .color(colors::fg_secondary())
                         .into_element()
                 })),
         )
-        .maybe_child(active.then(|| Icon::new(IconType::Check).size(15.).color(fg)))
+        .maybe_child(active.then(choice_mark))
+        .into_element()
+}
+
+/// The background and the border of something to pick
+pub(crate) fn choice_colors(active: bool) -> (Color, Color) {
+    if active {
+        (colors::brand().with_a(36), colors::brand())
+    } else {
+        (colors::component_bg(), colors::component_border())
+    }
+}
+
+pub(crate) fn choice_mark() -> Element {
+    rect()
+        .width(Size::px(20.))
+        .height(Size::px(20.))
+        .center()
+        .corner_radius(rounded(10.))
+        .background(colors::brand())
+        .child(
+            Icon::new(IconType::Check)
+                .size(13.)
+                .color(colors::on_brand()),
+        )
         .into_element()
 }
 
@@ -384,36 +502,15 @@ pub(crate) fn version_chip(
         .into_element()
 }
 
-pub(crate) fn step_heading(title: &str, subtitle: &str) -> impl IntoElement {
-    rect()
-        .vertical()
-        .width(Size::fill())
-        .spacing(8.)
-        .child(
-            label()
-                .text(title.to_string())
-                .font_size(text_size(36.))
-                .font_weight(FontWeight::BOLD)
-                .color(colors::fg_primary()),
-        )
-        .child(
-            label()
-                .text(subtitle.to_string())
-                .font_size(text_size(16.))
-                .color(colors::fg_secondary()),
-        )
-        .into_element()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn onboarding_keeps_content_scrollable_in_wide_short_windows() {
-        assert!(onboarding_needs_scroll(1240., 600.));
-        assert!(onboarding_needs_scroll(820., 900.));
-        assert!(!onboarding_needs_scroll(1240., 900.));
+    fn steps_tighten_up_in_narrow_and_in_short_windows() {
+        assert!(is_dense(1240., 600.));
+        assert!(is_dense(820., 900.));
+        assert!(!is_dense(1240., 900.));
     }
 
     fn flow(has_migration: bool, picks_location: bool, has_extras: bool) -> Vec<Route> {

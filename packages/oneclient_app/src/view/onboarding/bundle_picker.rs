@@ -4,7 +4,7 @@ use freya::prelude::*;
 use oneclient_content::packages::ProviderId;
 use oneclient_core::BundleArchive;
 
-use crate::components::{Button, CARD_GRID_H, GRID_GAP, OptionalModCard, ScrollArea};
+use crate::components::{Button, CARD_GRID_H, GRID_GAP, IconType, OptionalModCard, ScrollArea};
 use crate::hooks::{
     ClusterBundles, onboarding_bundles_items, package_meta_batch, query_error, query_is_loading,
     shared_mod_keys, toggle_keys, use_onboarding_bundles, use_onboarding_selection,
@@ -16,17 +16,18 @@ use crate::theme::{colors, rounded, text_size};
 use crate::ui::{border_all_color, centered_note, fixed_grid};
 use crate::view::app::cluster::package_manager::make_row;
 use crate::view::app::{
-    BUNDLE_CARD_H, BUNDLE_COLUMNS, CellCard, bundle_blurb, cell_card, file_keys, package_names,
+    BUNDLE_CARD_H, CellCard, bundle_blurb, cell_card, file_keys, package_names,
 };
 use crate::view::onboarding::{
-    UNCREATED_CLUSTER, bundle_taken, is_default_file, offers_extras, onboarding_nav,
-    onboarding_slide, step_heading, version_chip,
+    Step, StepBody, UNCREATED_CLUSTER, bundle_taken, is_default_file, offers_extras,
+    onboarding_nav, onboarding_step, version_chip,
 };
 
 type MetaMap = HashMap<String, oneclient_content::packages::CachedPackageMeta>;
 
 const FPS_WARNING_BUNDLE: &str = "SkyBlock";
 const MOD_COLUMNS: usize = 3;
+const SET_COLUMNS: usize = 2;
 
 fn fps_warning_runs() -> [(&'static str, bool, bool); 7] {
     [
@@ -527,7 +528,7 @@ impl Component for OnboardingBundlePicker {
                 curseforge: &cf_meta,
                 names: &names,
             };
-            bundle_editor(
+            StepBody::Full(bundle_editor(
                 group,
                 &selected_set,
                 &catalog,
@@ -535,55 +536,27 @@ impl Component for OnboardingBundlePicker {
                 user_touched,
                 remembered,
                 editing,
-            )
+            ))
         } else if cards.is_empty() {
-            centered_note(&catalog_msg)
+            StepBody::Middle(centered_note(&catalog_msg))
         } else {
-            ScrollArea::new()
-                .width(Size::fill())
-                .height(Size::flex(1.0))
-                .spacing(12.)
-                .children(
-                    fps_warning
-                        .then(fps_warning_banner)
-                        .into_iter()
-                        .chain([fixed_grid(cards, BUNDLE_COLUMNS, BUNDLE_CARD_H, GRID_GAP)])
-                        .collect::<Vec<_>>(),
-                )
-                .into_element()
-        };
-
-        rect()
-            .vertical()
-            .width(Size::fill())
-            .height(Size::fill())
-            .content(Content::Flex)
-            .child(onboarding_slide(
+            StepBody::Column(
                 rect()
                     .vertical()
                     .width(Size::fill())
-                    .height(Size::fill())
-                    .content(Content::Flex)
-                    .padding(Gaps::new(40., 80., 12., 80.))
-                    .spacing(16.)
-                    .child(step_heading(
-                        t("oneclient.onboarding.bundle_picker.title"),
-                        t("oneclient.onboarding.bundle_picker.subtitle"),
-                    ))
-                    .child(
-                        rect()
-                            .vertical()
-                            .width(Size::fill())
-                            .height(Size::flex(1.0))
-                            .content(Content::Flex)
-                            .corner_radius(rounded(12.))
-                            .background(colors::page_elevated())
-                            .border(border_all_color(1., colors::component_border()))
-                            .padding(Gaps::new_all(12.))
-                            .child(body),
-                    ),
-            ))
-            .child(onboarding_nav(
+                    .spacing(12.)
+                    .maybe_child(fps_warning.then(fps_warning_banner))
+                    .child(fixed_grid(cards, SET_COLUMNS, BUNDLE_CARD_H, GRID_GAP))
+                    .into_element(),
+            )
+        };
+
+        onboarding_step(Step {
+            icon: IconType::OnboardingMods,
+            title: t("oneclient.onboarding.bundle_picker.title").to_string(),
+            subtitle: t("oneclient.onboarding.bundle_picker.subtitle").to_string(),
+            body,
+            foot: onboarding_nav(
                 Some(Route::OnboardingAccount {}),
                 if offers_extras(&clusters, &selected_set) {
                     Route::OnboardingBundles {}
@@ -591,7 +564,8 @@ impl Component for OnboardingBundlePicker {
                     Route::OnboardingPreferences {}
                 },
                 bundles_loaded,
-            ))
+            ),
+        })
     }
 }
 
