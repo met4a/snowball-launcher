@@ -381,6 +381,16 @@ impl Actions {
                     let had_snowball = instance.launcher == ExternalLauncher::Snowball;
                     let takes_bundles =
                         bundles.is_some() || (had_snowball && instance.loader.is_modded());
+                    let bundles = if bundles.is_none() && takes_bundles {
+                        let state = state.clone();
+                        let (version, loader) = (instance.mc_version.clone(), instance.loader);
+                        off_ui(async move {
+                            oneclient_core::clusters::snowball_alone(&state, &version, loader).await
+                        })
+                        .await
+                    } else {
+                        bundles
+                    };
                     let total = done + (batch_len - index) + queued_count();
                     let position = done + 1;
                     done += 1;
@@ -821,6 +831,33 @@ fn listed(names: impl Iterator<Item = String>) -> String {
 #[cfg(test)]
 mod tests {
     use super::{Admission, admit, import_running, listed, next_batch, queued_count};
+    use crate::view::onboarding::test_support::{archive, file};
+    use oneclient_core::clusters::{UNCREATED_CLUSTER, bundle_plan, snowball_keys};
+
+    #[test]
+    fn an_old_snowball_instance_gets_snowball_and_nothing_else() {
+        let archives = [
+            archive(
+                "Snowball",
+                true,
+                vec![file("snowball", true, false), file("api", true, true)],
+            ),
+            archive(
+                "Performance",
+                true,
+                vec![file("sodium", true, false), file("api", true, true)],
+            ),
+            archive("Shaders", false, vec![file("iris", true, false)]),
+        ];
+        let selected = snowball_keys(&archives).into_iter().collect();
+        let (overrides, choices) = bundle_plan(UNCREATED_CLUSTER, &archives, &selected);
+        let changed: Vec<_> = overrides.iter().map(|(_, package, _)| package).collect();
+        assert!(changed.iter().any(|package| package.contains("sodium")));
+        assert!(!changed.iter().any(|package| package.contains("snowball")));
+        assert!(!changed.iter().any(|package| package.contains("api")));
+        assert_eq!(choices, [(archives[2].manifest.name.clone(), false)]);
+        assert!(snowball_keys(&archives[1..]).is_empty());
+    }
 
     #[test]
     fn later_imports_wait_in_the_queue() {

@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use oneclient_cluster::Cluster;
+use oneclient_common::domain::GameLoader;
 use oneclient_content::bundles::{BundleArchive, BundleFile};
 use oneclient_db::models::OverrideType;
 use oneclient_events::GroupedProgressSession;
@@ -70,6 +71,32 @@ pub fn is_default_bundle(archive: &BundleArchive) -> bool {
 
 pub fn is_default_file(file: &BundleFile) -> bool {
     file.enabled && !file.hidden
+}
+
+/// What the previous Snowball launcher put into an instance: Snowball itself, on top of the
+/// player's own mods. `None` when there is no Snowball for the version
+pub async fn snowball_alone(
+    state: &LauncherState,
+    mc_version: &str,
+    loader: GameLoader,
+) -> Option<Vec<String>> {
+    let archives = state
+        .bundles
+        .archives_for(&state.services.content(), mc_version, loader)
+        .await
+        .unwrap_or_default();
+    let keys = snowball_keys(&archives);
+    (!keys.is_empty()).then_some(keys)
+}
+
+pub fn snowball_keys(archives: &[BundleArchive]) -> Vec<String> {
+    let mut selected = HashSet::new();
+    for archive in archives {
+        if archive.manifest.category == "Snowball" {
+            set_archive_selected(UNCREATED_CLUSTER, archive, true, &mut selected);
+        }
+    }
+    selected.into_iter().collect()
 }
 
 pub fn set_archive_selected(

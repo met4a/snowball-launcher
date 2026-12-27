@@ -38,8 +38,6 @@ PERFORMANCE = [
     ("badoptimizations", False), ("dynamic-fps", False),
 ]
 SHADERS = [("iris", True), ("sodium", True)]
-# With Iris in, 26.2 has to use OpenGL and Snowball cannot draw mobs on the graphics card: players choose it there
-SHADERS_ON_REQUEST = {"26.2"}
 
 # Iris is built against one Sodium, and Sodium Extra needs an exact one. On 26.2 the newest of each do
 # not line up, so all three stay on the set that is known to work together
@@ -187,8 +185,9 @@ def main():
         if fast:
             packs.append(("performance", pack("Performance", "Performance", minecraft, java, fast + [hidden_api])))
         shaders = group(SHADERS)
+        # With Iris in, Snowball leaves out some of its speed-ups and 26.2 has to use OpenGL: players choose it
         if any("iris" in f["path"] for f in shaders):
-            packs.append(("shaders", pack("Shaders", "Shaders", minecraft, java, shaders + [hidden_api], enabled=minecraft not in SHADERS_ON_REQUEST)))
+            packs.append(("shaders", pack("Shaders", "Shaders", minecraft, java, shaders + [hidden_api], enabled=False)))
         rows = []
         for key, data in packs:
             path = f"oneclient/bundles/stable/{key}-{minecraft}.mrpack"
