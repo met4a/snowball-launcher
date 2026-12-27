@@ -123,6 +123,10 @@ icons = [
 ]
 resources = [
   { src = "icons/generated/Assets.car", target = "Assets.car" },
+  { src = "../../LICENSE", target = "licenses/LICENSE.txt" },
+  { src = "../../ATTRIBUTION.md", target = "licenses/ATTRIBUTION.md" },
+  { src = "assets/fonts/Inter/OFL.txt", target = "licenses/Inter-OFL.txt" },
+  { src = "assets/fonts/JetBrainsMono/OFL.txt", target = "licenses/JetBrainsMono-OFL.txt" },
   # >>> CRT_RESOURCES >>>
   # <<< CRT_RESOURCES <<<
 ]
