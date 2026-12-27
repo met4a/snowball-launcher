@@ -5007,7 +5007,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "oneclient_app"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "accesskit",
  "anyhow",
@@ -5064,7 +5064,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_auth"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -5090,7 +5090,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_cli"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "anyhow",
  "cargo-packager-updater",
@@ -5125,7 +5125,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_cluster"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "bytes 1.12.1",
  "chrono",
@@ -5149,7 +5149,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_common"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "directories",
  "interfrost",
@@ -5162,7 +5162,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_content"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "async-trait",
  "async_zip",
@@ -5191,7 +5191,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_core"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "anyhow",
  "async-compression",
@@ -5259,7 +5259,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_db"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "async-tempfile",
  "chrono",
@@ -5274,7 +5274,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_discord"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "chrono",
  "discord-rich-presence",
@@ -5286,7 +5286,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_events"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "thiserror 2.0.21",
  "tokio",
@@ -5296,7 +5296,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_java"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "astral-tokio-tar",
  "async-tempfile",
@@ -5321,7 +5321,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_macro"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -5330,7 +5330,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_mc"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -5352,7 +5352,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_net"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "arc-swap",
  "async-trait",
@@ -5377,7 +5377,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_protocol"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "anyhow",
  "directories",
@@ -5754,7 +5754,7 @@ checksum = "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3"
 
 [[package]]
 name = "polyio"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "astral-tokio-tar",
  "async-compression",

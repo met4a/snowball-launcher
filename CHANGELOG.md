@@ -1,4 +1,6 @@
-## 3.0.2 (unreleased)
+## 3.0.2 (2026-12-27)
+
+It comes with Snowball 2.4.1 for 26.2 and 1.21.11.
 
 ### New
 
@@ -11,6 +13,7 @@
 
 - **Mods and Browse stay on your instance.** Opening an instance and then Mods could show another one.
 - **You stay signed in after updates.** Your sign-in is kept twice, so a file that gets damaged or is held by a virus scanner signs nobody out. Coming from the old Snowball launcher, you don't have to sign in again either.
+- **Your Snowball logo is on money name tags too.** Servers like DonutSMP hang their own tag with name and balance on players, and the logo was missing there.
 - **No more `.oneclient` folder in your instances.** It is called `.snowball` now, and what was in it moves over.
 
 ## 3.0.1 (2026-12-27)
