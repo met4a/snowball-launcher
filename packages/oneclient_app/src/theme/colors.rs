@@ -253,7 +253,8 @@ pub fn shade() -> Color {
 const ON_LIGHT_BG: Rgb = (19, 32, 44);
 const ON_DARK_BG: Rgb = (242, 246, 250);
 
-const MIN_LIGHT_TEXT_CONTRAST: f32 = 3.;
+/// WCAG AA for text of any size
+const MIN_TEXT_CONTRAST: f32 = 4.5;
 
 fn luminance((r, g, b): Rgb) -> f32 {
     let linear = |channel: u8| {
@@ -273,7 +274,8 @@ fn contrast(a: Rgb, b: Rgb) -> f32 {
 }
 
 fn needs_dark_text(background: Rgb) -> bool {
-    contrast(light_text_rgb(), background) < MIN_LIGHT_TEXT_CONTRAST
+    let light = contrast(light_text_rgb(), background);
+    light < MIN_TEXT_CONTRAST && contrast(dark_text_rgb(), background) > light
 }
 
 fn text_on(background: Rgb) -> Rgb {
@@ -282,6 +284,23 @@ fn text_on(background: Rgb) -> Rgb {
     } else {
         light_text_rgb()
     }
+}
+
+/// A fixed colour for text, moved towards the strong text colour just far enough to read on every
+/// pane of the theme
+pub fn readable(tint: Color) -> Color {
+    let rgb = |color: Color| (color.r(), color.g(), color.b());
+    let panes = [page(), page_elevated(), card(), component_bg()].map(rgb);
+    let strong = strong_rgb();
+    let text = (0..10u8)
+        .map(|step| mix(rgb(tint), strong, f32::from(step) / 10.))
+        .find(|text| {
+            panes
+                .iter()
+                .all(|pane| contrast(*text, *pane) >= MIN_TEXT_CONTRAST)
+        })
+        .unwrap_or(strong);
+    color(text)
 }
 
 pub fn on_color(background: Color) -> Color {
@@ -321,8 +340,14 @@ pub fn brand_hover() -> Color {
     color(mix(brand_rgb(), (0, 0, 0), 0.13))
 }
 
+/// Away from the text on it, so pressing a button never makes its words harder to read
 pub fn brand_pressed() -> Color {
-    color(mix(brand_rgb(), (255, 255, 255), 0.06))
+    let accent = brand_rgb();
+    color(if needs_dark_text(accent) {
+        mix(accent, (255, 255, 255), 0.06)
+    } else {
+        mix(accent, (0, 0, 0), 0.22)
+    })
 }
 
 fn brand_disabled_rgb() -> Rgb {
@@ -423,24 +448,29 @@ pub fn control_border() -> Color {
     }
 }
 
+/// For text, icons and thin lines. Buttons are filled with [`danger_fill`]
 pub fn danger() -> Color {
-    Color::from_rgb(255, 68, 68)
+    code((255, 72, 72), (173, 46, 46))
+}
+
+pub fn danger_fill() -> Color {
+    Color::from_rgb(204, 54, 54)
 }
 
 pub fn danger_hover() -> Color {
-    Color::from_rgb(214, 52, 52)
+    Color::from_rgb(184, 46, 46)
 }
 
 pub fn danger_pressed() -> Color {
-    Color::from_rgb(255, 86, 86)
+    Color::from_rgb(166, 40, 40)
 }
 
 pub fn danger_disabled() -> Color {
-    Color::from_rgb(235, 48, 48)
+    Color::from_rgb(190, 50, 50)
 }
 
 pub fn success() -> Color {
-    Color::from_rgb(35, 154, 96)
+    code((46, 159, 104), (24, 106, 66))
 }
 
 fn code(dark: Rgb, light: Rgb) -> Color {
@@ -448,27 +478,27 @@ fn code(dark: Rgb, light: Rgb) -> Color {
 }
 
 pub fn code_info() -> Color {
-    code((97, 175, 239), (30, 100, 200))
+    code((97, 175, 239), (27, 91, 182))
 }
 
 pub fn code_warn() -> Color {
-    code((229, 192, 123), (150, 95, 0))
+    code((229, 192, 123), (130, 83, 0))
 }
 
 pub fn code_error() -> Color {
-    code((224, 108, 117), (200, 45, 55))
+    code((224, 108, 117), (176, 40, 48))
 }
 
 pub fn code_debug() -> Color {
-    code((152, 195, 121), (55, 125, 45))
+    code((152, 195, 121), (47, 106, 38))
 }
 
 pub fn code_chat() -> Color {
-    code((198, 120, 221), (150, 50, 170))
+    code((198, 120, 221), (146, 48, 165))
 }
 
 pub fn code_muted() -> Color {
-    code((120, 128, 140), (95, 104, 118))
+    code((134, 141, 152), (86, 94, 106))
 }
 
 pub fn selection_bg() -> Color {
@@ -477,4 +507,67 @@ pub fn selection_bg() -> Color {
 
 pub fn toast_action() -> Color {
     Color::from_rgb(155, 161, 166)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rgb(color: Color) -> Rgb {
+        (color.r(), color.g(), color.b())
+    }
+
+    #[test]
+    fn text_is_readable_in_every_built_in_theme() {
+        let mut weak = Vec::new();
+        for theme in ["dark", "light", "minecraft-dark", "minecraft-light"] {
+            apply(theme, None);
+            let on_panes = [
+                ("text", fg_primary()),
+                ("secondary", fg_secondary()),
+                ("disabled", fg_primary_disabled()),
+                ("brand", brand()),
+                ("danger", danger()),
+                ("success", success()),
+                ("info", code_info()),
+                ("warn", code_warn()),
+                ("error", code_error()),
+                ("debug", code_debug()),
+                ("chat", code_chat()),
+                ("muted", code_muted()),
+                ("pale name", readable(Color::from_rgb(0xea, 0xf6, 0xff))),
+                ("gold name", readable(Color::from_rgb(0xff, 0xd1, 0x66))),
+                ("violet rank", readable(Color::from_rgb(0x9b, 0x7b, 0xe6))),
+            ];
+            let panes = [page(), page_elevated(), card(), component_bg()];
+            let on_buttons = [
+                ("brand button", on_brand(), brand()),
+                ("brand button hover", on_brand(), brand_hover()),
+                ("brand button pressed", on_brand(), brand_pressed()),
+                ("danger button", on_color(danger_fill()), danger_fill()),
+                ("danger button hover", on_color(danger_fill()), danger_hover()),
+                ("danger button pressed", on_color(danger_fill()), danger_pressed()),
+            ];
+            let pairs = on_panes
+                .into_iter()
+                .flat_map(|(name, text)| panes.map(|pane| (name, text, pane)))
+                .chain(on_buttons);
+            for (name, text, background) in pairs {
+                let ratio = contrast(rgb(text), rgb(background));
+                if ratio < MIN_TEXT_CONTRAST {
+                    weak.push(format!("{theme}: {name} on {} is {ratio:.2}", format_hex(background)));
+                }
+            }
+        }
+        assert!(weak.is_empty(), "{}", weak.join("\n"));
+    }
+
+    #[test]
+    fn a_custom_accent_gets_the_text_that_reads_best_on_it() {
+        apply("dark", Some("#FFE45C"));
+        assert!(on_brand() == color(dark_text_rgb()));
+        apply("dark", Some("#1F2A8C"));
+        assert!(on_brand() == color(light_text_rgb()));
+        apply("dark", None);
+    }
 }

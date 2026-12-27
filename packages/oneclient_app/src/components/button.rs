@@ -440,11 +440,11 @@ fn variant_colors(variant: ButtonVariant) -> ButtonColors {
             focus_border: Some(colors::brand()),
         },
         ButtonVariant::Danger => ButtonColors {
-            background: colors::danger(),
+            background: colors::danger_fill(),
             hover_background: colors::danger_hover(),
             pressed_background: colors::danger_pressed(),
             disabled_background: colors::danger_disabled(),
-            foreground: colors::on_color(colors::danger()),
+            foreground: colors::on_color(colors::danger_fill()),
             disabled_foreground: colors::on_color(colors::danger_disabled()),
             border: None,
             hover_border: None,

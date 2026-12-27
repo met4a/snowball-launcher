@@ -271,14 +271,14 @@ fn message_row(message: &ChatMessage) -> impl IntoElement {
                                 .text(message.name.clone())
                                 .font_size(text_size(13.5))
                                 .font_weight(FontWeight::SEMI_BOLD)
-                                .color(name_color(message)),
+                                .color(colors::readable(name_color(message))),
                         )
                         .maybe_child(message.rank.label().map(|name| {
                             label()
                                 .text(name)
                                 .font_size(text_size(12.))
                                 .font_weight(FontWeight::MEDIUM)
-                                .color(rank_color(message.rank))
+                                .color(colors::readable(rank_color(message.rank)))
                         }))
                         .child(
                             label()

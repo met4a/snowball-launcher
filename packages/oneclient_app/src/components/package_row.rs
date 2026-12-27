@@ -847,7 +847,7 @@ fn grid_meta(
     navigable: bool,
     alpha: u8,
 ) -> Element {
-    let muted = colors::fg_primary().with_a(scale_a(alpha, 0.5));
+    let muted = colors::fg_primary().with_a(scale_a(alpha, 0.66));
 
     let source = if let Some(url) = item.github_url.clone() {
         SourceLink {

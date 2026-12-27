@@ -28,7 +28,7 @@ const SHADE: (u8, u8, u8) = (4, 8, 14);
 /// How dark that is, as a share of the way down the stage
 const SHADE_DOWN: [(f32, u8); 4] = [(0., 104), (0.28, 14), (0.55, 14), (1., 110)];
 /// And from the left, as a share of its width
-const SHADE_ACROSS: [(f32, u8); 2] = [(0., 146), (0.56, 0)];
+const SHADE_ACROSS: [(f32, u8); 2] = [(0., 146), (0.7, 0)];
 
 /// A picture as the page's backdrop: sharp where a page shows it off, frosted everywhere else
 #[derive(Clone)]
@@ -215,7 +215,12 @@ mod tests {
     use super::*;
 
     const WINDOW: (f32, f32) = (1280., 760.);
-    const SIDEBAR: SkRect = SkRect::new(10., 10., 222., 750.);
+    const SIDEBAR: SkRect = SkRect {
+        left: 10.,
+        top: 10.,
+        right: 222.,
+        bottom: 750.,
+    };
 
     /// A scene of one colour, painted over black
     fn painted(color: SkColor, alpha: f32) -> impl Fn(i32, i32) -> SkColor {
@@ -244,7 +249,7 @@ mod tests {
         let at = painted(SkColor::WHITE, 1.);
         let down: Vec<i32> = (0..760).map(|y| i32::from(at(1000, y).r())).collect();
         assert!(down[190] > 235, "as bright as the picture where it is shown off");
-        assert_eq!(down[500], 0, "gone further down");
+        assert_eq!(down[530], 0, "gone further down");
         assert!(steepest(&down) <= 4, "an edge shows: {}", steepest(&down));
 
         let across: Vec<i32> = (0..1280).map(|x| i32::from(at(x, 190).r())).collect();

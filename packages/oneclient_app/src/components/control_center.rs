@@ -376,7 +376,7 @@ impl Component for QuickTile {
         let sub_color = if !enabled {
             colors::fg_primary_disabled()
         } else if on {
-            colors::on_brand().with_a(200)
+            colors::on_brand().with_a(235)
         } else {
             colors::fg_secondary()
         };
