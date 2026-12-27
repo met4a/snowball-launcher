@@ -525,6 +525,25 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; Snowball: the previous launcher (Electron) runs this installer as its own update and passes "--updated".
+; Setup then asks nothing, installs this launcher, uninstalls the previous one and opens this one. The
+; previous launcher's instances, worlds and settings are in %APPDATA%\SnowballClientLauncher and stay there
+!define PREVIOUSLAUNCHERKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\5de10369-097a-5016-9247-9a03373000a3"
+Var ReplacesPreviousLauncher
+Function ReplacePreviousLauncher
+  SetOutPath $INSTDIR
+  ReadRegStr $0 HKCU "${PREVIOUSLAUNCHERKEY}" "QuietUninstallString"
+  ${If} $0 == ""
+    ReadRegStr $0 HKLM "${PREVIOUSLAUNCHERKEY}" "QuietUninstallString"
+  ${EndIf}
+  ${If} $0 != ""
+    Exec '$0'
+  ${EndIf}
+  ${IfNot} ${Silent}
+    Exec '"$INSTDIR\${MAINBINARYNAME}.exe"'
+  ${EndIf}
+FunctionEnd
+
 Var PassiveMode
 Function .onInit
   ${GetOptions} $CMDLINE "/P" $PassiveMode
@@ -562,6 +581,24 @@ Function .onInit
   !if "${INSTALLMODE}" == "both"
     !insertmacro MULTIUSER_INIT
   !endif
+
+  ; Snowball
+  ${StrLoc} $0 $CMDLINE " --updated" ">"
+  ${If} $0 != ""
+    StrCpy $ReplacesPreviousLauncher 1
+    StrCpy $PassiveMode 1
+    ; The same or a newer version is here already: never put an older one over it
+    ReadRegStr $0 SHCTX "${UNINSTKEY}" "DisplayVersion"
+    ${If} $0 != ""
+    ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+      nsis_tauri_utils::SemverCompare "$0" "${VERSION}"
+      Pop $0
+      ${If} $0 >= 0
+        Call ReplacePreviousLauncher
+        Quit
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
 FunctionEnd
 
 
@@ -703,6 +740,12 @@ Section Install
 SectionEnd
 
 Function .onInstSuccess
+  ; Snowball
+  ${If} $ReplacesPreviousLauncher == 1
+    Call ReplacePreviousLauncher
+    Return
+  ${EndIf}
+
   ; Check for `/R` flag only in silent and passive installers because
   ; GUI installer has a toggle for the user to (re)start the app
   IfSilent check_r_flag 0

@@ -1,5 +1,9 @@
 ## 3.0.1 (2026-12-27)
 
+### New
+
+- **The previous Snowball launcher updates to this one.** On Windows, an installed 2.x launcher now brings this launcher at its next start and takes its place. Its instances, worlds and settings are kept, and setup offers to bring them over.
+
 ### Fixes
 
 - **Your old instances keep your own mods.** Moving one over from the previous Snowball launcher now only adds Snowball itself. 3.0.0 also added Iris and FPS mods you had not picked.
