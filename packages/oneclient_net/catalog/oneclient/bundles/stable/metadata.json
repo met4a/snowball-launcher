@@ -4,7 +4,7 @@
       "fabric": [
         {
           "path": "/oneclient/bundles/stable/snowball-26.2.mrpack",
-          "sha1": "319c436b9036900770081b0737c8e7ba2e2c6641"
+          "sha1": "c44e0a1b61ba1621d38676cb89e2b59ccb53085c"
         },
         {
           "path": "/oneclient/bundles/stable/performance-26.2.mrpack",
@@ -20,7 +20,7 @@
       "fabric": [
         {
           "path": "/oneclient/bundles/stable/snowball-1.21.11.mrpack",
-          "sha1": "26d1fa0ba76c84d900f618abc5e1d5c6e87ea0d5"
+          "sha1": "c0402204ebbae8284ae8a954289b0973280becbe"
         },
         {
           "path": "/oneclient/bundles/stable/performance-1.21.11.mrpack",
