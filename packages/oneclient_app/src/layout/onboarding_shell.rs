@@ -12,7 +12,9 @@ use crate::hooks::{
 };
 use crate::i18n::t;
 use crate::theme::{colors, text_size};
-use crate::view::onboarding::{default_selection, onboarding_step_index, onboarding_total};
+use crate::view::onboarding::{
+    default_selection, offers_extras, onboarding_step_index, onboarding_total,
+};
 
 #[derive(PartialEq)]
 pub struct OnboardingShell;
@@ -51,12 +53,15 @@ impl Component for OnboardingShell {
         let detected_migration = has_migration_data(&migration_query);
 
         let choosing_location = *picks_location.read();
-        let step_index = onboarding_step_index(&route, detected_migration, choosing_location);
 
         let onboarded = use_settings_snapshot().settings.seen_onboarding;
         let reconsent = onboarded && matches!(&route, Route::OnboardingTerms {});
 
         let bundles = use_onboarding_bundles();
+        let has_extras = onboarding_bundles_items(&bundles)
+            .is_some_and(|items| offers_extras(&items, &selected.read()));
+        let step_index =
+            onboarding_step_index(&route, detected_migration, choosing_location, has_extras);
 
         use_side_effect(move || {
             if *user_touched.peek() {
@@ -95,7 +100,11 @@ impl Component for OnboardingShell {
                             .opacity(chrome)
                             .child(progress_bar(
                                 step_index,
-                                onboarding_total(detected_migration, choosing_location),
+                                onboarding_total(
+                                    detected_migration,
+                                    choosing_location,
+                                    has_extras,
+                                ),
                             ))
                             .into_element()
                     }))

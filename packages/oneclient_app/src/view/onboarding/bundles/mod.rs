@@ -86,6 +86,18 @@ fn optional_mods(clusters: &[ClusterBundles], selected: &HashSet<String>) -> Vec
     order.into_iter().filter_map(|n| map.remove(&n)).collect()
 }
 
+/// Whether the picked bundles leave anything to choose. The step is skipped when they don't
+pub(crate) fn offers_extras(clusters: &[ClusterBundles], selected: &HashSet<String>) -> bool {
+    !optional_mods(clusters, selected).is_empty()
+}
+
+pub(crate) fn use_offers_extras() -> bool {
+    let bundles = use_onboarding_bundles();
+    let selected = use_onboarding_selection().selected;
+    onboarding_bundles_items(&bundles)
+        .is_some_and(|clusters| offers_extras(&clusters, &selected.read()))
+}
+
 fn toggle_optional_mod(
     mut selected: State<HashSet<String>>,
     mut user_touched: State<bool>,
@@ -296,5 +308,17 @@ mod tests {
 
         assert_eq!(offered.len(), 1);
         assert!(offered[0].contains("pvp-opt"));
+        assert!(offers_extras(&items, &selected));
+    }
+
+    #[test]
+    fn bundles_without_extras_leave_nothing_to_choose() {
+        let items = vec![ClusterBundles {
+            cluster: cluster(1),
+            archives: vec![archive("Core", true, vec![file("core", true, false)])],
+        }];
+        let selected = HashSet::from([pkg_key(1, "OneClient 1.21.11 Fabric [Core]", "core")]);
+
+        assert!(!offers_extras(&items, &selected));
     }
 }

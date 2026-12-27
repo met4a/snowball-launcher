@@ -20,6 +20,7 @@ pub(crate) use selection::{
 pub use account::OnboardingAccount;
 pub use bundle_picker::OnboardingBundlePicker;
 pub use bundles::OnboardingBundles;
+pub(crate) use bundles::{offers_extras, use_offers_extras};
 pub use location::OnboardingLocation;
 pub use migration::OnboardingMigration;
 pub(crate) use migration::matching_new_cluster_id;
@@ -41,13 +42,19 @@ use crate::i18n::t;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::{border_all_color, entrance_motion_layer};
 
-pub fn onboarding_total(has_migration: bool, picks_location: bool) -> usize {
-    7 + usize::from(has_migration) + usize::from(picks_location)
+pub fn onboarding_total(has_migration: bool, picks_location: bool, has_extras: bool) -> usize {
+    6 + usize::from(has_migration) + usize::from(picks_location) + usize::from(has_extras)
 }
 
-pub fn onboarding_step_index(route: &Route, has_migration: bool, picks_location: bool) -> usize {
+pub fn onboarding_step_index(
+    route: &Route,
+    has_migration: bool,
+    picks_location: bool,
+    has_extras: bool,
+) -> usize {
     let location = usize::from(picks_location);
     let shift = location + usize::from(has_migration);
+    let extras = usize::from(has_extras);
 
     match route {
         Route::OnboardingWelcome {} => 0,
@@ -57,8 +64,8 @@ pub fn onboarding_step_index(route: &Route, has_migration: bool, picks_location:
         Route::OnboardingAccount {} => 2 + shift,
         Route::OnboardingBundlePicker {} => 3 + shift,
         Route::OnboardingBundles {} => 4 + shift,
-        Route::OnboardingPreferences {} => 5 + shift,
-        Route::OnboardingSummary {} => 6 + shift,
+        Route::OnboardingPreferences {} => 4 + shift + extras,
+        Route::OnboardingSummary {} => 5 + shift + extras,
         _ => 0,
     }
 }
@@ -75,6 +82,7 @@ pub(crate) fn onboarding_slide(content: impl IntoElement) -> impl IntoElement {
         &route,
         has_migration_data(&migration_query),
         *selection.picks_location.read(),
+        use_offers_extras(),
     );
     let reduce_motion = selection.reduce_motion;
 
@@ -408,7 +416,7 @@ mod tests {
         assert!(!onboarding_needs_scroll(1240., 900.));
     }
 
-    fn flow(has_migration: bool, picks_location: bool) -> Vec<Route> {
+    fn flow(has_migration: bool, picks_location: bool, has_extras: bool) -> Vec<Route> {
         let mut routes = vec![Route::OnboardingWelcome {}];
 
         if picks_location {
@@ -424,7 +432,13 @@ mod tests {
         routes.extend([
             Route::OnboardingAccount {},
             Route::OnboardingBundlePicker {},
-            Route::OnboardingBundles {},
+        ]);
+
+        if has_extras {
+            routes.push(Route::OnboardingBundles {});
+        }
+
+        routes.extend([
             Route::OnboardingPreferences {},
             Route::OnboardingSummary {},
         ]);
@@ -434,27 +448,28 @@ mod tests {
 
     #[test]
     fn every_run_numbers_its_steps_one_after_another() {
-        for has_migration in [false, true] {
-            for picks_location in [false, true] {
-                let routes = flow(has_migration, picks_location);
-                let total = onboarding_total(has_migration, picks_location);
+        for (has_migration, picks_location, has_extras) in (0..8)
+            .map(|run| (run & 1 != 0, run & 2 != 0, run & 4 != 0))
+        {
+            let run = format!(
+                "(migration: {has_migration}, folder: {picks_location}, extras: {has_extras})"
+            );
+            let routes = flow(has_migration, picks_location, has_extras);
+            let total = onboarding_total(has_migration, picks_location, has_extras);
 
+            assert_eq!(
+                routes.len(),
+                total,
+                "the bar is drawn out of {total} but the run has {} steps {run}",
+                routes.len()
+            );
+
+            for (position, route) in routes.iter().enumerate() {
                 assert_eq!(
-                    routes.len(),
-                    total,
-                    "the bar is drawn out of {total} but the run has {} steps \
-                     (migration: {has_migration}, folder: {picks_location})",
-                    routes.len()
+                    onboarding_step_index(route, has_migration, picks_location, has_extras),
+                    position,
+                    "{route:?} is numbered off its place in the run {run}"
                 );
-
-                for (position, route) in routes.iter().enumerate() {
-                    assert_eq!(
-                        onboarding_step_index(route, has_migration, picks_location),
-                        position,
-                        "{route:?} is numbered off its place in the run \
-                         (migration: {has_migration}, folder: {picks_location})"
-                    );
-                }
             }
         }
     }

@@ -19,8 +19,8 @@ use crate::view::app::{
     BUNDLE_CARD_H, BUNDLE_COLUMNS, CellCard, bundle_blurb, cell_card, file_keys, package_names,
 };
 use crate::view::onboarding::{
-    UNCREATED_CLUSTER, bundle_taken, is_default_file, onboarding_nav, onboarding_slide,
-    step_heading, version_chip,
+    UNCREATED_CLUSTER, bundle_taken, is_default_file, offers_extras, onboarding_nav,
+    onboarding_slide, step_heading, version_chip,
 };
 
 type MetaMap = HashMap<String, oneclient_content::packages::CachedPackageMeta>;
@@ -585,7 +585,11 @@ impl Component for OnboardingBundlePicker {
             ))
             .child(onboarding_nav(
                 Some(Route::OnboardingAccount {}),
-                Route::OnboardingBundles {},
+                if offers_extras(&clusters, &selected_set) {
+                    Route::OnboardingBundles {}
+                } else {
+                    Route::OnboardingPreferences {}
+                },
                 bundles_loaded,
             ))
     }

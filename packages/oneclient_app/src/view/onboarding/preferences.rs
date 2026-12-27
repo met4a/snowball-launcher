@@ -11,7 +11,7 @@ use crate::view::app::settings::settings_row;
 use crate::view::onboarding::parallax_grid::ParallaxGrid;
 use crate::view::onboarding::{
     onboarding_compact, onboarding_dense, onboarding_illustration, onboarding_nav, onboarding_page,
-    step_heading,
+    step_heading, use_offers_extras,
 };
 
 #[derive(PartialEq)]
@@ -22,6 +22,7 @@ impl Component for OnboardingPreferences {
         let settings = use_settings_snapshot().settings;
         let dispatch = use_dispatch();
         let mut reduce_motion = use_onboarding_selection().reduce_motion;
+        let has_extras = use_offers_extras();
 
         let animations_on = use_state({
             let v = settings.animates(system_motion_is_reduced());
@@ -134,7 +135,11 @@ impl Component for OnboardingPreferences {
             illustration,
             content,
             onboarding_nav(
-                Some(Route::OnboardingBundles {}),
+                Some(if has_extras {
+                    Route::OnboardingBundles {}
+                } else {
+                    Route::OnboardingBundlePicker {}
+                }),
                 Route::OnboardingSummary {},
                 true,
             ),
