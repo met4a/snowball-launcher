@@ -347,7 +347,7 @@ impl Bulk {
     }
 }
 
-const TOOLBAR_STACK_W: f32 = 640.;
+const TOOLBAR_STACK_W: f32 = 880.;
 const TABS_ROW_H: f32 = 34.;
 
 #[derive(PartialEq)]

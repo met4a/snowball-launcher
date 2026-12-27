@@ -725,13 +725,14 @@ pub(crate) fn grid_card(
 
     let bg = match (enabled, hovering) {
         (_, true) => colors::component_bg_hover().with_a(alpha),
-        (true, false) => colors::brand().with_a(scale_a(alpha, 38. / 255.)),
+        (true, false) => colors::brand().with_a(scale_a(alpha, 26. / 255.)),
         (false, false) => colors::component_bg_disabled().with_a(alpha),
     };
 
     let border = match (enabled, hovering) {
         (_, true) => colors::component_border_hover(),
-        (true, false) => colors::brand(),
+        // Most mods are on, so this stays quieter than something that was picked
+        (true, false) => colors::brand().with_a(90),
         (false, false) => colors::component_border(),
     };
 
@@ -813,7 +814,7 @@ pub(crate) fn grid_card(
         .height(Size::fill())
         .spacing(9.)
         .padding(Gaps::new_all(GRID_CARD_PADDING))
-        .corner_radius(rounded(6.))
+        .corner_radius(rounded(10.))
         .background(bg)
         .border(border_all_color(1., border))
         .content(Content::Flex)

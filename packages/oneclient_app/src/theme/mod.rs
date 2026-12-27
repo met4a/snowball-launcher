@@ -16,6 +16,8 @@ pub mod colors;
 pub const NAVBAR_HEIGHT_PX: f32 = 80.;
 /// Space between a page and the sides of its column
 pub const PAGE_PADDING_PX: f32 = 28.;
+/// Space above a page's heading, which keeps it clear of the back button
+pub const HEADING_TOP_PX: f32 = 8.;
 pub const DEFAULT_FONT: &str = "Inter";
 pub const MONO_FONT: &str = "JetBrains Mono";
 pub const MINECRAFT_FONT: &str = "Minecraft";

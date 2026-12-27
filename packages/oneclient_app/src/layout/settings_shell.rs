@@ -25,6 +25,7 @@ use crate::use_dispatch;
 
 const SIDEBAR_WIDTH_PX: f32 = 196.;
 const ITEM_HEIGHT_PX: f32 = 33.;
+const SHORT_BELOW_PX: f32 = 700.;
 const ITEM_RADIUS_PX: f32 = 9.;
 /// How far a tab's settings slide when it is picked
 const SHIFT_PX: f32 = 30.;
@@ -450,11 +451,23 @@ struct SettingsList {
 
 impl Component for SettingsList {
     fn render(&self) -> impl IntoElement {
-        settings_list(self.active, self.changelog_unread, use_places())
+        let height = Platform::get().current_window().root_size.read().height;
+        settings_list(
+            self.active,
+            self.changelog_unread,
+            use_places(),
+            height < SHORT_BELOW_PX,
+        )
     }
 }
 
-fn settings_list(active: SettingsTab, changelog_unread: bool, places: Places) -> impl IntoElement {
+/// In a short window what is under the list scrolls along with it, which leaves the list room
+fn settings_list(
+    active: SettingsTab,
+    changelog_unread: bool,
+    places: Places,
+    short: bool,
+) -> impl IntoElement {
     rect()
         .vertical()
         .width(Size::px(SIDEBAR_WIDTH_PX))
@@ -471,6 +484,7 @@ fn settings_list(active: SettingsTab, changelog_unread: bool, places: Places) ->
                     rect()
                         .vertical()
                         .width(Size::fill())
+                        .padding(Gaps::new(0., if short { 14. } else { 0. }, 0., 0.))
                         .spacing(16.)
                         .child(Marker {
                             places,
@@ -503,9 +517,17 @@ fn settings_list(active: SettingsTab, changelog_unread: bool, places: Places) ->
                                     .into_element()
                                 }))
                                 .into_element()
-                        })),
+                        }))
+                        .maybe_child(short.then(|| about().into_element())),
                 ),
         )
+        .maybe_child((!short).then(|| about().into_element()))
+}
+
+fn about() -> impl IntoElement {
+    rect()
+        .vertical()
+        .width(Size::fill())
         .child(SidebarInfo::new())
         .child(
             label()

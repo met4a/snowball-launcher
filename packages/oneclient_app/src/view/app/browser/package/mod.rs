@@ -18,7 +18,7 @@ use crate::hooks::{
 use crate::hooks::{query_error, query_is_loading, settled_or_loading, use_cluster, use_clusters};
 use crate::i18n::tf;
 use crate::install::IncompatibleMode;
-use crate::theme::{colors, rounded, text_size};
+use crate::theme::{HEADING_TOP_PX, PAGE_PADDING_PX, colors, rounded, text_size};
 use crate::ui::border_all_color;
 
 use super::index::override_summary;
@@ -451,7 +451,12 @@ impl Component for BrowserPackage {
             .width(Size::fill())
             .height(Size::fill())
             .overflow(Overflow::Clip)
-            .padding(Gaps::new(0., 40., 40., 40.))
+            .padding(Gaps::new(
+                HEADING_TOP_PX,
+                PAGE_PADDING_PX,
+                PAGE_PADDING_PX,
+                PAGE_PADDING_PX,
+            ))
             .child(
                 ScrollArea::new()
                     .width(Size::fill())

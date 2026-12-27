@@ -38,6 +38,8 @@ PERFORMANCE = [
     ("badoptimizations", False), ("dynamic-fps", False),
 ]
 SHADERS = [("iris", True), ("sodium", True)]
+# With Iris in, 26.2 has to use OpenGL and Snowball cannot draw mobs on the graphics card: players choose it there
+SHADERS_ON_REQUEST = {"26.2"}
 
 # Iris is built against one Sodium, and Sodium Extra needs an exact one. On 26.2 the newest of each do
 # not line up, so all three stay on the set that is known to work together
@@ -48,7 +50,7 @@ PINS = {
 
 
 def fetch(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "snowball-launcher-catalog"})
+    request = urllib.request.Request(url, headers={"User-Agent": "minecraft-launcher-catalog"})
     with urllib.request.urlopen(request, timeout=40) as response:
         return response.read()
 
@@ -186,7 +188,7 @@ def main():
             packs.append(("performance", pack("Performance", "Performance", minecraft, java, fast + [hidden_api])))
         shaders = group(SHADERS)
         if any("iris" in f["path"] for f in shaders):
-            packs.append(("shaders", pack("Shaders", "Shaders", minecraft, java, shaders + [hidden_api])))
+            packs.append(("shaders", pack("Shaders", "Shaders", minecraft, java, shaders + [hidden_api], enabled=minecraft not in SHADERS_ON_REQUEST)))
         rows = []
         for key, data in packs:
             path = f"oneclient/bundles/stable/{key}-{minecraft}.mrpack"

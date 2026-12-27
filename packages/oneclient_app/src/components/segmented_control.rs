@@ -205,7 +205,6 @@ impl<T: Copy + PartialEq + 'static> Component for SegmentButton<T> {
             .maybe(equal_width.is_none(), |el| {
                 el.padding(Gaps::new_symmetric(0., 12.))
             })
-            .on_sized(self.places.item(self.index))
             .maybe(focused && !disabled, |el| {
                 el.border(border_all_color(1., colors::brand()))
             })
@@ -238,6 +237,11 @@ impl<T: Copy + PartialEq + 'static> Component for SegmentButton<T> {
                     .color(content_color)
                     .into_element()
             }));
-        tooltip.attach(rect)
+
+        // Around the button, since a tooltip takes the button's own size event for itself
+        freya::prelude::rect()
+            .height(Size::fill())
+            .on_sized(self.places.item(self.index))
+            .child(tooltip.attach(rect))
     }
 }

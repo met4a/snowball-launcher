@@ -151,18 +151,13 @@ fn count_pill(count: &str, font_size: f32) -> impl IntoElement {
         )
 }
 
-fn min_tab_width(text: &str, font_size: f32) -> f32 {
-    text.chars().count() as f32 * font_size * 0.62
-}
-
 impl Component for TabBar {
     fn render(&self) -> impl IntoElement {
         let places = use_places();
         let font_size = self.font_size;
         let selected = self.tabs.iter().position(|tab| tab.active);
 
-        let overflows = self.width == Size::auto();
-        let content = if overflows {
+        let content = if self.width == Size::auto() {
             Content::Normal
         } else {
             Content::Fit
@@ -185,14 +180,12 @@ impl Component for TabBar {
                 radius: rounded(1.),
             })
             .children(self.tabs.iter().enumerate().map(|(index, tab)| {
-                let min_width = overflows.then(|| min_tab_width(&tab.label, font_size));
                 TabButton {
                     label: tab.label.clone(),
                     active: tab.active,
                     count: tab.count.clone(),
                     accent: tab.accent,
                     font_size,
-                    min_width,
                     on_press: tab.on_press.clone(),
                     index,
                     places,
@@ -209,7 +202,6 @@ struct TabButton {
     count: Option<String>,
     accent: Option<Color>,
     font_size: f32,
-    min_width: Option<f32>,
     on_press: Option<EventHandler<Event<PressEventData>>>,
     index: usize,
     places: Places,
@@ -229,7 +221,6 @@ impl Component for TabButton {
             .vertical()
             .content(Content::Fit)
             .cross_align(Alignment::Center)
-            .map(self.min_width, |el, w| el.min_width(Size::px(w)))
             .a11y_id(a11y_id)
             .a11y_focusable(true)
             .a11y_role(AccessibilityRole::Button)

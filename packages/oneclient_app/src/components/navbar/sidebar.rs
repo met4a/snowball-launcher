@@ -20,6 +20,9 @@ const COLLAPSE_BELOW_PX: f32 = 1000.;
 /// Space between the pane and the edge of the window
 const SIDEBAR_INSET_PX: f32 = 10.;
 const ROW_HEIGHT_PX: f32 = 34.;
+const RAIL_ROW_HEIGHT_PX: f32 = 42.;
+/// Below this height the rail closes up, so that the bell still has room under the pages
+const SHORT_BELOW_PX: f32 = 700.;
 const ROW_RADIUS_PX: f32 = 9.;
 const PANE_RADIUS_PX: f32 = 18.;
 const PADDING_PX: f32 = 10.;
@@ -205,8 +208,15 @@ pub struct Sidebar;
 
 impl Component for Sidebar {
     fn render(&self) -> impl IntoElement {
-        let window_width = Platform::get().current_window().root_size.read().width;
+        let window = *Platform::get().current_window().root_size.read();
+        let window_width = window.width;
         let rail = is_rail(window_width);
+        let short = rail && window.height < SHORT_BELOW_PX;
+        let row_height = if rail && !short {
+            RAIL_ROW_HEIGHT_PX
+        } else {
+            ROW_HEIGHT_PX
+        };
 
         let route = use_route::<Route>();
         let active = *use_active_cluster_id().read();
@@ -231,6 +241,7 @@ impl Component for Sidebar {
                 target,
                 selected: current == Some(page),
                 rail,
+                height: row_height,
                 places,
             }
             .into_element()
@@ -265,9 +276,9 @@ impl Component for Sidebar {
                     .shadow(Shadow::from((0., 10., 34., 0., Color::from_argb(70, 0, 0, 0))))
                     .overflow(Overflow::Clip)
                     .padding(Gaps::new_all(PADDING_PX))
-                    .spacing(14.)
+                    .spacing(if short { 8. } else { 14. })
                     .child(top_strip(rail))
-                    .child(brand(rail))
+                    .child(brand(rail, short))
                     .child(
                         rect()
                             .vertical()
@@ -321,7 +332,7 @@ fn top_strip(rail: bool) -> impl IntoElement {
         })
 }
 
-fn brand(rail: bool) -> impl IntoElement {
+fn brand(rail: bool, short: bool) -> impl IntoElement {
     rect()
         .window_drag()
         .horizontal()
@@ -334,7 +345,7 @@ fn brand(rail: bool) -> impl IntoElement {
         .cross_align(Alignment::Center)
         .spacing(10.)
         .padding(Gaps::new(0., 0., 4., if rail { 0. } else { 6. }))
-        .child(theme::snowball(if rail { 40. } else { 32. }))
+        .child(theme::snowball(if rail && !short { 40. } else { 32. }))
         .maybe(!rail, |el| {
             el.child(theme::wordmark(96., 20., colors::fg_strong()))
         })
@@ -346,6 +357,7 @@ struct SidebarRow {
     target: Route,
     selected: bool,
     rail: bool,
+    height: f32,
     places: Places,
 }
 
@@ -384,11 +396,11 @@ impl Component for SidebarRow {
             Color::TRANSPARENT
         };
 
-        tooltip.attach(
+        let row = tooltip.attach(
             rect()
                 .horizontal()
                 .width(Size::fill())
-                .height(Size::px(if rail { 42. } else { ROW_HEIGHT_PX }))
+                .height(Size::px(self.height))
                 .main_align(if rail {
                     Alignment::Center
                 } else {
@@ -399,7 +411,6 @@ impl Component for SidebarRow {
                 .padding(Gaps::new_symmetric(0., if rail { 0. } else { 9. }))
                 .corner_radius(rounded(ROW_RADIUS_PX))
                 .background(background)
-                .on_sized(self.places.item(self.page.row()))
                 .border(border_all_color(1.5, ring).alignment(BorderAlignment::Inner))
                 .a11y_id(a11y_id)
                 .a11y_focusable(true)
@@ -432,7 +443,13 @@ impl Component for SidebarRow {
                             .color(text_color),
                     )
                 }),
-        )
+        );
+
+        // Around the row, since a tooltip takes the row's own size event for itself
+        rect()
+            .width(Size::fill())
+            .on_sized(self.places.item(self.page.row()))
+            .child(row)
     }
 }
 

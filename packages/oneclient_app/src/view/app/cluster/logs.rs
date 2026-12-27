@@ -260,19 +260,27 @@ impl Component for ClusterLogs {
                 category,
                 dump_button,
             ))
-            .child(rect().width(Size::fill()).height(Size::flex(1.0)).child(
-                LogViewer::new("", viewer_lines)
-                    .numbers(viewer_numbers)
-                    .on_jump(on_jump)
-                    .header(viewer_header(
-                        search,
-                        level,
-                        confirm,
-                        has_log,
-                        upload_path,
-                        search_id,
-                    )),
-            ));
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .height(Size::flex(1.0))
+                    .child(if has_log {
+                        LogViewer::new("", viewer_lines)
+                            .numbers(viewer_numbers)
+                            .on_jump(on_jump)
+                            .header(viewer_header(
+                                search,
+                                level,
+                                confirm,
+                                has_log,
+                                upload_path,
+                                search_id,
+                            ))
+                            .into_element()
+                    } else {
+                        nothing_yet(*category.read()).into_element()
+                    }),
+            );
 
         cluster_content()
             .child(body.into_element())
@@ -281,6 +289,36 @@ impl Component for ClusterLogs {
             }))
             .into_element()
     }
+}
+
+fn nothing_yet(category: Category) -> impl IntoElement {
+    rect()
+        .vertical()
+        .width(Size::fill())
+        .height(Size::fill())
+        .center()
+        .spacing(6.)
+        .corner_radius(rounded(12.))
+        .background(colors::glass())
+        .border(ui::border_all_color(1., colors::component_border()))
+        .child(
+            Icon::new(IconType::Terminal)
+                .size(26.)
+                .color(colors::fg_secondary()),
+        )
+        .child(
+            label()
+                .text(category.empty_note())
+                .font_size(text_size(14.))
+                .font_weight(FontWeight::MEDIUM)
+                .color(colors::fg_primary()),
+        )
+        .maybe_child((category == Category::Logs).then(|| {
+            label()
+                .text(t("oneclient.cluster.logs.empty_hint"))
+                .font_size(text_size(12.5))
+                .color(colors::fg_secondary())
+        }))
 }
 
 #[derive(PartialEq)]
@@ -366,7 +404,7 @@ fn top_bar(
     let size_text = selected_info
         .as_ref()
         .map(|i| tf("oneclient.cluster.logs.size", &[&format_size(i.size_bytes)]))
-        .unwrap_or_else(|| category.read().empty_note().to_string());
+        .unwrap_or_default();
 
     rect()
         .horizontal()

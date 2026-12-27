@@ -3,7 +3,7 @@ use freya::prelude::*;
 use crate::components::ScrollArea;
 use crate::hooks::{try_global_analytics, use_global_analytics};
 use crate::i18n::t;
-use crate::theme::{colors, text_size};
+use crate::theme::{HEADING_TOP_PX, PAGE_PADDING_PX, colors, text_size};
 use crate::ui::centered_note;
 use crate::view::app::{analytics_body, analytics_placeholder};
 
@@ -36,7 +36,12 @@ impl Component for Stats {
                         rect()
                             .vertical()
                             .width(Size::fill())
-                            .padding(Gaps::new(0., 40., 40., 40.))
+                            .padding(Gaps::new(
+                                HEADING_TOP_PX,
+                                PAGE_PADDING_PX,
+                                PAGE_PADDING_PX,
+                                PAGE_PADDING_PX,
+                            ))
                             .spacing(24.)
                             .child(header())
                             .child(body),

@@ -5,7 +5,7 @@ use freya::prelude::*;
 
 use super::settings_page;
 use crate::Route;
-use crate::components::{Icon, IconType, Markdown, MarkdownStyle};
+use crate::components::{Button, Icon, IconType, Markdown, MarkdownStyle};
 use crate::hooks::{
     changelog_entries, changelog_error, changelog_is_loading, latest_changelog_version,
     use_changelog, use_dispatch, use_settings_snapshot,
@@ -47,13 +47,29 @@ impl Component for SettingsChangelog {
                 .into_element();
         }
 
-        if let Some(error) = changelog_error(&query) {
+        if changelog_error(&query).is_some() {
             return settings_page()
                 .child(
-                    label()
-                        .text(tf("oneclient.settings.changelog.load_failed", &[&error]))
-                        .font_size(text_size(14.))
-                        .color(colors::fg_secondary()),
+                    rect()
+                        .vertical()
+                        .width(Size::fill())
+                        .spacing(12.)
+                        .padding(Gaps::new_all(18.))
+                        .corner_radius(rounded(12.))
+                        .background(colors::glass())
+                        .child(
+                            label()
+                                .text(t("oneclient.settings.changelog.load_failed"))
+                                .font_size(text_size(14.))
+                                .color(colors::fg_primary()),
+                        )
+                        .child(
+                            Button::new()
+                                .secondary()
+                                .on_press(move |_| query.invalidate())
+                                .child(Icon::new(IconType::RefreshCw01).size(15.))
+                                .text(t("oneclient.settings.changelog.retry")),
+                        ),
                 )
                 .into_element();
         }

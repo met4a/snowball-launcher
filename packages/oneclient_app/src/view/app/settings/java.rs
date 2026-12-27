@@ -5,7 +5,9 @@ use oneclient_java::{JavaRuntime, JavaVendor, is_launcher_managed};
 
 use super::settings_page;
 use crate::Route;
-use crate::components::{Button, Icon, IconType, JavaInstallManager, OverlayPopup, ScrollArea};
+use crate::components::{
+    Button, Icon, IconType, JavaInstallManager, OverlayPopup, TooltipPlacement, use_tooltip_anchor,
+};
 use crate::hooks::{Actions, java_runtimes, use_dispatch, use_java_runtimes};
 use crate::i18n::t;
 use crate::invalidate_java_queries;
@@ -225,12 +227,10 @@ impl Component for RuntimeRow {
         let runtime = &self.runtime;
         let path = runtime.absolute_path.clone();
 
-        // so the scrollarea becomes bigger when horizontal scroll bar is visible (then it won't obscure the file path)
-        let mut viewport_w = use_state(|| 0f32);
-        let content_w = path_content_width(&runtime.absolute_path);
-        let measured_w = *viewport_w.read();
-        let has_scrollbar = measured_w <= 0. || measured_w < content_w;
-        let path_height = if has_scrollbar { 28. } else { 18. };
+        let tooltip = use_tooltip_anchor(
+            Some(runtime.absolute_path.clone().into()),
+            TooltipPlacement::Top,
+        );
 
         fn cell(text: String, width: Size) -> impl IntoElement {
             rect()
@@ -267,38 +267,20 @@ impl Component for RuntimeRow {
             ))
             .child(cell(runtime.version.clone(), Size::px(90.)))
             .child(
-                rect()
-                    .width(Size::flex(1.0))
-                    .height(Size::px(path_height))
-                    .overflow(Overflow::Clip)
-                    .on_sized(move |e: Event<SizedEventData>| {
-                        let w = e.area.width();
-                        if (*viewport_w.read() - w).abs() > 0.5 {
-                            viewport_w.set(w);
-                        }
-                    })
-                    .child(
-                        ScrollArea::new()
-                            .horizontal(content_w)
+                tooltip.attach(
+                    rect().width(Size::flex(1.0)).child(
+                        label()
+                            .text(runtime.absolute_path.clone())
+                            .font_size(text_size(12.))
                             .width(Size::fill())
-                            .height(Size::px(path_height))
-                            .show_scrollbar(false)
-                            .child(
-                                label()
-                                    .text(runtime.absolute_path.clone())
-                                    .font_size(text_size(12.))
-                                    .max_lines(1)
-                                    .color(colors::fg_secondary())
-                                    .into_element(),
-                            ),
+                            .max_lines(1)
+                            .text_overflow(TextOverflow::Ellipsis)
+                            .color(colors::fg_secondary()),
                     ),
+                ),
             )
             .child(remove_button(self.pending_remove, path))
     }
-}
-
-fn path_content_width(path: &str) -> f32 {
-    (path.chars().count() as f32 * 7.0).max(1.0)
 }
 
 #[derive(Clone, PartialEq)]

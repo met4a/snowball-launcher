@@ -201,7 +201,7 @@ fn instance_picker(
 ) -> impl IntoElement {
     let ids: Vec<i64> = clusters.iter().map(|cluster| cluster.id).collect();
     let names: Vec<String> = clusters.iter().map(|cluster| cluster.name.clone()).collect();
-    Dropdown::new(
+    let picker = Dropdown::new(
         active
             .map(|cluster| cluster.name.clone())
             .unwrap_or_default(),
@@ -214,7 +214,13 @@ fn instance_picker(
             crate::sound::play(crate::sound::Sound::Switch);
             on_pick(*id);
         }
-    })
+    });
+
+    rect()
+        .corner_radius(rounded(8.))
+        .background(colors::glass())
+        .backdrop_blur(24.)
+        .child(picker)
 }
 
 /// A message from the Snowball team, shown to everyone

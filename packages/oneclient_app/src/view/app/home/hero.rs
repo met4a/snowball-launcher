@@ -1,3 +1,5 @@
+use std::collections::{HashMap, HashSet};
+
 use freya::prelude::*;
 use oneclient_common::domain::GameLoader;
 use oneclient_content::packages::ContentType;
@@ -6,7 +8,8 @@ use oneclient_core::clusters::Cluster;
 use super::index::{go, pane, scene_shadow};
 use crate::components::{Button, Icon, IconType, LaunchButton};
 use crate::hooks::{
-    cluster_content_items, settled_or_loading, use_cluster_content, use_cluster_settings,
+    bundle_overrides_map, bundles_with_status_items, cluster_content_items, settled_or_loading,
+    use_bundle_overrides, use_bundles_with_status, use_cluster_content, use_cluster_settings,
     use_dispatch, use_game_snapshot,
 };
 use crate::i18n::{t, tf};
@@ -14,6 +17,7 @@ use crate::routes::Route;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::last_played_label;
 use crate::utils::format_duration;
+use crate::view::app::cluster::package_manager::bundle_packages;
 
 /// Room for the scene, with the name and buttons at the bottom of it
 const HEIGHT_PX: f32 = 250.;
@@ -37,11 +41,22 @@ impl Component for HeroCard {
         let game = use_game_snapshot();
         let settings = settled_or_loading(&use_cluster_settings(id));
         let mods = use_cluster_content(id, ContentType::Mod);
+        let bundles = use_bundles_with_status(id);
+        let overrides = use_bundle_overrides(id);
+        // Counted like the mods page does, so the ones that come with a version are in it before
+        // the first launch downloads them
         let mods = settled_or_loading(&mods).map(|_| {
-            cluster_content_items(&mods)
-                .iter()
-                .filter(|item| item.enabled)
-                .count()
+            bundle_packages(
+                cluster_content_items(&mods),
+                &bundles_with_status_items(&bundles),
+                &bundle_overrides_map(&overrides),
+                &HashMap::new(),
+                &HashSet::new(),
+                ContentType::Mod,
+            )
+            .iter()
+            .filter(|item| item.enabled)
+            .count()
         });
 
         let memory = settings

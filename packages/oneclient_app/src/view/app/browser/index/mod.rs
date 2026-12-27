@@ -31,7 +31,7 @@ use crate::hooks::{SearchOverride, use_cluster};
 use crate::i18n::{t, tf};
 use crate::layout::replace_route;
 use crate::routes::Route;
-use crate::theme::{colors, rounded, text_size};
+use crate::theme::{HEADING_TOP_PX, PAGE_PADDING_PX, colors, rounded, text_size};
 use crate::ui::grid_columns_for_width;
 use crate::view::app::cluster::supports_datapacks;
 use crate::view::app::clusters::ClusterPickerButton;
@@ -454,7 +454,12 @@ impl Component for BrowserBody {
             .width(Size::fill())
             .height(Size::fill())
             .overflow(Overflow::Clip)
-            .padding(Gaps::new(0., 40., 40., 40.))
+            .padding(Gaps::new(
+                HEADING_TOP_PX,
+                PAGE_PADDING_PX,
+                PAGE_PADDING_PX,
+                PAGE_PADDING_PX,
+            ))
             .spacing(18.)
             .child(header(
                 &package_type,
@@ -712,7 +717,7 @@ fn results_toolbar(
             label()
                 .text(summary)
                 .font_size(text_size(12.))
-                .color(colors::fg_primary().with_a(140)),
+                .color(colors::fg_secondary()),
         )
         .child(rect().width(Size::flex(1.0)))
         .maybe_child(side.map(|side| SidePicker { side }))

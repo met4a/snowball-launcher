@@ -122,9 +122,9 @@ impl Scene {
 /// Darkens the frosted scene (or fades it, in a light theme) until text on it is easy to read
 pub(super) fn paint_tint(canvas: &Canvas, (width, height): (f32, f32)) {
     let (top, bottom) = if colors::is_light() {
-        (150, 205)
+        (178, 212)
     } else {
-        (112, 190)
+        (142, 200)
     };
     let page = |alpha: u8| SkColor::from(colors::page().with_a(alpha));
     let mut paint = Paint::default();
