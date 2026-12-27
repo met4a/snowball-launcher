@@ -8,7 +8,7 @@ The Snowball launcher, made new. It comes with Snowball 2.4.0.
 - **Ready to play.** 26.2, 1.21.11 and 1.8.9 are set up with Snowball. 26.2 and 1.21.11 also get a set of FPS mods. Shaders are a choice during setup.
 - **Versions.** A library with a card for every big Minecraft update. Pick one, choose your loader and make an instance.
 - **Bring your things along.** Setup copies worlds, servers, settings and packs from your old Snowball launcher, and your saved skins come over by themselves. Your other old instances can move over whenever you like, from the Instances page. Instances from Prism Launcher, MultiMC, PolyMC and the Modrinth App can be imported too.
-- **Modpack files open in Snowball.** Double-click a `.mrpack` file and it installs. Uninstalling Snowball gives these files back to the app that opened them before.
+- **Modpack files open in Snowball.** Double-click a `.mrpack` file and Snowball offers to add it. Uninstalling Snowball gives these files back to the app that opened them before.
 - **Find mods** on Modrinth, and keep them updated from one page.
 - **When the game crashes,** the launcher explains what went wrong in plain words, and can find the mod that causes it.
 - **Check your mods** for things no honest mod needs, such as reading Discord's login folder.

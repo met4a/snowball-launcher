@@ -363,7 +363,7 @@
   "oneclient.browser.index.categories": "Categories",
   "oneclient.browser.index.curseforge_blocked": "CurseForge doesn't have any compatible mods",
   "oneclient.browser.index.curseforge_key.add": "Add a key",
-  "oneclient.browser.index.curseforge_key.body": "CurseForge only answers apps that have a key. Get one for free on their site, then add it in Settings. Modrinth works without one.",
+  "oneclient.browser.index.curseforge_key.body": "CurseForge only answers apps that have a key. You can apply for one on their site, for free, then add it in Settings. Modrinth works without one.",
   "oneclient.browser.index.curseforge_key.get": "Get a key",
   "oneclient.browser.index.curseforge_key.title": "CurseForge needs a key",
   "oneclient.browser.index.loader.any": "Any loader",
