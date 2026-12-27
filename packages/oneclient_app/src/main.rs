@@ -272,7 +272,7 @@ fn main() -> ExitCode {
     if let Err(err) = oneclient_protocol::shortcut::launcher_exe()
         .and_then(|exe| oneclient_protocol::register_packs(&exe))
     {
-        tracing::warn!("could not take over .mrpack files: {err:#}");
+        tracing::warn!("could not take over pack files: {err:#}");
     }
 
     if let Some(dir) = abandoned_move {

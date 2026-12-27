@@ -125,7 +125,7 @@ pub use admin::Admin;
 pub(crate) use analytics::{analytics_body, analytics_placeholder};
 pub use chat_room::Chat;
 pub(crate) use clusters::{
-    BUNDLE_CARD_H, BUNDLE_COLUMNS, CellCard, ClusterPickerButton, CreateInstanceModal,
+    BUNDLE_CARD_H, CellCard, ClusterPickerButton, CreateInstanceModal,
     DeleteInstanceModal, bundle_blurb, cell_card, file_keys, package_names,
 };
 pub use clusters::{Clusters, ExportInstanceModal};

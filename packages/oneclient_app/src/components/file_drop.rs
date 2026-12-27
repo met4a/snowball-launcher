@@ -8,7 +8,7 @@ use std::time::Duration;
 use freya::animation::{AnimNum, Ease, Function, OnCreation, use_animation};
 use freya::prelude::*;
 use freya::router::{RouterContext, use_route};
-use oneclient_content::modpacks::detect_format;
+use oneclient_content::modpacks::{detect_format, is_pack_file};
 use oneclient_content::packages::ContentType;
 use oneclient_core::clusters::Cluster;
 use oneclient_db::models::ClusterId;
@@ -117,7 +117,7 @@ pub fn accept_drop(
 ) {
     for path in paths {
         match extension(path).as_deref() {
-            Some("mrpack") => modpacks.write().push(path.clone()),
+            _ if is_pack_file(path) => modpacks.write().push(path.clone()),
             Some("png") if is_skin(path) => {
                 dropped_skin().set(Some(path.clone()));
                 let _ = RouterContext::get().push(Route::Skins {});

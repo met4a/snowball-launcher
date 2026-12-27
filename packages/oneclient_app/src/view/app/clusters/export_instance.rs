@@ -5,6 +5,7 @@ use freya::animation::{
 };
 use freya::prelude::*;
 use oneclient_common::domain::ContentType;
+use oneclient_content::modpacks::is_personal_setting;
 use oneclient_core::clusters::{ExportMode, ExportOptions, SettingsChoice};
 
 use super::export_files::EmbeddedFiles;
@@ -69,6 +70,20 @@ impl Picks {
             Some(paths) if paths.is_empty() => SettingsChoice::None,
             Some(paths) => SettingsChoice::Only(paths.clone()),
         }
+    }
+
+    /// Every settings file except the ones about places and people
+    fn use_usual_settings(mut self) {
+        let usual = self
+            .files
+            .files
+            .read()
+            .iter()
+            .flatten()
+            .map(|file| file.path.clone())
+            .filter(|path| !is_personal_setting(path))
+            .collect();
+        self.files.chosen.set(Some(usual));
     }
 
     fn export_options(&self, mode: ExportMode) -> ExportOptions {
@@ -143,7 +158,10 @@ impl Component for ExportInstanceModal {
             let mut chosen = picks.files.chosen;
             chosen.set(Some(BTreeSet::new()));
             let mut files = picks.files.files;
-            spawn(async move { files.set(Some(load_setting_files(cluster_id).await)) });
+            spawn(async move {
+                files.set(Some(load_setting_files(cluster_id).await));
+                picks.use_usual_settings();
+            });
         });
         let embeds_mode = *file_mode.read();
         let embeds_open = *picks.embeds_open.read();
@@ -160,7 +178,7 @@ impl Component for ExportInstanceModal {
             embeds_view(cluster_id, picks)
         } else {
             match *step.read() {
-                SaveStep::Content => content_view(&self.name, types, step, close.clone()),
+                SaveStep::Content => content_view(&self.name, types, picks, step, close.clone()),
                 SaveStep::Format => save_view(
                     &self.name,
                     cluster_id,
@@ -218,6 +236,11 @@ impl Component for ExportInstanceModal {
                     ),
             )
             .into_element()
+    }
+
+    /// Another instance gets a window of its own, not the choices made for the one before
+    fn render_key(&self) -> DiffKey {
+        DiffKey::from(&("export-instance", self.cluster_id))
     }
 }
 
@@ -297,6 +320,7 @@ fn footer(left: Option<Element>, right: Vec<Element>) -> Element {
 
 fn settings_card(picks: Picks, fill: bool) -> Element {
     let expanded = *picks.open.read();
+    let (count, total) = picks.files.counts();
     let header = rect()
         .horizontal()
         .width(Size::fill())
@@ -322,7 +346,13 @@ fn settings_card(picks: Picks, fill: bool) -> Element {
                         .font_weight(FontWeight::SEMI_BOLD)
                         .color(colors::fg_strong()),
                 )
-                .child(note(t("oneclient.clusters.export.settings.subtitle"), 13.)),
+                .child(note(
+                    tf(
+                        "oneclient.clusters.export.settings.subtitle",
+                        &[&count, &total],
+                    ),
+                    13.,
+                )),
         )
         .child(ExpandButton { open: picks.open });
 
@@ -370,10 +400,36 @@ fn settings_card(picks: Picks, fill: bool) -> Element {
 fn content_view(
     name: &str,
     types: [State<bool>; 3],
+    picks: Picks,
     mut step: State<SaveStep>,
     close: EventHandler<()>,
 ) -> (Vec<Element>, Element) {
-    let any = types.iter().any(|picked| *picked.read());
+    let loaded = picks.files.files.read().is_some();
+    let (chosen_settings, all_settings) = picks.files.counts();
+    let with_settings = chosen_settings > 0;
+    let any = with_settings || types.iter().any(|picked| *picked.read());
+    let settings = wide_card(WideCard {
+        icon: IconType::Sliders04,
+        title: t("oneclient.clusters.export.content.settings").to_string(),
+        badge: None,
+        blurb: if loaded && all_settings == 0 {
+            t("oneclient.clusters.export.content.settings.none").to_string()
+        } else {
+            t("oneclient.clusters.export.content.settings.blurb").to_string()
+        },
+        meta: String::new(),
+        selected: with_settings,
+        on_press: (move |()| {
+            if with_settings {
+                let mut chosen = picks.files.chosen;
+                chosen.set(Some(BTreeSet::new()));
+            } else {
+                picks.use_usual_settings();
+            }
+        })
+        .into(),
+        trailing: None,
+    });
     let body = vec![
         dialog_header(
             tile(
@@ -404,6 +460,7 @@ fn content_view(
                     })
                 },
             ))
+            .child(settings)
             .into_element(),
     ];
     let footer = footer(
@@ -417,7 +474,7 @@ fn content_view(
         vec![
             Button::new()
                 .primary()
-                .enabled(any)
+                .enabled(any && loaded)
                 .on_press(move |_| step.set(SaveStep::Format))
                 .text(t("oneclient.common.next"))
                 .into_element(),
@@ -447,7 +504,7 @@ fn save_view(
         (
             ExportMode::OneClient,
             IconType::IconLogo,
-            "Snowball Client",
+            t("oneclient.clusters.export.oneclient.title"),
             Some(t("oneclient.clusters.export.oneclient.badge")),
             t("oneclient.clusters.export.oneclient.blurb"),
         ),

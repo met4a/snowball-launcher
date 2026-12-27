@@ -177,11 +177,11 @@ pub enum ClusterCommand {
         #[arg(skip)]
         cluster: String,
     },
-    /// Save a cluster as a .mrpack that Snowball Client and other launchers can open
+    /// Save a cluster as a Snowball pack (.sc), or with --compatible as a .mrpack for other launchers
     Export {
         #[arg(skip)]
         cluster: String,
-        /// Where to write it, <name>.mrpack in the current folder when left out
+        /// Where to write it, <name>.sc in the current folder when left out
         #[arg(short, long)]
         output: Option<PathBuf>,
         #[command(flatten)]
@@ -252,11 +252,17 @@ impl ExportArgs {
         cluster: &Cluster,
     ) -> anyhow::Result<SettingsChoice> {
         if self.setting_files.is_empty() {
-            return Ok(if self.settings {
-                SettingsChoice::All
-            } else {
-                SettingsChoice::None
-            });
+            if !self.settings {
+                return Ok(SettingsChoice::None);
+            }
+            // Waypoints and server lists only go along when named with --setting
+            let usual = oneclient_core::clusters::list_setting_files(state, cluster.id)
+                .await?
+                .into_iter()
+                .map(|file| file.path)
+                .filter(|path| !oneclient_content::modpacks::is_personal_setting(path))
+                .collect();
+            return Ok(SettingsChoice::Only(usual));
         }
         let known: Vec<String> = oneclient_core::clusters::list_setting_files(state, cluster.id)
             .await?
@@ -694,10 +700,10 @@ pub(super) async fn run(
                         || path.as_os_str().to_string_lossy().ends_with(['/', '\\']) =>
                 {
                     std::fs::create_dir_all(&path)?;
-                    path.join(export_name(&cluster))
+                    path.join(export_name(&cluster, options.mode))
                 }
-                Some(path) => with_share_extension(path),
-                None => std::env::current_dir()?.join(export_name(&cluster)),
+                Some(path) => with_share_extension(path, options.mode),
+                None => std::env::current_dir()?.join(export_name(&cluster, options.mode)),
             };
             if dest.exists() {
                 bail!(
@@ -872,17 +878,13 @@ pub(super) fn claim_export(cluster: &Cluster) -> anyhow::Result<busy::ExportSlot
     busy::claim_export(cluster.id).map_err(|busy| anyhow::anyhow!("{}: {busy}", cluster.name))
 }
 
-fn with_share_extension(path: PathBuf) -> PathBuf {
-    let extension = oneclient_content::modpacks::SHARE_EXTENSION;
-    if path
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
-    {
+fn with_share_extension(path: PathBuf, mode: ExportMode) -> PathBuf {
+    if oneclient_content::modpacks::is_pack_file(&path) {
         return path;
     }
     let mut name = path.into_os_string();
     name.push(".");
-    name.push(extension);
+    name.push(mode.extension());
     PathBuf::from(name)
 }
 
@@ -914,14 +916,14 @@ fn app_exe() -> anyhow::Result<PathBuf> {
     Ok(dunce::canonicalize(&exe).unwrap_or(exe))
 }
 
-fn export_name(cluster: &Cluster) -> String {
+fn export_name(cluster: &Cluster, mode: ExportMode) -> String {
     let stem = oneclient_cluster::ClusterManager::sanitize_name(&cluster.name);
     let stem = if stem.is_empty() {
         "instance".to_string()
     } else {
         stem
     };
-    format!("{stem}.{}", oneclient_content::modpacks::SHARE_EXTENSION)
+    format!("{stem}.{}", mode.extension())
 }
 
 fn folder_path(cluster: &Cluster, folder: Folder) -> anyhow::Result<PathBuf> {
@@ -1363,16 +1365,20 @@ async fn migrate(
 mod tests {
     use std::path::PathBuf;
 
-    use super::with_share_extension;
+    use super::{ExportMode, with_share_extension};
 
     #[test]
     fn an_export_name_keeps_every_part_the_user_typed() {
         assert_eq!(
-            with_share_extension(PathBuf::from("pack.v1.2")),
+            with_share_extension(PathBuf::from("pack.v1.2"), ExportMode::OneClient),
+            PathBuf::from("pack.v1.2.sc")
+        );
+        assert_eq!(
+            with_share_extension(PathBuf::from("pack.v1.2"), ExportMode::Compatibility),
             PathBuf::from("pack.v1.2.mrpack")
         );
         assert_eq!(
-            with_share_extension(PathBuf::from("pack.MRPACK")),
+            with_share_extension(PathBuf::from("pack.MRPACK"), ExportMode::OneClient),
             PathBuf::from("pack.MRPACK")
         );
     }

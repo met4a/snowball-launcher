@@ -26,18 +26,17 @@ pub use update::{
 };
 
 pub use share::{
-    ClusterShare, PackCarryover, SHARE_ENTRY, SHARE_EXTENSION, SHARE_FORMAT, ShareContent,
-    ShareExportReport, ShareExtras, ShareIcon, ShareScope, SharedBundleChoice, SharedDownload,
-    SharedFile, SharedFileSource, SharedJava, SharedModpack, SharedOverride, SharedPlaytime,
-    SharedSession, collect_share_content,
-    ShareFingerprints, icon_entry, install_shared_content, read_cluster_share, read_share_extras,
-    read_share_icon, replace_share_settings, share_fingerprints, share_path, trusted_download,
-    write_share_archive,
+    ClusterShare, PackCarryover, SHARE_ENTRY, SHARE_EXTENSION, SHARE_FORMAT, SNOWBALL_EXTENSION,
+    ShareContent, ShareExportReport, ShareExtras, ShareFingerprints, ShareIcon, ShareScope,
+    SharedBundleChoice, SharedDownload, SharedFile, SharedFileSource, SharedJava, SharedModpack,
+    SharedOverride, SharedPlaytime, SharedSession, collect_share_content, icon_entry,
+    install_shared_content, is_pack_file, read_cluster_share, read_share_extras, read_share_icon,
+    replace_share_settings, share_fingerprints, share_path, trusted_download, write_share_archive,
 };
 
 pub use settings::{
     MAX_SETTING_FILE_BYTES, MAX_SETTING_FILES, MAX_SETTINGS_BYTES, SettingFile, SettingsScan,
-    collect_settings, is_setting_path,
+    collect_settings, is_personal_setting, is_setting_path,
 };
 
 pub use install::{

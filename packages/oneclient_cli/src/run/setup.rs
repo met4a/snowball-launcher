@@ -56,7 +56,7 @@ pub enum ImportCommand {
         #[arg(long)]
         scan: Vec<PathBuf>,
     },
-    /// Import a .mrpack, a launcher's instance export or a CurseForge modpack zip
+    /// Import a Snowball pack (.sc), a .mrpack, a launcher's instance export or a CurseForge modpack zip
     File {
         path: PathBuf,
         /// Swap mods known to cause problems for the recommended replacements
@@ -429,13 +429,8 @@ pub(super) async fn import_command(
             force,
         } => {
             let path = dunce::canonicalize(&path).unwrap_or(path);
-            let is_mrpack = path
-                .extension()
-                .and_then(|ext| ext.to_str())
-                .is_some_and(|ext| {
-                    ext.eq_ignore_ascii_case(oneclient_content::modpacks::SHARE_EXTENSION)
-                });
-            if !is_mrpack && oneclient_core::is_instance_archive(&path).await {
+            let is_pack = oneclient_content::modpacks::is_pack_file(&path);
+            if !is_pack && oneclient_core::is_instance_archive(&path).await {
                 let archive = oneclient_core::open_instance_archive(&path).await?;
                 let outcome =
                     import_external(state, archive.instances.clone(), true, improve, scan, out)
@@ -443,7 +438,7 @@ pub(super) async fn import_command(
                 oneclient_core::discard_instance_archive(&archive.workdir).await;
                 return outcome;
             }
-            if !is_mrpack {
+            if !is_pack {
                 oneclient_content::modpacks::detect_format(&path).await.map_err(|_| {
                     anyhow!("this file isn't a Snowball Client, Prism Launcher, MultiMC or CurseForge export")
                 })?;

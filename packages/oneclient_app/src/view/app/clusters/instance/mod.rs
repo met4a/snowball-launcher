@@ -15,7 +15,7 @@ mod model;
 mod shell;
 mod steps;
 
-pub(crate) use cards::{BUNDLE_CARD_H, BUNDLE_COLUMNS, CellCard, cell_card};
+pub(crate) use cards::{BUNDLE_CARD_H, CellCard, cell_card};
 pub(super) use cards::{WideCard, wide_card};
 pub(crate) use steps::{bundle_blurb, file_keys};
 pub use create::CreateInstanceModal;

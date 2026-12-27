@@ -91,7 +91,9 @@ impl Cli {
     pub fn pack_file(&self) -> Option<PathBuf> {
         let path = Path::new(self.url.as_deref()?);
         let is_pack = path.extension().is_some_and(|ext| {
-            ext.eq_ignore_ascii_case("mrpack") || ext.eq_ignore_ascii_case("zip")
+            ["sc", "mrpack", "zip"]
+                .iter()
+                .any(|known| ext.eq_ignore_ascii_case(known))
         });
         // Another launcher that is already open may have started in a different folder
         (is_pack && path.is_file())
@@ -571,12 +573,18 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("snowball-pack-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let pack = dir.join("My pack.MRPACK");
+        let from_friend = dir.join("For friends.sc");
         let notes = dir.join("notes.txt");
         std::fs::write(&pack, "").unwrap();
+        std::fs::write(&from_friend, "").unwrap();
         std::fs::write(&notes, "").unwrap();
         let request = |path: &Path| parse(&[path.to_str().unwrap()]).window_request();
 
         assert_eq!(request(&pack), ipc::IpcCommand::Open(pack.clone()));
+        assert_eq!(
+            request(&from_friend),
+            ipc::IpcCommand::Open(from_friend.clone())
+        );
         assert_eq!(request(&notes), ipc::IpcCommand::Focus);
         assert_eq!(request(&dir.join("gone.mrpack")), ipc::IpcCommand::Focus);
 

@@ -205,6 +205,16 @@ pub enum ExportMode {
     Compatibility,
 }
 
+impl ExportMode {
+    #[must_use]
+    pub fn extension(self) -> &'static str {
+        match self {
+            Self::OneClient => modpacks::SNOWBALL_EXTENSION,
+            Self::Compatibility => modpacks::SHARE_EXTENSION,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "paths", rename_all = "snake_case")]
 pub enum SettingsChoice {

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use freya::prelude::spawn_global;
 use oneclient_cluster::ClusterManager;
-use oneclient_content::modpacks::{SHARE_EXTENSION, SettingFile, ShareExportReport};
+use oneclient_content::modpacks::{SettingFile, ShareExportReport};
 use oneclient_core::busy::{Busy, ExportSlot};
 use oneclient_core::clusters::{
     ExportMode, ExportOptions, export_cluster_with, list_embedded_files, list_setting_files,
@@ -67,7 +67,7 @@ impl Actions {
                 }
             };
 
-            let Some(dest) = pick_export_file(&cluster.name).await else {
+            let Some(dest) = pick_export_file(&cluster.name, options.mode).await else {
                 return;
             };
 
@@ -160,7 +160,8 @@ pub async fn load_embedded_files(
         .ok()
 }
 
-async fn pick_export_file(cluster_name: &str) -> Option<PathBuf> {
+async fn pick_export_file(cluster_name: &str, mode: ExportMode) -> Option<PathBuf> {
+    let extension = mode.extension();
     let stem = ClusterManager::sanitize_name(cluster_name);
     let stem = if stem.is_empty() {
         "instance".to_string()
@@ -170,10 +171,13 @@ async fn pick_export_file(cluster_name: &str) -> Option<PathBuf> {
 
     let mut dialog = rfd::AsyncFileDialog::new()
         .set_title(t("oneclient.actions.share.dialog.title"))
-        .set_file_name(format!("{stem}.{SHARE_EXTENSION}"))
+        .set_file_name(format!("{stem}.{extension}"))
         .add_filter(
-            t("oneclient.actions.share.dialog.filter"),
-            &[SHARE_EXTENSION],
+            match mode {
+                ExportMode::OneClient => t("oneclient.actions.share.dialog.filter"),
+                ExportMode::Compatibility => t("oneclient.actions.share.dialog.filter.modpack"),
+            },
+            &[extension],
         );
     if let Some(dir) =
         directories::UserDirs::new().and_then(|dirs| dirs.download_dir().map(PathBuf::from))
@@ -182,8 +186,8 @@ async fn pick_export_file(cluster_name: &str) -> Option<PathBuf> {
     }
 
     let mut path = dialog.save_file().await?.path().to_path_buf();
-    if path.extension().and_then(|ext| ext.to_str()) != Some(SHARE_EXTENSION) {
-        path.set_extension(SHARE_EXTENSION);
+    if path.extension().and_then(|ext| ext.to_str()) != Some(extension) {
+        path.set_extension(extension);
     }
     Some(path)
 }

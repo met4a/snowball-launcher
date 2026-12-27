@@ -768,6 +768,21 @@ Function un.onInit
   !insertmacro MUI_UNGETLANGUAGE
 FunctionEnd
 
+!macro GiveBackPackFiles EXT
+  ReadRegStr $R7 HKCU "Software\Classes\.${EXT}" ""
+  ${If} $R7 == "SnowballClient.${EXT}"
+    ReadRegStr $R7 HKCU "Software\Classes\.${EXT}" "SnowballClient.previous"
+    ${If} $R7 == ""
+      DeleteRegValue HKCU "Software\Classes\.${EXT}" ""
+    ${Else}
+      WriteRegStr HKCU "Software\Classes\.${EXT}" "" $R7
+    ${EndIf}
+  ${EndIf}
+  DeleteRegValue HKCU "Software\Classes\.${EXT}" "SnowballClient.previous"
+  DeleteRegValue HKCU "Software\Classes\.${EXT}\OpenWithProgids" "SnowballClient.${EXT}"
+  DeleteRegKey HKCU "Software\Classes\SnowballClient.${EXT}"
+!macroend
+
 Section Uninstall
   !insertmacro CheckIfAppIsRunning
 
@@ -806,19 +821,9 @@ Section Uninstall
     DeleteRegKey HKCU "Software\Classes\snowballclient"
   ${EndIf}
 
-  ; Give modpack files back to the app that opened them before. The launcher itself takes them over
-  ReadRegStr $R7 HKCU "Software\Classes\.mrpack" ""
-  ${If} $R7 == "SnowballClient.mrpack"
-    ReadRegStr $R7 HKCU "Software\Classes\.mrpack" "SnowballClient.previous"
-    ${If} $R7 == ""
-      DeleteRegValue HKCU "Software\Classes\.mrpack" ""
-    ${Else}
-      WriteRegStr HKCU "Software\Classes\.mrpack" "" $R7
-    ${EndIf}
-  ${EndIf}
-  DeleteRegValue HKCU "Software\Classes\.mrpack" "SnowballClient.previous"
-  DeleteRegValue HKCU "Software\Classes\.mrpack\OpenWithProgids" "SnowballClient.mrpack"
-  DeleteRegKey HKCU "Software\Classes\SnowballClient.mrpack"
+  ; Give pack files back to the app that opened them before. The launcher itself takes them over
+  !insertmacro GiveBackPackFiles "sc"
+  !insertmacro GiveBackPackFiles "mrpack"
   !insertmacro UPDATEFILEASSOC
 
   ; Delete uninstaller

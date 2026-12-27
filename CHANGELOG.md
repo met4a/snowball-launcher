@@ -1,3 +1,17 @@
+## 3.0.2 (unreleased)
+
+### New
+
+- **Snowball packs.** Save an instance as a `.sc` file and send it to a friend: mods, resource packs, shaders and settings in one file. A double-click opens it in Snowball, or drop it on the window. Your friend gets it as an instance of its own.
+- **Your sign-ins stay with you.** Settings files with a sign-in, a password or a key in them never go into a pack. Waypoints and server lists stay out unless you tick them.
+- **A look of its own.** Instances, their pages, the tabs, the setup and the window for new instances are drawn anew, and the texts are in plain words.
+
+### Fixes
+
+- **Mods and Browse stay on your instance.** Opening an instance and then Mods could show another one.
+- **You stay signed in after updates.** Your sign-in is kept twice, so a file that gets damaged or is held by a virus scanner signs nobody out. Coming from the old Snowball launcher, you don't have to sign in again either.
+- **No more `.oneclient` folder in your instances.** It is called `.snowball` now, and what was in it moves over.
+
 ## 3.0.1 (2026-12-27)
 
 ### New

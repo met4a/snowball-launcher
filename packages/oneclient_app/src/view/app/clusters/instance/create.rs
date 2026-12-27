@@ -3,14 +3,15 @@ use std::collections::{HashMap, HashSet};
 use freya::prelude::*;
 use freya::router::RouterContext;
 use oneclient_common::GameLoader;
+use oneclient_content::modpacks::{SHARE_EXTENSION, SNOWBALL_EXTENSION};
 use oneclient_core::GameVersionKind;
 use oneclient_core::clusters::{ClusterKind, ModpackSource, PackChoices};
 
+use super::banner::{Banner, StepState, steps_strip, version_art};
 use super::copy::{footer_note, heading, is_ready, step_value};
 use super::data::{Picks, import_jobs, pack_choices, resolve};
 use super::details::DetailsState;
 use super::model::*;
-use super::banner::{Banner, StepState, steps_strip, version_art};
 use super::shell::{Shell, shell};
 use super::steps;
 use crate::Route;
@@ -22,8 +23,7 @@ use crate::i18n::{t, tf};
 use crate::utils::default_cluster;
 
 const MODPACK_BROWSE_TYPE: &str = "modpack";
-const MODPACK_EXTENSIONS: [&str; 2] = ["mrpack", "zip"];
-const IMPORT_EXTENSIONS: [&str; 2] = [oneclient_content::modpacks::SHARE_EXTENSION, "zip"];
+const PACK_EXTENSIONS: [&str; 3] = [SNOWBALL_EXTENSION, SHARE_EXTENSION, "zip"];
 
 fn create_action(wizard: Wizard, picks: &Picks) -> Option<ClusterAction> {
     let mc_version = picks.versions.chosen.clone()?;
@@ -439,7 +439,7 @@ fn pick_shared_file(dispatch: crate::Actions, on_close: EventHandler<()>) {
             .set_title(t("oneclient.clusters.instance.create.dialog.import.title"))
             .add_filter(
                 t("oneclient.clusters.instance.create.dialog.import.filter"),
-                &IMPORT_EXTENSIONS,
+                &PACK_EXTENSIONS,
             )
             .pick_file()
             .await
@@ -465,7 +465,7 @@ fn modpack_dialog() -> rfd::AsyncFileDialog {
         .set_title(t("oneclient.clusters.instance.create.dialog.modpack.title"))
         .add_filter(
             t("oneclient.clusters.instance.create.dialog.modpack.filter"),
-            &MODPACK_EXTENSIONS,
+            &PACK_EXTENSIONS,
         )
 }
 

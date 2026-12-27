@@ -26,8 +26,13 @@ use crate::packages::store::{cache_file_path, relative_cache_path};
 use crate::packages::types::{ExternalFile, VersionDetail};
 use oneclient_common::constants::MODRINTH_CDN_PREFIX;
 
-pub const SHARE_ENTRY: &str = "oneclient.cluster.json";
+pub const SHARE_ENTRY: &str = "snowball.json";
+/// What it was called in packs made before 3.0.2
+const OLD_SHARE_ENTRY: &str = "oneclient.cluster.json";
 pub const SHARE_FORMAT: u32 = 1;
+/// A Snowball pack. Inside it is a modpack file like any other
+pub const SNOWBALL_EXTENSION: &str = "sc";
+/// The same file for other launchers
 pub const SHARE_EXTENSION: &str = "mrpack";
 
 const INDEX_ENTRY: &str = "modrinth.index.json";
@@ -303,16 +308,32 @@ struct IndexFileOut {
     file_size: u64,
 }
 
+/// Files that are packs by their name alone. A `.zip` can be anything and has to be looked into
+#[must_use]
+pub fn is_pack_file(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| {
+        ext.eq_ignore_ascii_case(SNOWBALL_EXTENSION) || ext.eq_ignore_ascii_case(SHARE_EXTENSION)
+    })
+}
+
+fn is_share_entry(name: &str) -> bool {
+    name == SHARE_ENTRY || name == OLD_SHARE_ENTRY
+}
+
 #[tracing::instrument(level = "debug")]
 pub async fn read_cluster_share(path: &Path) -> ContentResult<Option<ClusterShare>> {
-    let Some(bytes) = zip_entry(path, SHARE_ENTRY).await? else {
-        return Ok(None);
+    let bytes = match zip_entry(path, SHARE_ENTRY).await? {
+        Some(bytes) => bytes,
+        None => match zip_entry(path, OLD_SHARE_ENTRY).await? {
+            Some(bytes) => bytes,
+            None => return Ok(None),
+        },
     };
     let share: ClusterShare = serde_json::from_slice(&bytes)?;
     if share.format > SHARE_FORMAT {
         return Err(ContentError::InvalidData {
             reason: format!(
-                "This instance was exported by a newer Snowball Client (format {}). Update Snowball Client to import it.",
+                "This pack was made with a newer Snowball Client (format {}). Update Snowball Client to open it.",
                 share.format
             ),
         });
@@ -1215,7 +1236,7 @@ pub async fn share_fingerprints(path: &Path) -> ContentResult<ShareFingerprints>
     let mut content = Vec::new();
     let mut chosen = Vec::new();
     for name in names {
-        let digest = if name == SHARE_ENTRY {
+        let digest = if is_share_entry(&name) {
             let mut value: serde_json::Value = serde_json::from_slice(&cursor.read(&name).await?)?;
             if let Some(fields) = value.as_object_mut() {
                 fields.remove("settings");
@@ -1260,7 +1281,7 @@ pub async fn replace_share_settings(
     let kept: Vec<String> = polyio::zip_entry_names(src)
         .await?
         .into_iter()
-        .filter(|name| !name.ends_with('/') && name != SHARE_ENTRY && !old.contains(name))
+        .filter(|name| !name.ends_with('/') && !is_share_entry(name) && !old.contains(name))
         .collect();
     let taken: HashSet<&str> = kept.iter().map(String::as_str).collect();
 

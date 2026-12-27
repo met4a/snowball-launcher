@@ -11,7 +11,7 @@ pub use cluster_picker::ClusterPickerButton;
 pub use delete_instance::DeleteInstanceModal;
 pub use export_instance::ExportInstanceModal;
 pub(crate) use instance::{
-    BUNDLE_CARD_H, BUNDLE_COLUMNS, CellCard, bundle_blurb, cell_card, file_keys, package_names,
+    BUNDLE_CARD_H, CellCard, bundle_blurb, cell_card, file_keys, package_names,
 };
 pub use instance::{CreateInstanceModal, EditInstanceModal, InstanceFacts};
 pub use page::Clusters;

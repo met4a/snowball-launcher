@@ -6,8 +6,11 @@ use windows::Win32::UI::Shell::{SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SHChangeNotify
 use super::registry::{read_string, write_string};
 use crate::SCHEME;
 
-/// The uninstaller knows these two names as well
-const PACK_CLASS: &str = "SnowballClient.mrpack";
+/// File type, its class and what Explorer calls it. The uninstaller knows these names as well
+const PACKS: [(&str, &str, &str); 2] = [
+    (".sc", "SnowballClient.sc", "Snowball pack"),
+    (".mrpack", "SnowballClient.mrpack", "Minecraft modpack"),
+];
 const PACK_BEFORE: &str = "SnowballClient.previous";
 
 fn root_key() -> String {
@@ -38,35 +41,50 @@ pub fn register(exe: &Path) -> Result<()> {
 
 pub fn register_packs(classes: &str, exe: &Path) -> Result<()> {
     let exe = exe.display().to_string();
+    let mut changed = false;
+    for (extension, class, name) in PACKS {
+        changed |= register_pack(classes, &exe, extension, class, name)?;
+    }
+    if changed {
+        // Explorer keeps the old icon and app until it is told
+        unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
+        tracing::info!("pack files open with this launcher now");
+    }
+    Ok(())
+}
+
+fn register_pack(
+    classes: &str,
+    exe: &str,
+    extension: &str,
+    class_name: &str,
+    name: &str,
+) -> Result<bool> {
     let command = format!("\"{exe}\" \"%1\"");
-    let class = format!(r"{classes}\{PACK_CLASS}");
+    let class = format!(r"{classes}\{class_name}");
     let command_key = format!(r"{class}\shell\open\command");
-    let extension = format!(r"{classes}\.mrpack");
+    let extension = format!(r"{classes}\{extension}");
     let current = read_string(&extension, None).filter(|class| !class.is_empty());
 
     let known = read_string(&command_key, None).as_deref() == Some(command.as_str());
-    let opens = current.as_deref() == Some(PACK_CLASS);
+    let opens = current.as_deref() == Some(class_name);
     if known && opens {
-        return Ok(());
+        return Ok(false);
     }
 
-    write_string(&class, None, "Minecraft modpack")?;
+    write_string(&class, None, name)?;
     write_string(&format!(r"{class}\DefaultIcon"), None, &format!("{exe},0"))?;
     write_string(&command_key, None, &command)?;
     write_string(
         &format!(r"{extension}\OpenWithProgids"),
-        Some(PACK_CLASS),
+        Some(class_name),
         "",
     )?;
     if !opens {
         write_string(&extension, Some(PACK_BEFORE), &current.unwrap_or_default())?;
-        write_string(&extension, None, PACK_CLASS)?;
+        write_string(&extension, None, class_name)?;
     }
-    // Explorer keeps the old icon and app until it is told
-    unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
-
-    tracing::info!("modpack files open with this launcher now");
-    Ok(())
+    Ok(true)
 }
 
 pub fn is_registered() -> bool {
@@ -96,20 +114,34 @@ mod tests {
             std::process::id()
         ));
         let root = classes.0.as_str();
-        let extension = format!(r"{root}\.mrpack");
-        let command = || read_string(&format!(r"{root}\{PACK_CLASS}\shell\open\command"), None);
-        write_string(&extension, None, "mrpack").unwrap();
+        let command =
+            |class: &str| read_string(&format!(r"{root}\{class}\shell\open\command"), None);
+        // Another app opens them so far: SuperCollider's classes end in .sc as well
+        for (extension, ..) in PACKS {
+            write_string(&format!(r"{root}\{extension}"), None, "before").unwrap();
+        }
 
         register_packs(root, Path::new(r"C:\Snow ball\a.exe")).unwrap();
-        assert_eq!(command().unwrap(), "\"C:\\Snow ball\\a.exe\" \"%1\"");
-        assert_eq!(read_string(&extension, None).unwrap(), PACK_CLASS);
+        for (extension, class, name) in PACKS {
+            assert_eq!(command(class).unwrap(), "\"C:\\Snow ball\\a.exe\" \"%1\"");
+            assert_eq!(
+                read_string(&format!(r"{root}\{extension}"), None).unwrap(),
+                class
+            );
+            assert_eq!(
+                read_string(&format!(r"{root}\{class}"), None).unwrap(),
+                name
+            );
+        }
 
         // A launcher that moved keeps what was there before Snowball, not Snowball itself
         register_packs(root, Path::new(r"D:\b.exe")).unwrap();
-        assert_eq!(command().unwrap(), "\"D:\\b.exe\" \"%1\"");
-        assert_eq!(
-            read_string(&extension, Some(PACK_BEFORE)).unwrap(),
-            "mrpack"
-        );
+        for (extension, class, _) in PACKS {
+            assert_eq!(command(class).unwrap(), "\"D:\\b.exe\" \"%1\"");
+            assert_eq!(
+                read_string(&format!(r"{root}\{extension}"), Some(PACK_BEFORE)).unwrap(),
+                "before"
+            );
+        }
     }
 }

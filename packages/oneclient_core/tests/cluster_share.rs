@@ -4,8 +4,9 @@ mod common;
 use oneclient_common::domain::{ContentType, GameLoader};
 use oneclient_content::packages::PackageStore;
 use oneclient_core::clusters::{
-    ClusterKind, CreateClusterOptions, ExportMode, ModpackSource, create_modpack_instance,
-    export_cluster, install_modpack_instance, prepare_modpack,
+    ClusterKind, CreateClusterOptions, ExportMode, ExportOptions, ModpackSource, SettingsChoice,
+    create_modpack_instance, export_cluster, export_cluster_with, install_modpack_instance,
+    list_setting_files, prepare_modpack,
 };
 
 fn jar(tag: &str) -> Vec<u8> {
@@ -124,6 +125,91 @@ async fn an_exported_instance_imports_with_its_content_and_details() {
 }
 
 #[tokio::test]
+async fn a_snowball_pack_brings_mods_and_settings_but_no_sign_ins() {
+    let state = oneclient_core::dev::ephemeral_state().await.unwrap();
+    let global = state.settings.read().global_game_settings.clone();
+    let mut options = CreateClusterOptions::new("For Friends", "1.21.1", GameLoader::Fabric)
+        .kind(ClusterKind::Modded)
+        .user_created(true);
+    options.mc_loader_version = Some("0.16.5".into());
+    let source = state.clusters.create(&global, options).await.unwrap();
+
+    let scratch = polyio::testing::ScratchDir::new("cluster-share-sc");
+    let own = scratch.path().join("own.jar");
+    std::fs::write(&own, jar("own")).unwrap();
+    PackageStore::import_local_files(
+        &[(own, ContentType::Mod)],
+        source.id,
+        &state.services.content(),
+    )
+    .await
+    .unwrap();
+
+    let game = source.game_dir().unwrap();
+    for (path, text) in [
+        ("options.txt", "fov:90"),
+        ("config/snowballclient/modules.json", r#"{"zoom":true}"#),
+        ("config/snowballclient/waypoints.json", r#"{"base":[1,2]}"#),
+        ("config/other.json", r#"{"accessToken":"abcdef123456"}"#),
+    ] {
+        let file = game.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+
+    let offered: Vec<String> = list_setting_files(&state, source.id)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|file| file.path)
+        .collect();
+    assert!(offered.contains(&"config/snowballclient/waypoints.json".to_string()));
+    assert!(!offered.contains(&"config/other.json".to_string()));
+    let chosen = offered
+        .into_iter()
+        .filter(|path| !oneclient_content::modpacks::is_personal_setting(path))
+        .collect();
+
+    let mode = ExportMode::OneClient;
+    let dest = scratch
+        .path()
+        .join(format!("For Friends.{}", mode.extension()));
+    assert!(dest.to_string_lossy().ends_with(".sc"));
+    let options = ExportOptions::new(mode).with_setting_choice(SettingsChoice::Only(chosen));
+    export_cluster_with(&state, source.id, &dest, options, None)
+        .await
+        .unwrap();
+    let names = polyio::zip_entry_names(&dest).await.unwrap();
+    assert!(names.contains(&"snowball.json".to_string()), "{names:?}");
+
+    let prepared = prepare_modpack(&state, &ModpackSource::File(dest), None)
+        .await
+        .unwrap();
+    assert_eq!(prepared.share.as_ref().unwrap().share.name, "For Friends");
+    let cluster = create_modpack_instance(&state, &prepared).await.unwrap();
+    let friend = install_modpack_instance(&state, cluster.id, &prepared, None)
+        .await
+        .unwrap()
+        .cluster;
+
+    let mods = PackageStore::list_linked_artifacts(friend.id, &state.services.content())
+        .await
+        .unwrap();
+    assert_eq!(mods.len(), 1);
+    assert_eq!(mods[0].cluster_file_name, "own.jar");
+    let theirs = friend.game_dir().unwrap();
+    assert_ne!(theirs, game);
+    let read = |path: &str| std::fs::read_to_string(theirs.join(path)).ok();
+    assert_eq!(read("options.txt").as_deref(), Some("fov:90"));
+    assert_eq!(
+        read("config/snowballclient/modules.json").as_deref(),
+        Some(r#"{"zoom":true}"#)
+    );
+    assert_eq!(read("config/snowballclient/waypoints.json"), None);
+    assert_eq!(read("config/other.json"), None);
+}
+
+#[tokio::test]
 #[ignore = "requires network"]
 async fn a_cached_modrinth_mod_is_exported_as_a_link() {
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
@@ -215,7 +301,7 @@ async fn a_cached_jar_that_changed_on_disk_stays_out_of_the_modrinth_index() {
         .unwrap();
 
     let entries = polyio::read_zip_file_entries(&dest, |name| {
-        name == "modrinth.index.json" || name == "oneclient.cluster.json"
+        name == "modrinth.index.json" || name == "snowball.json"
     })
     .await
     .unwrap();
@@ -233,7 +319,7 @@ async fn a_cached_jar_that_changed_on_disk_stays_out_of_the_modrinth_index() {
         !indexed,
         "other launchers would get a hash that doesn't match"
     );
-    let downloads = json("oneclient.cluster.json")["downloads"].clone();
+    let downloads = json("snowball.json")["downloads"].clone();
     let download = downloads
         .as_array()
         .unwrap()
@@ -592,7 +678,7 @@ async fn compatibility_exports_write_bundle_mods_out_as_plain_mods() {
     .unwrap();
 
     let read_share = |path: std::path::PathBuf| async move {
-        let entries = polyio::read_zip_file_entries(&path, |name| name == "oneclient.cluster.json")
+        let entries = polyio::read_zip_file_entries(&path, |name| name == "snowball.json")
             .await
             .unwrap();
         serde_json::from_slice::<ClusterShare>(&entries[0].1).unwrap()
@@ -868,7 +954,7 @@ async fn legacy_fabric_exports_name_fabric_for_other_launchers() {
         .unwrap();
 
     let entries = polyio::read_zip_file_entries(&dest, |name| {
-        name == "modrinth.index.json" || name == "oneclient.cluster.json"
+        name == "modrinth.index.json" || name == "snowball.json"
     })
     .await
     .unwrap();
@@ -883,7 +969,7 @@ async fn legacy_fabric_exports_name_fabric_for_other_launchers() {
     let index: serde_json::Value = serde_json::from_slice(&read("modrinth.index.json")).unwrap();
     assert_eq!(index["dependencies"]["fabric-loader"], "0.16.5");
     assert!(index["dependencies"].get("legacy-fabric").is_none());
-    let share: ClusterShare = serde_json::from_slice(&read("oneclient.cluster.json")).unwrap();
+    let share: ClusterShare = serde_json::from_slice(&read("snowball.json")).unwrap();
     assert_eq!(share.mc_loader, GameLoader::LegacyFabric);
 
     let prepared = prepare_modpack(&state, &ModpackSource::File(dest), None)

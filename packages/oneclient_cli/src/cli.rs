@@ -77,7 +77,7 @@ pub enum CliCommand {
 
 #[derive(Debug, Clone, Subcommand)]
 pub enum ImportTarget {
-    /// Install a modpack as a new cluster, from Modrinth, CurseForge or a .mrpack/.zip
+    /// Install a modpack as a new cluster, from Modrinth, CurseForge or a .sc/.mrpack/.zip
     Modpack {
         /// File path, or a project id, slug or link
         source: String,

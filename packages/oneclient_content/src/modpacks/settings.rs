@@ -33,6 +33,40 @@ const PRIVATE_MARKERS: &[&str] = &[
     "cookie",
     "private",
 ];
+/// Files that say where someone plays or who with. They stay out of a pack unless picked by hand
+const PERSONAL_MARKERS: &[&str] = &[
+    "waypoint",
+    "servers",
+    "friend",
+    "history",
+    "config/snowballclient/skins/",
+    "config/snowballclient/cape-draft",
+    "config/snowballclient/mod-requests",
+];
+/// Names that mods give to a sign-in inside a settings file
+const SECRET_KEYS: &[&str] = &[
+    "accesstoken",
+    "access_token",
+    "access-token",
+    "refreshtoken",
+    "refresh_token",
+    "refresh-token",
+    "clienttoken",
+    "client_token",
+    "clientsecret",
+    "client_secret",
+    "authtoken",
+    "auth_token",
+    "sessionid",
+    "session_id",
+    "apikey",
+    "api_key",
+    "api-key",
+    "password",
+    "\"token\"",
+    "webhook",
+];
+const MIN_SECRET_CHARS: usize = 6;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SettingFile {
@@ -82,6 +116,46 @@ pub fn is_setting_path(path: &str) -> bool {
         .is_some_and(|(_, ext)| SKIPPED_EXTENSIONS.contains(&ext))
 }
 
+#[must_use]
+pub fn is_personal_setting(path: &str) -> bool {
+    let lower = path.replace('\\', "/").to_ascii_lowercase();
+    PERSONAL_MARKERS.iter().any(|marker| lower.contains(marker))
+}
+
+/// Whether a settings file has a sign-in, an API key or a password written in it
+fn holds_secret(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    if lower.contains("/api/webhooks/") || holds_signed_token(text) {
+        return true;
+    }
+    SECRET_KEYS.iter().any(|key| {
+        lower.match_indices(key).any(|(at, _)| {
+            let rest = lower[at + key.len()..].trim_start_matches(['"', '\'', ' ', '\t']);
+            let Some(value) = rest.strip_prefix([':', '=']) else {
+                return false;
+            };
+            let value = value.trim_start_matches(['"', '\'', ' ', '\t', '\r', '\n']);
+            let value = &value[..value
+                .find(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | ',' | '}' | ']'))
+                .unwrap_or(value.len())];
+            // `key.` is a key someone bound to an action with such a name
+            value.len() >= MIN_SECRET_CHARS && !value.starts_with("key.")
+        })
+    })
+}
+
+/// A signed token (`eyJ….….…`) is a sign-in under any name
+fn holds_signed_token(text: &str) -> bool {
+    text.match_indices("eyJ").any(|(at, _)| {
+        let token = &text[at..];
+        let end = token
+            .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')))
+            .unwrap_or(token.len());
+        let parts: Vec<&str> = token[..end].split('.').collect();
+        parts.len() >= 3 && parts[0].len() >= 10 && parts[1].len() >= 10
+    })
+}
+
 #[tracing::instrument(level = "debug")]
 pub async fn collect_settings(game_dir: &Path) -> ContentResult<SettingsScan> {
     let game_dir = game_dir.to_path_buf();
@@ -122,6 +196,13 @@ fn scan_settings(game_dir: &Path) -> SettingsScan {
             || scan.files.len() >= MAX_SETTING_FILES
         {
             scan.skipped.push(rel);
+            continue;
+        }
+        if !SETTING_FILES.contains(&rel.as_str())
+            && std::fs::read(&source)
+                .is_ok_and(|bytes| holds_secret(&String::from_utf8_lossy(&bytes)))
+        {
+            tracing::info!(file = %rel, "left a settings file with a sign-in or a key out of the pack");
             continue;
         }
         scan.bytes += size;
@@ -193,6 +274,43 @@ mod tests {
         assert!(!is_setting_path("servers.dat"));
     }
 
+    #[test]
+    fn sign_ins_inside_a_file_are_found() {
+        for text in [
+            r#"{"accounts":[{"name":"Steve","accessToken":"abcdef123456"}]}"#,
+            r#"{ "refresh_token" : "M.C5_BAY.0.U" }"#,
+            "donut.apiKey = 9f8e7d6c5b4a",
+            "password=hunter22",
+            r#"{"hook":"https://discord.com/api/webhooks/1/x"}"#,
+            r#"{"key":"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl"}"#,
+        ] {
+            assert!(holds_secret(text), "{text}");
+        }
+        for text in [
+            r#"{"fov":90,"token":"","apiKey":""}"#,
+            r#"{"password":null,"showApiKey":true}"#,
+            r#"{"key.mod.password":"key.keyboard.unknown"}"#,
+            r#"{"hud":{"x":4,"y":8},"session_id":0}"#,
+            "tokens are shown in the shop",
+        ] {
+            assert!(!holds_secret(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn places_and_people_are_personal() {
+        assert!(is_personal_setting("config/snowballclient/waypoints.json"));
+        assert!(is_personal_setting(
+            "config\\snowballclient\\recent-servers.json"
+        ));
+        assert!(is_personal_setting(
+            "config/snowballclient/skins/library.json"
+        ));
+        assert!(!is_personal_setting("config/snowballclient/modules.json"));
+        assert!(!is_personal_setting("config/snowballclient/keybinds.json"));
+        assert!(!is_personal_setting("options.txt"));
+    }
+
     #[tokio::test]
     async fn a_scan_keeps_settings_and_respects_the_size_limit() {
         let root = std::env::temp_dir().join(format!("oc-settings-{}", std::process::id()));
@@ -201,6 +319,11 @@ mod tests {
         std::fs::write(root.join("options.txt"), b"fov:90").unwrap();
         std::fs::write(root.join("config/sub/a.json"), b"{}").unwrap();
         std::fs::write(root.join("config/session.json"), b"{}").unwrap();
+        std::fs::write(
+            root.join("config/alts.json"),
+            br#"{"accessToken":"abcdef123"}"#,
+        )
+        .unwrap();
         std::fs::write(root.join("oneconfig/backup/b.json"), b"{}").unwrap();
         std::fs::write(
             root.join("config/huge.json"),
