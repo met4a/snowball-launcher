@@ -2,6 +2,11 @@ use freya::prelude::*;
 
 use crate::components::{Marker, Places, use_places};
 use crate::theme::{colors, rounded, text_size};
+use crate::ui::border_all_color;
+
+const TAB_HEIGHT_PX: f32 = 32.;
+const TAB_RADIUS_PX: f32 = 10.;
+const SPACING_PX: f32 = 4.;
 
 #[derive(PartialEq)]
 pub struct TabItem {
@@ -44,8 +49,6 @@ impl TabItem {
 pub struct TabBar {
     tabs: Vec<TabItem>,
     width: Size,
-    height: Size,
-    spacing: f32,
     font_size: f32,
 }
 
@@ -60,9 +63,7 @@ impl TabBar {
         Self {
             tabs: Vec::new(),
             width: Size::fill(),
-            height: Size::fill(),
-            spacing: 24.,
-            font_size: 12.,
+            font_size: 13.,
         }
     }
 
@@ -73,16 +74,6 @@ impl TabBar {
 
     pub fn width(mut self, width: Size) -> Self {
         self.width = width;
-        self
-    }
-
-    pub fn height(mut self, height: Size) -> Self {
-        self.height = height;
-        self
-    }
-
-    pub fn spacing(mut self, spacing: f32) -> Self {
-        self.spacing = spacing;
         self
     }
 
@@ -166,8 +157,8 @@ impl Component for TabBar {
         rect()
             .horizontal()
             .width(self.width.clone())
-            .height(self.height.clone())
-            .spacing(self.spacing)
+            .height(Size::px(TAB_HEIGHT_PX))
+            .spacing(SPACING_PX)
             .cross_align(Alignment::Center)
             .content(content)
             .child(Marker {
@@ -176,8 +167,8 @@ impl Component for TabBar {
                 direction: Direction::Horizontal,
                 color: selected
                     .and_then(|index| self.tabs[index].accent)
-                    .unwrap_or_else(colors::fg_primary),
-                radius: rounded(1.),
+                    .map_or_else(colors::component_bg_pressed, |accent| accent.with_a(48)),
+                radius: rounded(TAB_RADIUS_PX),
             })
             .children(self.tabs.iter().enumerate().map(|(index, tab)| {
                 TabButton {
@@ -214,13 +205,21 @@ impl Component for TabButton {
 
         let active = self.active;
         let font_size = self.font_size;
-        // The mark under the active tab glides there from the last one
-        let underline_on = !active && focus().is_focused();
+        let focused = focus().is_focused();
 
+        // The mark behind the active tab glides there from the last one
         let mut el = rect()
-            .vertical()
+            .horizontal()
+            .height(Size::px(TAB_HEIGHT_PX))
             .content(Content::Fit)
             .cross_align(Alignment::Center)
+            .spacing(6.)
+            .padding(Gaps::new_symmetric(0., 12.))
+            .corner_radius(rounded(TAB_RADIUS_PX))
+            .on_sized(self.places.item(self.index))
+            .maybe(focused, |el| {
+                el.border(border_all_color(1., colors::brand()).alignment(BorderAlignment::Inner))
+            })
             .a11y_id(a11y_id)
             .a11y_focusable(true)
             .a11y_role(AccessibilityRole::Button)
@@ -233,36 +232,11 @@ impl Component for TabButton {
             });
         }
 
-        el.child(
-            rect()
-                .horizontal()
-                .cross_align(Alignment::Center)
-                .spacing(6.)
-                .content(Content::Fit)
-                .child(
-                    rect()
-                        .vertical()
-                        .content(Content::Fit)
-                        .child(tab_label(&self.label, font_size, active, self.accent))
-                        .child(
-                            rect()
-                                .height(Size::px(2.))
-                                .width(Size::fill_minimum())
-                                .margin(Gaps::new_symmetric(0., 4.0))
-                                .corner_radius(rounded(2.))
-                                .on_sized(self.places.item(self.index))
-                                .background(if underline_on {
-                                    self.accent.unwrap_or_else(colors::fg_primary)
-                                } else {
-                                    Color::TRANSPARENT
-                                }),
-                        ),
-                )
-                .maybe_child(
-                    self.count
-                        .as_ref()
-                        .map(|c| count_pill(c, font_size).into_element()),
-                ),
-        )
+        el.child(tab_label(&self.label, font_size, active, self.accent))
+            .maybe_child(
+                self.count
+                    .as_ref()
+                    .map(|c| count_pill(c, font_size).into_element()),
+            )
     }
 }

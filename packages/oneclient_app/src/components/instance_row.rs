@@ -7,8 +7,8 @@ use crate::theme::{colors, rounded, text_size};
 use crate::ui::{border_all_color, last_played_label};
 use crate::utils::{GridSelection, ReleaseLine, line_art_key, line_title};
 
-const ROW_HEIGHT_PX: f32 = 56.;
-const THUMB_PX: f32 = 40.;
+const THUMB_WIDTH_PX: f32 = 78.;
+const THUMB_HEIGHT_PX: f32 = 46.;
 
 pub struct InstanceRow {
     key: GridSelection,
@@ -22,6 +22,8 @@ pub struct InstanceRow {
 }
 
 impl InstanceRow {
+    pub const HEIGHT_PX: f32 = 62.;
+
     pub fn menu(mut self, target: Option<ClusterMenuTarget>) -> Self {
         self.menu = target;
         self
@@ -95,29 +97,23 @@ impl Component for InstanceRow {
         } else if hovered {
             colors::component_bg_hover()
         } else {
-            colors::component_bg()
-        };
-
-        let border_color = if selected || focused {
-            colors::brand()
-        } else if hovered {
-            colors::component_border_hover()
-        } else {
-            colors::component_border()
+            Color::TRANSPARENT
         };
 
         rect()
             .key(self.key)
             .horizontal()
             .width(Size::fill())
-            .height(Size::px(ROW_HEIGHT_PX))
+            .height(Size::px(Self::HEIGHT_PX))
             .padding(Gaps::new(0., 14., 0., 8.))
             .spacing(14.)
             .cross_align(Alignment::Center)
             .content(Content::Flex)
             .corner_radius(rounded(12.))
             .background(background)
-            .border(border_all_color(1., border_color).alignment(BorderAlignment::Inner))
+            .maybe(focused, |el| {
+                el.border(border_all_color(1., colors::brand()).alignment(BorderAlignment::Inner))
+            })
             .a11y_id(a11y_id)
             .a11y_focusable(true)
             .a11y_role(AccessibilityRole::Button)
@@ -139,9 +135,9 @@ impl Component for InstanceRow {
             }))
             .child(
                 rect()
-                    .width(Size::px(THUMB_PX))
-                    .height(Size::px(THUMB_PX))
-                    .corner_radius(rounded(8.))
+                    .width(Size::px(THUMB_WIDTH_PX))
+                    .height(Size::px(THUMB_HEIGHT_PX))
+                    .corner_radius(rounded(9.))
                     .overflow(Overflow::Clip)
                     .child(self.art.clone()),
             )

@@ -5,9 +5,10 @@ use oneclient_core::GameVersionKind;
 use oneclient_core::clusters::Cluster;
 
 use super::card::Card;
-use super::dock::{self, Dock};
+use super::dock::Dock;
 use crate::components::{
-    Button, Icon, IconType, ScrollArea, TabBar, TabItem, TextInput, sidebar_width,
+    Button, Icon, IconType, ScrollArea, TabBar, TabItem, TextInput, behind_dock, dock_place,
+    dock_room, sidebar_width,
 };
 use crate::hooks::{
     game_versions, query_error, settled_or_loading, use_active_cluster_id, use_clusters,
@@ -22,10 +23,6 @@ use crate::version_library::{art_of, has_card, update_of};
 use crate::view::app::clusters::CreateInstanceModal;
 
 const GAP_PX: f32 = 16.;
-const DOCK_INSET_PX: f32 = 20.;
-/// Every nested element is drawn a level above the one it is in, so this has to clear the words
-/// deep inside a card
-const DOCK_LAYER: i16 = 64;
 const SEARCH_WIDTH_PX: f32 = 230.;
 /// How tall a picture is for its width
 const SHAPE: f32 = 4. / 3.;
@@ -149,13 +146,7 @@ impl Component for Versions {
             .width(Size::fill())
             .height(Size::fill())
             .reset_key(reset)
-            // The room at the sides is inside, so a lifted card's glow isn't cut off
-            .padding(Gaps::new(
-                18.,
-                PAGE_PADDING_PX,
-                dock::HEIGHT_PX / 2. + 24.,
-                PAGE_PADDING_PX,
-            ));
+            .padding(dock_room());
         let grid = if loading {
             grid.lazy_grid(
                 LOADING_CARDS,
@@ -194,24 +185,15 @@ impl Component for Versions {
         });
 
         let dock = current.map(|entry| {
-            rect()
-                .position(
-                    Position::new_absolute()
-                        .left(PAGE_PADDING_PX)
-                        .right(PAGE_PADDING_PX)
-                        .bottom(DOCK_INSET_PX),
-                )
-                .width(Size::px(content_width))
-                .layer(Layer::Relative(DOCK_LAYER))
-                .child(Dock {
-                    art: art_of(&entry.version),
-                    version: entry.version,
-                    name: entry.name,
-                    released: entry.released,
-                    instance,
-                    instances,
-                    creating,
-                })
+            dock_place(content_width).child(Dock {
+                art: art_of(&entry.version),
+                version: entry.version,
+                name: entry.name,
+                released: entry.released,
+                instance,
+                instances,
+                creating,
+            })
         });
 
         rect()
@@ -260,8 +242,7 @@ impl Component for Versions {
                         None => slide(rect())
                             .width(Size::fill())
                             .height(Size::fill())
-                            // Ends behind the dock, so cards slide under it and none show below
-                            .padding(Gaps::new(0., 0., DOCK_INSET_PX + dock::HEIGHT_PX / 2., 0.))
+                            .padding(behind_dock())
                             .child(grid)
                             .into_element(),
                     }),
@@ -328,22 +309,10 @@ fn toolbar(tabs: [TabItem; 2], query: State<String>) -> impl IntoElement {
         .height(Size::px(44.))
         .content(Content::Flex)
         .cross_align(Alignment::Center)
-        .border(
-            Border::new()
-                .fill(colors::component_border())
-                .width(BorderWidth {
-                    top: 0.,
-                    right: 0.,
-                    bottom: 1.,
-                    left: 0.,
-                }),
-        )
         .child(
             TabBar::new()
                 .width(Size::auto())
-                .height(Size::fill())
-                .spacing(24.)
-                .font_size(text_size(14.))
+                .font_size(14.)
                 .tabs(tabs),
         )
         .child(rect().width(Size::flex(1.0)))

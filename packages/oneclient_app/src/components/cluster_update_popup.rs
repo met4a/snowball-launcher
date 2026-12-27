@@ -217,8 +217,6 @@ fn content(
     // Every category is shown even at zero so the modal shape stays stable
     let tabs = TabBar::new()
         .width(Size::fill())
-        .height(Size::px(30.))
-        .spacing(20.)
         .tabs(UpdateTab::ALL.into_iter().map(|tab| {
             let count: usize = summaries.iter().map(|s| tab.items(s).len()).sum();
             let mut set = active;

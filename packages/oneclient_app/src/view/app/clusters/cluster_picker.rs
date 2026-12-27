@@ -2,12 +2,12 @@ use freya::prelude::*;
 use oneclient_core::clusters::Cluster;
 
 use super::page::{
-    Filter, Sort, cluster_matches, filter_menu, loader_options, recent_line_heads, search_input,
+    Filter, Sort, cluster_matches, filter_menu, loader_options, recent_line_heads, second_toolbar,
     section_header, shown, toolbar,
 };
 use crate::components::{
-    Button, Icon, IconType, LazySection, OVERLAY_BASE_LEVEL, OverlayPopup, ScrollArea, TabItem,
-    VersionCard, centered_spinner,
+    Button, Icon, IconType, LazySection, OVERLAY_BASE_LEVEL, OverlayPopup, ScrollArea, VersionCard,
+    centered_spinner,
 };
 use crate::hooks::{settled_or_loading, use_clusters};
 use crate::i18n::t;
@@ -20,7 +20,6 @@ const DIALOG_PADDING_X: f32 = 22.;
 const INLINE_SEARCH_MIN_W: f32 = 640.;
 const MAX_COLUMNS: usize = 3;
 const CARD_MIN_W: f32 = 200.;
-const CARD_H: f32 = 150.;
 const CARD_GAP: f32 = 10.;
 const HEADER_H: f32 = 30.;
 
@@ -125,7 +124,7 @@ impl Component for ClusterPickerModal {
         if let Some(only) = &self.only {
             clusters.retain(|c| only.contains(&c.id));
         }
-        let mut category = use_state(|| Filter::All);
+        let category = use_state(|| Filter::All);
         let current = *category.read();
         let query = use_state(String::new);
         let loaders = use_state(Vec::<String>::new);
@@ -137,10 +136,10 @@ impl Component for ClusterPickerModal {
         let matches = |c: &Cluster| cluster_matches(c, &picked_loaders, &needle);
         let available_loaders = loader_options(&clusters);
 
-        let tabs = Filter::ALL
+        let options: Vec<Filter> = Filter::ALL
             .into_iter()
             .filter(|f| *f == Filter::All || clusters.iter().any(|c| Filter::of(c) == *f))
-            .map(|f| TabItem::new(f.label(), f == current).on_press(move |_| category.set(f)));
+            .collect();
 
         let (groups, instances) = split_clusters(&clusters);
         let ordered: Vec<&Cluster> = recent_line_heads(&groups)
@@ -204,7 +203,7 @@ impl Component for ClusterPickerModal {
                 .height(Size::fill())
                 .lazy_sections(
                     sections,
-                    CARD_H,
+                    VersionCard::HEIGHT_PX,
                     CARD_GAP,
                     CARD_MIN_W,
                     MAX_COLUMNS,
@@ -274,7 +273,7 @@ impl Component for ClusterPickerModal {
                             .height(Size::Inner)
                             .max_width(Size::window_percent(95.))
                             .max_height(Size::window_percent(85.))
-                            .padding(Gaps::new(8., DIALOG_PADDING_X, 22., DIALOG_PADDING_X))
+                            .padding(Gaps::new(18., DIALOG_PADDING_X, 22., DIALOG_PADDING_X))
                             .spacing(14.)
                             .corner_radius(rounded(16.))
                             .background(colors::page())
@@ -287,20 +286,12 @@ impl Component for ClusterPickerModal {
                                 }
                             })
                             .child(toolbar(
-                                tabs,
+                                category,
+                                options,
                                 query,
                                 inline_search.then_some(filters.clone()),
                             ))
-                            .maybe_child((!inline_search).then(|| {
-                                rect()
-                                    .horizontal()
-                                    .width(Size::fill())
-                                    .content(Content::Flex)
-                                    .spacing(8.)
-                                    .child(search_input(query, Size::flex(1.)))
-                                    .child(filters)
-                                    .into_element()
-                            }))
+                            .maybe_child((!inline_search).then(|| second_toolbar(query, filters)))
                             .child(
                                 rect()
                                     .width(Size::fill())

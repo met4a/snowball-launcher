@@ -893,22 +893,9 @@ impl Component for TypePicker {
             .width(Size::fill())
             .height(Size::px(38.))
             .cross_align(Alignment::Center)
-            .border(
-                Border::new()
-                    .fill(colors::component_border())
-                    .width(BorderWidth {
-                        top: 0.,
-                        right: 0.,
-                        bottom: 1.,
-                        left: 0.,
-                    }),
-            )
             .child(
                 TabBar::new()
                     .width(Size::auto())
-                    .height(Size::fill())
-                    .spacing(22.)
-                    .font_size(text_size(13.))
                     .tabs(tabs),
             )
     }

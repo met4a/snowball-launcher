@@ -5,7 +5,7 @@ use oneclient_common::parse_mc_version;
 use oneclient_content::packages::ContentType;
 use oneclient_core::clusters::Cluster;
 
-use crate::components::{Button, Icon, IconType, LaunchButton, TabBar, TabItem};
+use crate::components::{Button, DynamicArt, Icon, IconType, LaunchButton, TabBar, TabItem};
 use crate::hooks::{
     cluster_content_items, query_is_loading, use_bisect, use_cluster, use_cluster_content,
     use_game_snapshot, use_version_metadata,
@@ -13,16 +13,18 @@ use crate::hooks::{
 use crate::i18n::t;
 use crate::motion::{come_to_rest, slide_in};
 use crate::routes::Route;
-use crate::theme::{colors, text_size};
+use crate::theme::{colors, rounded, text_size};
 use crate::view::app::ExportInstanceModal;
 use crate::view::app::cluster::is_litematica;
 
-const HEADER_HEIGHT: f32 = 64.;
-const TABS_HEIGHT: f32 = 38.;
+const HEADER_HEIGHT: f32 = 96.;
 const BAR_SPACING: f32 = 16.;
 /// Launch button height; the icon buttons beside it are squares of the same size
 const ACTION_HEIGHT: f32 = 40.;
-const ACTION_ICON_SIZE: f32 = 20.;
+const ACTION_ICON_SIZE: f32 = 18.;
+/// Every nested element is drawn a level above the one it is in, so the words have to clear the
+/// ones the picture is made of
+const WORDS_LAYER: i16 = 10;
 
 #[derive(PartialEq, Clone, Copy)]
 pub enum ClusterViewShellTab {
@@ -75,14 +77,14 @@ impl ClusterViewShellTab {
     fn index(self) -> i32 {
         match self {
             Self::Overview => 0,
-            Self::Logs => 1,
-            Self::Screenshots => 2,
-            Self::Mods => 3,
-            Self::Shaders => 4,
-            Self::Textures => 5,
-            Self::Worlds => 6,
-            Self::DataPacks => 7,
-            Self::Litematica => 8,
+            Self::Mods => 1,
+            Self::Shaders => 2,
+            Self::Textures => 3,
+            Self::Worlds => 4,
+            Self::DataPacks => 5,
+            Self::Litematica => 6,
+            Self::Screenshots => 7,
+            Self::Logs => 8,
             Self::Settings => 9,
             Self::GameLog => 10,
         }
@@ -324,55 +326,100 @@ fn cluster_header(
     folder: Option<std::path::PathBuf>,
     mut sharing: State<bool>,
 ) -> impl IntoElement {
+    let line = |text: String, size: f32, weight: FontWeight, alpha: u8| {
+        label()
+            .text(text)
+            .font_size(text_size(size))
+            .font_weight(weight)
+            .max_lines(1)
+            .text_overflow(TextOverflow::Ellipsis)
+            .color(colors::on_media().with_a(alpha))
+    };
+
     rect()
-        .horizontal()
-        .content(Content::Flex)
         .width(Size::fill())
-        .min_height(Size::px(HEADER_HEIGHT))
-        .cross_align(Alignment::Center)
-        .spacing(12.)
+        .height(Size::px(HEADER_HEIGHT))
+        .corner_radius(rounded(20.))
+        .overflow(Overflow::Clip)
         .child(
             rect()
-                .vertical()
-                .width(Size::flex(1.0))
-                .main_align(Alignment::Center)
-                .spacing(6.)
-                .child(
-                    label()
-                        .text(title)
-                        .font_size(text_size(28.))
-                        .font_weight(FontWeight::BOLD)
-                        .color(colors::fg_primary()),
-                )
-                .child(
-                    label()
-                        .text(subtitle)
-                        .font_size(text_size(12.))
-                        .font_weight(FontWeight::MEDIUM)
-                        .color(colors::fg_secondary()),
-                ),
+                .position(Position::new_absolute().top(0.).left(0.))
+                .width(Size::fill())
+                .height(Size::fill())
+                .child(DynamicArt::for_cluster(cluster)),
         )
         .child(
             rect()
                 .horizontal()
+                .content(Content::Flex)
+                .width(Size::fill())
+                .height(Size::fill())
+                .layer(Layer::Relative(WORDS_LAYER))
                 .cross_align(Alignment::Center)
-                .spacing(10.)
-                .maybe_child(folder.map(|folder| {
-                    crate::components::sized_open_folder_button(folder, ACTION_ICON_SIZE)
-                        .width(Size::px(ACTION_HEIGHT))
-                        .height(Size::px(ACTION_HEIGHT))
-                }))
-                .child(
-                    Button::new()
-                        .secondary()
-                        .icon()
-                        .width(Size::px(ACTION_HEIGHT))
-                        .height(Size::px(ACTION_HEIGHT))
-                        .tooltip(t("oneclient.layout.cluster.share"))
-                        .on_press(move |_| sharing.set(true))
-                        .child(Icon::new(IconType::Share01).size(ACTION_ICON_SIZE)),
+                .spacing(16.)
+                .padding(Gaps::new_symmetric(0., 22.))
+                .background(
+                    LinearGradient::new()
+                        .angle(-90.)
+                        .stop((Color::from_argb(214, 6, 9, 14), 0.))
+                        .stop((Color::from_argb(150, 6, 9, 14), 55.))
+                        .stop((Color::from_argb(96, 6, 9, 14), 100.)),
                 )
-                .child(LaunchButton::new(cluster)),
+                .child(
+                    rect()
+                        .vertical()
+                        .width(Size::flex(1.0))
+                        .spacing(2.)
+                        .child(line(title, 26., FontWeight::BOLD, 255))
+                        .child(line(subtitle, 13., FontWeight::NORMAL, 214)),
+                )
+                .child(
+                    rect()
+                        .horizontal()
+                        .cross_align(Alignment::Center)
+                        .spacing(8.)
+                        .maybe_child(folder.map(|folder| {
+                            on_glass(
+                                IconType::Folder,
+                                t("oneclient.components.button.open_folder"),
+                                move |_| {
+                                    std::fs::create_dir_all(&folder).ok();
+                                    crate::platform::open_path(&folder.to_string_lossy());
+                                },
+                            )
+                        }))
+                        .child(on_glass(
+                            IconType::Share01,
+                            t("oneclient.layout.cluster.share"),
+                            move |_| sharing.set(true),
+                        ))
+                        .child(LaunchButton::new(cluster)),
+                ),
+        )
+}
+
+/// A button that stays readable on any picture
+fn on_glass(
+    icon: IconType,
+    tooltip: &'static str,
+    on_press: impl Into<EventHandler<Event<PressEventData>>>,
+) -> impl IntoElement {
+    rect()
+        .corner_radius(rounded(10.))
+        .background(Color::from_argb(120, 8, 13, 20))
+        .child(
+            Button::new()
+                .ghost()
+                .icon()
+                .width(Size::px(ACTION_HEIGHT))
+                .height(Size::px(ACTION_HEIGHT))
+                .tooltip(tooltip)
+                .on_press(on_press)
+                .child(
+                    Icon::new(icon)
+                        .size(ACTION_ICON_SIZE)
+                        .color(colors::on_media()),
+                ),
         )
 }
 
@@ -386,14 +433,14 @@ fn cluster_tabs(
 ) -> impl IntoElement {
     let tabs = [
         Some(ClusterViewShellTab::Overview),
-        Some(ClusterViewShellTab::Logs),
-        Some(ClusterViewShellTab::Screenshots),
         show_mod_tabs.then_some(ClusterViewShellTab::Mods),
         show_mod_tabs.then_some(ClusterViewShellTab::Shaders),
         Some(ClusterViewShellTab::Textures),
         Some(ClusterViewShellTab::Worlds),
         show_datapacks.then_some(ClusterViewShellTab::DataPacks),
         show_litematica.then_some(ClusterViewShellTab::Litematica),
+        Some(ClusterViewShellTab::Screenshots),
+        Some(ClusterViewShellTab::Logs),
         Some(ClusterViewShellTab::Settings),
         show_game_log.then_some(ClusterViewShellTab::GameLog),
     ];
@@ -418,24 +465,6 @@ fn cluster_tabs(
     rect()
         .horizontal()
         .width(Size::fill())
-        .height(Size::px(TABS_HEIGHT))
         .cross_align(Alignment::Center)
-        .border(
-            Border::new()
-                .fill(colors::component_border())
-                .width(BorderWidth {
-                    top: 0.,
-                    right: 0.,
-                    bottom: 1.,
-                    left: 0.,
-                }),
-        )
-        .child(
-            TabBar::new()
-                .width(Size::auto())
-                .height(Size::fill())
-                .spacing(22.)
-                .font_size(text_size(13.))
-                .tabs(tab_items),
-        )
+        .child(TabBar::new().width(Size::auto()).tabs(tab_items))
 }

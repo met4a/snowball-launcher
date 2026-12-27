@@ -2,15 +2,13 @@ use freya::prelude::*;
 use freya::router::RouterContext;
 use oneclient_core::clusters::Cluster;
 
-use crate::components::{Button, Dropdown, Icon, IconType, LaunchButton, VersionPicture};
+use crate::components::{Button, Dropdown, Icon, IconType, LaunchButton, VersionPicture, dock};
 use crate::hooks::use_active_cluster_id;
 use crate::i18n::{t, tf};
 use crate::motion::use_arrival;
 use crate::routes::Route;
 use crate::theme::{colors, rounded, text_size};
-use crate::ui::border_all_color;
 
-pub(super) const HEIGHT_PX: f32 = 80.;
 const PICTURE_WIDTH_PX: f32 = 45.;
 const PLAY_WIDTH_PX: f32 = 164.;
 
@@ -47,25 +45,7 @@ impl Component for Dock {
         let mut creating = self.creating;
         let others = self.instances.len() > 1;
 
-        rect()
-            .horizontal()
-            .width(Size::fill())
-            .height(Size::px(HEIGHT_PX))
-            .content(Content::Flex)
-            .cross_align(Alignment::Center)
-            .spacing(14.)
-            .padding(Gaps::new(10., 16., 10., 10.))
-            .corner_radius(rounded(20.))
-            // Solid, since cards slide under it
-            .background(colors::page_elevated())
-            .border(border_all_color(1., colors::glass_rim()))
-            .shadow(Shadow::from((
-                0.,
-                10.,
-                34.,
-                0.,
-                Color::from_argb(90, 0, 0, 0),
-            )))
+        dock()
             .child(
                 rect()
                     .width(Size::px(PICTURE_WIDTH_PX))
