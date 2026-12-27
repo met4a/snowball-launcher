@@ -34,6 +34,11 @@ pub(crate) fn open(stored: Vec<u8>) -> Option<Vec<u8>> {
     os::unprotect(&bytes)
 }
 
+#[cfg(all(test, windows))]
+pub(crate) use os::protect;
+#[cfg(windows)]
+pub(crate) use os::unprotect;
+
 #[cfg(windows)]
 mod os {
     use windows_sys::Win32::Foundation::LocalFree;
@@ -41,7 +46,7 @@ mod os {
         CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
     };
 
-    pub(super) fn protect(plain: &[u8]) -> Option<Vec<u8>> {
+    pub(crate) fn protect(plain: &[u8]) -> Option<Vec<u8>> {
         let input = blob(plain)?;
         let mut output = CRYPT_INTEGER_BLOB::default();
         // SAFETY: `input` points at `plain`, which outlives the call and is only read, and
@@ -60,7 +65,7 @@ mod os {
         (done != 0).then(|| take(output))
     }
 
-    pub(super) fn unprotect(protected: &[u8]) -> Option<Vec<u8>> {
+    pub(crate) fn unprotect(protected: &[u8]) -> Option<Vec<u8>> {
         let input = blob(protected)?;
         let mut output = CRYPT_INTEGER_BLOB::default();
         // SAFETY: as in `protect`

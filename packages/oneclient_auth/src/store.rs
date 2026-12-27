@@ -1,6 +1,6 @@
 use std::collections::HashMap;
-use std::path::Path;
-use std::time::SystemTime;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use uuid::Uuid;
 
@@ -9,27 +9,94 @@ use oneclient_common::paths;
 use crate::data::{AccountKind, MinecraftAccount};
 use crate::error::{AuthError, AuthResult, MinecraftAuthError};
 use crate::offline::{offline_account, validate_offline_username};
+use crate::previous::{self, Previous};
 use crate::vault;
+
+/// How often a file that can't be opened is tried again. Virus scanners hold files for a moment,
+/// most of all right after an update
+const READ_RETRIES: usize = 5;
+const READ_RETRY_DELAY: Duration = Duration::from_millis(200);
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, Default)]
 pub struct CredentialsStore {
     pub users: HashMap<Uuid, MinecraftAccount>,
     pub default_user: Option<Uuid>,
+    /// Done once, so an account removed here doesn't come back
+    #[serde(default)]
+    took_over_previous: bool,
     #[serde(skip)]
     disk_backed: bool,
+    /// `None` until the file was read, so one that couldn't be opened is tried again
     #[serde(skip)]
     disk_stamp: Option<(SystemTime, u64)>,
+    /// Neither copy could be opened. They are put aside before anything is written over them
+    #[serde(skip)]
+    unreadable: bool,
 }
 
 impl CredentialsStore {
     #[tracing::instrument(level = "debug")]
     pub async fn load() -> AuthResult<Self> {
-        let path = paths::auth_file()?;
-        let disk_stamp = stamp(&path);
-        let mut store = Self::read(&path).await.unwrap_or_default();
-        store.disk_backed = true;
-        store.disk_stamp = disk_stamp;
+        let mut store = Self::load_from(&paths::auth_file()?).await;
+        if !store.took_over_previous
+            && let Some(previous) = previous::read()
+        {
+            tracing::info!(
+                accounts = previous.accounts.len(),
+                "taking over the sign-ins of the previous launcher"
+            );
+            store.take_over(previous);
+            if let Err(err) = store.save().await {
+                tracing::warn!("failed to save the sign-ins taken over: {err}");
+            }
+        }
         Ok(store)
+    }
+
+    async fn load_from(path: &Path) -> Self {
+        let mut disk_stamp = stamp(path);
+        let mut read = Self::read(path).await;
+        for _ in 0..READ_RETRIES {
+            if read.is_some() {
+                break;
+            }
+            tokio::time::sleep(READ_RETRY_DELAY).await;
+            disk_stamp = stamp(path);
+            read = Self::read(path).await;
+        }
+
+        let mut store = if let Some(mut store) = read {
+            store.disk_stamp = disk_stamp;
+            store
+        } else {
+            let copy = copy_of(path);
+            let second = if copy.exists() {
+                Self::read(&copy).await
+            } else {
+                None
+            };
+            tracing::warn!(copy = second.is_some(), "the auth file can't be opened");
+            let unreadable = second.is_none();
+            let mut store = second.unwrap_or_default();
+            store.unreadable = unreadable;
+            store
+        };
+        store.disk_backed = true;
+        store
+    }
+
+    fn take_over(&mut self, previous: Previous) {
+        self.took_over_previous = true;
+        let first = previous.accounts.first().map(|account| account.id);
+        for account in previous.accounts {
+            let known = self.users.get(&account.id);
+            if known.is_none_or(MinecraftAccount::needs_sign_in) {
+                self.users.insert(account.id, account);
+            }
+        }
+        if self.default_user.is_none() {
+            self.default_user = previous.selected.or(first);
+        }
     }
 
     async fn read(path: &Path) -> Option<Self> {
@@ -79,22 +146,48 @@ impl CredentialsStore {
         if let Some(fresh) = Self::read(&path).await {
             self.users = fresh.users;
             self.default_user = fresh.default_user;
+            self.took_over_previous = fresh.took_over_previous;
+            self.unreadable = false;
+        } else {
+            self.disk_stamp = None;
         }
     }
 
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn save(&mut self) -> AuthResult<()> {
-        let path = paths::auth_file()?;
+        self.save_to(&paths::auth_file()?).await
+    }
 
-        let json = serde_json::to_vec(&*self).map_err(|source| polyio::IOError::JsonFileWrite {
+    async fn save_to(&mut self, path: &Path) -> AuthResult<()> {
+        let copy = copy_of(path);
+        if self.unreadable {
+            for file in [path, &copy] {
+                polyio::rename(file, file.with_extension("unreadable"))
+                    .await
+                    .ok();
+            }
+            self.unreadable = false;
+        }
+
+        self.write(path).await?;
+        self.disk_stamp = stamp(path);
+        if let Err(err) = self.write(&copy).await {
+            tracing::warn!("failed to write the second copy of the auth file: {err}");
+            // An older one could bring back an account that was removed since
+            polyio::remove_file(&copy).await.ok();
+        }
+        Ok(())
+    }
+
+    async fn write(&self, path: &Path) -> AuthResult<()> {
+        let json = serde_json::to_vec(self).map_err(|source| polyio::IOError::JsonFileWrite {
             source,
-            file: path.clone(),
+            file: path.to_path_buf(),
         })?;
         match vault::seal(&json) {
-            Some(sealed) => polyio::write_json_atomic_private(&path, sealed).await?,
-            None => polyio::write_json_atomic_private(&path, &*self).await?,
+            Some(sealed) => polyio::write_json_atomic_private(path, sealed).await?,
+            None => polyio::write_json_atomic_private(path, self).await?,
         }
-        self.disk_stamp = stamp(&path);
         Ok(())
     }
 
@@ -276,7 +369,120 @@ pub(crate) fn is_transient_auth_error(err: &MinecraftAuthError) -> bool {
     )
 }
 
+fn copy_of(path: &Path) -> PathBuf {
+    path.with_file_name(paths::AUTH_FILES[1])
+}
+
 fn stamp(path: &Path) -> Option<(SystemTime, u64)> {
     let meta = std::fs::metadata(path).ok()?;
     Some((meta.modified().ok()?, meta.len()))
+}
+
+#[cfg(test)]
+mod tests {
+    use polyio::testing::ScratchDir;
+
+    use super::*;
+
+    fn account(name: &str, refresh_token: &str) -> MinecraftAccount {
+        MinecraftAccount {
+            id: crate::offline::offline_uuid(name),
+            username: name.to_owned(),
+            access_token: "access".to_owned(),
+            refresh_token: refresh_token.to_owned(),
+            expires: chrono::Utc::now(),
+            kind: AccountKind::Microsoft,
+            signed_out: false,
+        }
+    }
+
+    async fn saved(dir: &ScratchDir, names: &[&str]) -> PathBuf {
+        let path = dir.path().join("auth.json");
+        let mut store = CredentialsStore::default();
+        for name in names {
+            let account = account(name, "refresh");
+            store.default_user.get_or_insert(account.id);
+            store.users.insert(account.id, account);
+        }
+        store.save_to(&path).await.unwrap();
+        path
+    }
+
+    fn names(store: &CredentialsStore) -> Vec<&str> {
+        let mut names: Vec<_> = store.users.values().map(|a| a.username.as_str()).collect();
+        names.sort_unstable();
+        names
+    }
+
+    #[tokio::test]
+    async fn a_file_that_got_damaged_signs_nobody_out() {
+        let dir = ScratchDir::new("auth-copy");
+        let path = saved(&dir, &["Alex", "Steve"]).await;
+        std::fs::write(&path, b"").unwrap();
+
+        let store = CredentialsStore::load_from(&path).await;
+        assert_eq!(names(&store), ["Alex", "Steve"]);
+        assert!(store.default_user.is_some());
+    }
+
+    #[tokio::test]
+    async fn an_account_that_was_removed_does_not_come_back_from_the_copy() {
+        let dir = ScratchDir::new("auth-copy-removed");
+        let path = saved(&dir, &["Alex", "Steve"]).await;
+        let mut store = CredentialsStore::load_from(&path).await;
+        store.users.retain(|_, account| account.username != "Alex");
+        store.save_to(&path).await.unwrap();
+        std::fs::write(&path, b"").unwrap();
+
+        assert_eq!(names(&CredentialsStore::load_from(&path).await), ["Steve"]);
+    }
+
+    #[tokio::test]
+    async fn files_that_cannot_be_opened_are_kept_when_someone_signs_in() {
+        let dir = ScratchDir::new("auth-unreadable");
+        let path = saved(&dir, &["Alex"]).await;
+        std::fs::write(&path, b"first").unwrap();
+        std::fs::write(copy_of(&path), b"second").unwrap();
+
+        let mut store = CredentialsStore::load_from(&path).await;
+        assert!(store.users.is_empty());
+        store.save_to(&path).await.unwrap();
+        let kept = std::fs::read(path.with_extension("unreadable")).unwrap();
+        assert_eq!(kept, b"first");
+    }
+
+    #[tokio::test]
+    async fn without_a_file_nobody_is_signed_in() {
+        let dir = ScratchDir::new("auth-none");
+        let store = CredentialsStore::load_from(&dir.path().join("auth.json")).await;
+        assert!(store.users.is_empty() && !store.unreadable);
+    }
+
+    #[test]
+    fn taking_over_keeps_newer_sign_ins_and_the_picked_account() {
+        let steve = account("Steve", "old");
+        let alex = account("Alex", "old");
+        let previous = || Previous {
+            selected: Some(steve.id),
+            accounts: vec![alex.clone(), steve.clone()],
+        };
+
+        let mut fresh = CredentialsStore::default();
+        fresh.take_over(previous());
+        assert_eq!(names(&fresh), ["Alex", "Steve"]);
+        assert_eq!(fresh.default_user, Some(steve.id));
+        assert!(fresh.took_over_previous);
+
+        let mut used = CredentialsStore::default();
+        let mut signed_out = account("Steve", "new");
+        signed_out.signed_out = true;
+        used.users.insert(signed_out.id, signed_out);
+        used.users.insert(alex.id, account("Alex", "new"));
+        used.default_user = Some(alex.id);
+        used.take_over(previous());
+        assert_eq!(used.users[&alex.id].refresh_token, "new");
+        assert_eq!(used.users[&steve.id].refresh_token, "old");
+        assert!(!used.users[&steve.id].needs_sign_in());
+        assert_eq!(used.default_user, Some(alex.id));
+    }
 }

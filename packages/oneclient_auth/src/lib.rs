@@ -1,12 +1,13 @@
 //! Construct [`AuthService`] in the composition layer and pass it down nothing
 //! in here reaches for a global or a database
-//! Accounts persist to `auth.json`, encrypted on Windows
+//! Accounts persist to `auth.json`, encrypted on Windows, with a second copy beside it
 
 mod data;
 mod diagnostics;
 mod error;
 mod msa;
 mod offline;
+mod previous;
 mod service;
 mod store;
 mod vault;

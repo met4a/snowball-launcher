@@ -55,9 +55,21 @@ fn resolve_default_dir() -> PathsResult<PathBuf> {
 /// Where the Snowball launcher that came before this one keeps its data, when it was ever used here
 #[must_use]
 pub fn previous_launcher_dir() -> Option<PathBuf> {
-    BaseDirs::new()
-        .map(|dirs| dirs.data_dir().join("SnowballClientLauncher"))
+    // The variable that launcher itself was moved with
+    std::env::var_os("SNOWBALLCLIENT_LAUNCHER_HOME")
+        .map(PathBuf::from)
+        .or_else(|| BaseDirs::new().map(|dirs| dirs.data_dir().join("SnowballClientLauncher")))
         .filter(|dir| dir.is_dir())
+}
+
+/// Where that launcher keeps the key its sign-ins are encrypted with
+#[must_use]
+pub fn previous_launcher_key_file() -> Option<PathBuf> {
+    BaseDirs::new().map(|dirs| {
+        dirs.data_dir()
+            .join("Snowball Client Launcher")
+            .join("Local State")
+    })
 }
 
 pub fn standard_dir() -> PathsResult<PathBuf> {
@@ -111,6 +123,14 @@ pub fn settings_file() -> PathsResult<PathBuf> {
 pub fn damaged_settings_file() -> PathsResult<PathBuf> {
     Ok(config_dir()?.join("settings.json.corrupt"))
 }
+
+/// The sign-ins, their second copy, and what both are called once they can't be opened any more
+pub const AUTH_FILES: [&str; 4] = [
+    "auth.json",
+    "auth-copy.json",
+    "auth.unreadable",
+    "auth-copy.unreadable",
+];
 
 pub fn auth_file() -> PathsResult<PathBuf> {
     Ok(config_dir()?.join("auth.json"))
