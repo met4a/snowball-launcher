@@ -1,3 +1,25 @@
+## 3.0.0 (2026-12-27)
+
+The Snowball launcher, made new. It comes with Snowball 2.4.0.
+
+### New
+
+- **A new app.** The launcher is written in Rust now and no longer runs on Electron.
+- **Ready to play.** 26.2, 1.21.11 and 1.8.9 are set up with Snowball. 26.2 and 1.21.11 also get a set of FPS mods. Shaders are a choice during setup.
+- **Versions.** A library with a card for every big Minecraft update. Pick one, choose your loader and make an instance.
+- **Bring your things along.** Setup copies worlds, servers, settings and packs from your old Snowball launcher, and your saved skins come over by themselves. Instances from Prism Launcher, MultiMC, PolyMC and the Modrinth App can be imported too.
+- **Find mods** on Modrinth, and keep them updated from one page.
+- **When the game crashes,** the launcher explains what went wrong in plain words, and can find the mod that causes it.
+- **Check your mods** for things no honest mod needs, such as reading Discord's login folder.
+- **Chat, skins and themes.** Talk to everyone on Snowball, keep a skin library, and choose a dark, light or Minecraft-style look.
+- **Soft sounds and smooth motion,** each with its own switch in Settings. Motion follows your Windows setting.
+
+### Good to know
+
+- You sign in with Microsoft again once. The old launcher stays installed, and its files are not changed.
+- Windows may warn you about the installer, because it is not signed yet.
+- CurseForge needs your own key, under Settings, APIs.
+
 ## 2.16.0 (2026-12-17)
 
 ### Features
